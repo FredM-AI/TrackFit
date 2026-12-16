@@ -24,7 +24,8 @@ Le calendrier est serré. En cas de retard, les stories **C** glissent d'abord e
 
 - **Fait :** M0 à M7 (certaines stories en périmètre réduit ou différées en V2, voir `docs/V2.md`). `main` à jour (dernier merge : PR #63).
 - **En attente de validation par Frédéric (`just dev`) :** correctif PR #63 — colonne « Position » remplie sur l'écran Mains, données visibles dans les rapports et la grille 13×13 (rattrapage en tâche de fond au démarrage).
-- **Restant :** M4-8 et M5-5 (vérifications), puis M8-0 à M8-6 (prochaine story : **M8-0**, gel de la fenêtre au démarrage constaté le 16/12).
+- **Restant :** M4-8 et M5-5 (vérifications), puis M8-0 à M8-11 (prochaine story : **M8-0**, gel de la fenêtre constaté le 16/12). Ordre recommandé en tête du jalon M8.
+- **Revue complète du 16/12 (specs, code, architecture) :** constats répartis en stories M8-0 (élargie), M8-7 à M8-11 et en entrées « Revue du 16/12 » dans « Idées / à trier ». Points forts confirmés : règles R-NOPANIC, R-MONEY, R-I18N, R-NET respectées ; stats préflop et KPIs bien testés.
 - **Noté pour la V1.1 :** détail d'un tournoi inaccessible, double barre de défilement (Tournois, Mains), périodes en liste déroulante (voir « Idées / à trier »).
 - **Hors git :** `images/` (cartes à jouer pour la V2), volontairement non versionné.
 
@@ -663,12 +664,23 @@ Feature `analytics-duckdb`, synchronisation incrémentale par curseur, bouton «
 
 ## M8 — Finitions et release v1.0
 
-### M8-0 · Correctif : gel de la fenêtre pendant les rattrapages au démarrage · M · `TODO`
-Constaté le 16/12 via `just dev` : la fenêtre « ne répond pas » au démarrage. `backfill_seat_stats` (PR #63) retraite les 61 966 mains réelles dans **une seule transaction**, en tenant le mutex du writer SQLite du début à la fin (lent en build debug). Pendant ce temps, la commande synchrone `set_filter_state` (thread principal) attend ce mutex et fige toute la fenêtre. Rien n'étant validé avant la fin, fermer l'app fait tout repartir de zéro (probable cause de l'absence d'effet de la PR #63 le 30/09).
+> **Ordre recommandé après la revue du 16/12 :** M8-0 → M8-7, M8-8, M8-9 → M4-8, M5-5 → M8-11 → M8-10 → M8-2, M8-3, M8-6. Si le temps manque, M8-1, M8-4 et M8-5 glissent en V1.1.
+
+### M8-0 · Correctif : gel de la fenêtre (commandes sur le thread principal, rattrapages) · M · `TODO` (ADR-001)
+Constaté le 16/12 via `just dev` : la fenêtre « ne répond pas » au démarrage. `backfill_seat_stats` (PR #63) retraite les 61 966 mains réelles dans **une seule transaction**, en tenant le mutex du writer SQLite du début à la fin (lent en build debug). Pendant ce temps, la commande synchrone `set_filter_state` attend ce mutex et fige toute la fenêtre. Rien n'étant validé avant la fin, fermer l'app fait tout repartir de zéro (probable cause de l'absence d'effet de la PR #63 le 30/09).
+
+**Cause racine (revue du 16/12) :** les 38 commandes Tauri sont synchrones, donc exécutées par Tauri 2 sur le thread de la fenêtre. Conséquences au-delà des rattrapages :
+- `import_paths` exécute tout l'import en masse sur ce thread : fenêtre figée pendant l'import, barre de progression jamais repeinte, et `cancel_import` ne peut pas s'exécuter avant la fin de l'import (annulation inopérante) ;
+- les rapports lourds (5,4 s mesurées sur 2 M mains côté SQLite) et `reconstruct_analytics_index` figent aussi la fenêtre ;
+- l'ADR-001 prévoyait « un seul writer (tâche dédiée) » ; l'implémentation est un `Mutex<Connection>` partagé.
+
 **CA :**
+- Toutes les commandes Tauri qui touchent la base ou font un calcul s'exécutent hors du thread de la fenêtre (`async` ou `#[tauri::command(async)]` + `spawn_blocking`).
+- `import_paths` tourne en tâche de fond : progression visible et `cancel_import` effectif pendant l'import (test).
 - Les trois rattrapages (`backfill_net_chips`, `backfill_hand_class`, `backfill_seat_stats`) traitent les mains par lots (~500) et relâchent le mutex du writer entre deux lots ; une interruption ne perd au plus qu'un lot.
 - Les rattrapages s'exécutent l'un après l'autre dans un seul thread de fond.
-- Les commandes Tauri qui écrivent en base sont `async` (plus aucune attente de verrou sur le thread de la fenêtre).
+- Une main non retraitable (relecture en échec, siège introuvable, bouton mort sans position) est marquée comme traitée et journalisée au niveau WARN (sans contenu de main, R-PRIVACY), au lieu d'être retentée à chaque lancement ([crates/gr-store/src/backfill.rs](../crates/gr-store/src/backfill.rs), les `continue` silencieux).
+- `[profile.dev.package.*]` : `opt-level = 1` pour `gr-parser-winamax`, `gr-stats` et `gr-store` (comme `gr-equity`), pour que `just dev` reste utilisable sur le Celeron.
 - Test : un rattrapage en cours n'empêche pas une écriture concurrente (`set_setting`) d'aboutir en moins de 1 s.
 
 ### M8-1 · Écran Paramètres complet · M · `TODO` (§13.9)
@@ -694,6 +706,40 @@ Guide d'installation portable (dézipper, lancer, assistant), FAQ (langue du cli
 
 **CA :** tag `v1.0.0` → zip portable testé sur le PC de Frédéric et sur le PC d'un ami.
 
+### M8-7 · Correctif : les journaux applicatifs restent vides · M · `TODO` (D32, §13.10)
+Revue du 16/12 : `logs::init` installe un subscriber `tracing` vers le fichier tournant, mais tout le code journalise avec les macros `log::` (`log::info!`/`log::warn!` dans `src-tauri/src/lib.rs` et `analytics_duckdb.rs`), sans pont `log` → `tracing`. `tauri_plugin_log` n'est branché qu'en debug et n'écrit pas dans ce fichier. Résultat : `graphite.log.2026-12-16` fait 0 octet après démarrage ; en release, aucun avertissement ni erreur ne serait jamais enregistré. `gr-store`/`gr-ingest` ne journalisent rien.
+**CA :**
+- Un seul système de journalisation (`tracing` partout, ou pont `tracing-log`), plus de double `log`/`tauri_plugin_log`.
+- Au démarrage, une ligne INFO (version, dossier de données) apparaît dans le fichier du jour, en debug comme en release (test).
+- Les erreurs d'import, de rattrapage et de synchronisation DuckDB sont journalisées en WARN/ERROR, sans contenu de main au niveau INFO (R-PRIVACY).
+
+### M8-8 · DuckDB dans la release et dans la CI · M · `TODO` (ADR-002, R-NET)
+Revue du 16/12 : M7-6 a mesuré ×44,3 sur 2 M mains (porte de décision ADR-002 : ×3), mais `release.yml` porte encore `TODO(M7-6): add --features analytics-duckdb` : la v1.0 sortirait sans DuckDB. La CI ne compile ni ne teste jamais la feature `analytics-duckdb` (les 4 tests d'équivalence SQLite/DuckDB ne tournent jamais). `duckdb_backend::open` ne désactive pas explicitement le chargement automatique d'extensions (non vérifié : risque R-NET).
+**CA :**
+- `release.yml` construit avec `--features analytics-duckdb` (ou la feature devient par défaut pour la release, conformément à ADR-002) ; taille de l'exe notée.
+- La CI exécute `cargo clippy` et `cargo test -p gr-analytics --features analytics-duckdb` (job Windows).
+- `duckdb_backend::open` fixe `autoinstall_known_extensions = false` et `autoload_known_extensions = false` (test qui vérifie ces réglages).
+
+### M8-9 · Correctif : le détail d'un tournoi ne s'ouvre pas · M · `TODO` (§13.3)
+Bug noté pour la V1.1 le 30/09 (voir « Idées / à trier »), remonté en V1 après la revue du 16/12 : correctif de deux lignes. `ui/src/routes/tournaments.tsx` ne rend pas d'`<Outlet />`, donc `tournaments.$tournamentId.tsx` n'est jamais affiché (même cause que le Replayer en M7-3, PR #58).
+**CA :** un clic sur un tournoi dans l'écran Tournois affiche son détail ; test de routage comme pour le Replayer.
+
+### M8-10 · KPIs de résultats : écarts avec le PRD §9.1 · S · `TODO` (§9.1)
+Revue du 16/12 de `crates/gr-analytics/src/kpis.rs` :
+- **Freerolls et ROI :** le PRD dit « exclus du ROI (coût 0) mais comptés dans le volume et les gains ». Le code calcule `roi = profit / coût` avec un profit qui inclut les gains en freeroll : ces gains gonflent le ROI. **À trancher par Frédéric** (lecture du PRD) avant de corriger.
+- **ABI :** divise le coût par un nombre de tournois qui inclut les freerolls, ce qui fait baisser l'ABI. À trancher avec le point précédent.
+- **KPIs du PRD absents du moteur :** place moyenne, % de tables finales, meilleur gain, plus gros tournoi, €/heure (différés « à une story dédiée » en M5-1, jamais repris ; vérifier ce que les écrans Accueil/Résultats affichent déjà).
+- **Tickets payés avec la valorisation ZERO :** `fees_cents` compte aussi les frais des bullets payés par ticket, alors que leur coût est 0 : `coût hors frais` peut devenir négatif. Jamais observé (aucun ticket dans le corpus).
+**CA :** décisions de Frédéric consignées ici ; scénarios chiffrés au centime pour chaque cas (freeroll gagnant, ABI avec freerolls, ticket ZERO).
+
+### M8-11 · Mise à jour du PRD et des ADR · M · `TODO` (§0, §5, §7.4, §11)
+Revue du 16/12 : le PRD n'a pas changé depuis le 26/09 alors que le périmètre V1 a bougé.
+- §0 et §5 promettent encore en V1 : phases (M4-5), leaks (M7-2), tags (M7-4), classification des adversaires (M7-5), tous différés en V2. La promesse « aide à détecter les leaks » du résumé n'est plus tenue en V1.
+- L'écran **Leaks** est un `ScreenPlaceholder` visible dans le menu : le masquer ou l'étiqueter « V2 » pour la v1.0.
+- §11 Filtres : seules 3 dimensions sur ~17 sont livrées (M6-1 phase 1) ; décider lesquelles sont nécessaires en v1.0 (liste dans `docs/V2.md`).
+- `docs/adr/` est vide : les ADR-001 à ADR-007 n'existent que dans PRD §7.4, alors que CLAUDE.md §2.7 demande `docs/adr/NNNN-titre.md` et que le code les cite. Soit extraire les ADR en fichiers, soit corriger CLAUDE.md. Ajouter à l'ADR-001 l'écart constaté (mutex partagé, voir M8-0).
+**CA :** PRD passé en version 1.1 avec un historique des changements ; écran Leaks traité ; décision sur les filtres consignée ; ADR et CLAUDE.md cohérents.
+
 ---
 
 ## V1.1 et au-delà (non planifié)
@@ -712,4 +758,9 @@ _(Claude Code ajoute ici les idées hors périmètre rencontrées en cours de ro
 - **`gr-synth` ne génère que des mains preflop-only** (constaté en M4-4, 29/09) : le seul motif implémenté (« tout le monde se couche sauf la BB », M2-4) n'atteint jamais le flop. Les mesures de perf différées (M2-3/M3-4/M4-3/M4-4) ne couvrent donc que le coût des flags préflop et le chemin de sortie rapide des flags postflop, jamais un parcours réel de rues postflop avec board/actions/abattage. À enrichir si un bench plus réaliste devient nécessaire (M4-4+ ou une story de perf dédiée).
 - **Amélioration UX du panneau de filtres, notée pour la V1.1** (retour de Frédéric après test manuel de M6-1 via `just dev`, 30/09) : remplacer les boutons de preset de date + le formulaire de sauvegarde séparé par une **liste déroulante unique**. « Période libre » serait la dernière option de la liste ; la sélectionner ouvrirait une pop-up avec date de début, date de fin et un nom, à sauvegarder — la nouvelle période nommée réapparaîtrait alors directement dans la liste déroulante (plus besoin d'un second contrôle « enregistrer un preset » à côté). Périmètre UX à part entière, pas une correction de bug ; `FilterBar.tsx` (M6-1) resterait la base à modifier.
 - **Bug de double barre de scroll horizontal** (retour de Frédéric après test manuel de M6-4/M6-5 via `just dev`, 30/09) : les tableaux virtualisés Tournois (`Tournaments.tsx`) et Mains (`Hands.tsx`) ont chacun deux barres de défilement horizontal (probablement le conteneur `overflow-x-auto` externe et le conteneur interne du virtualizer qui ont tous les deux une largeur `minWidth: 'max-content'` et peuvent tous les deux devenir scrollables), ce qui produit un « comportement étrange » signalé par Frédéric. Noté pour la V1.1 plutôt que corrigé dans l'immédiat (retour groupé avec l'item ci-dessus) — à investiguer : un seul des deux conteneurs devrait porter le scroll horizontal, probablement en retirant `overflow-x-auto`/`minWidth` du conteneur externe et en ne le gardant que sur celui qui contient l'en-tête + le corps virtualisé ensemble.
-- **`/tournaments/$tournamentId` confirmée affectée par le même bug de route imbriquée que M7-3, noté pour la V1.1** (confirmé par Frédéric via `just dev`, 30/09) : `tournaments.$tournamentId.tsx` est imbriquée sous `tournaments.tsx` par la même convention TanStack Router (même préfixe de nom de fichier), et `Tournaments.tsx` (le composant de la route parente) ne rend pas de `<Outlet />` — exactement la construction qui empêchait le Replayer de s'afficher (corrigé le 30/09). Le clic sur un tournoi ne fait rien : l'URL change bien vers `/tournaments/$tournamentId` mais la liste reste affichée. **Correctif différé à la V1.1** (décision de Frédéric, regroupé avec les autres retours `just dev` ci-dessus) plutôt que corrigé dans l'immédiat. Même correctif que le Replayer à appliquer alors : `tournaments.tsx` en route de layout (`<Outlet />` seul) + nouvelle route index `tournaments.index.tsx` pour la liste actuelle.
+- **`/tournaments/$tournamentId` confirmée affectée par le même bug de route imbriquée que M7-3, noté pour la V1.1** (confirmé par Frédéric via `just dev`, 30/09) : `tournaments.$tournamentId.tsx` est imbriquée sous `tournaments.tsx` par la même convention TanStack Router (même préfixe de nom de fichier), et `Tournaments.tsx` (le composant de la route parente) ne rend pas de `<Outlet />` — exactement la construction qui empêchait le Replayer de s'afficher (corrigé le 30/09). Le clic sur un tournoi ne fait rien : l'URL change bien vers `/tournaments/$tournamentId` mais la liste reste affichée. **Correctif différé à la V1.1** (décision de Frédéric, regroupé avec les autres retours `just dev` ci-dessus) — **remonté en V1 le 16/12 : story M8-9** plutôt que corrigé dans l'immédiat. Même correctif que le Replayer à appliquer alors : `tournaments.tsx` en route de layout (`<Outlet />` seul) + nouvelle route index `tournaments.index.tsx` pour la liste actuelle.
+- **Revue du 16/12 — `gr-store` dépend directement du parser Winamax** : `backfill.rs` appelle `gr_parser_winamax::WinamaxParser::parse_hand` quelle que soit la room de la main, au lieu de passer par le trait `RoomParser` (`gr-parser-api`). Sans effet en V1 (Winamax seul), mais à reprendre avant les parsers iPoker/888 de la V1.1.
+- **Revue du 16/12 — couverture de tests UI faible** : 2 fichiers de tests pour 11 écrans. À renforcer au minimum sur le routage (deux bugs d'`<Outlet />` manquant, M7-3 et M8-9) et sur l'import (progression, annulation après M8-0).
+- **Revue du 16/12 — `gr-synth` preflop-only et campagne M8-4** : rappel de l'entrée ci-dessus, la campagne de performance M8-4 ne mesurerait ni le postflop ni les all-in (calcul d'équité) tant que `gr-synth` ne génère pas de mains multi-rues.
+- **Revue du 16/12 — calculs redondants dans `gr-stats`** : chaque fonction `compute_<code>` reconstruit la chronologie preflop (`preflop_steps`) et réappelle `assign_positions` ; ~11 fois par joueur et par main. Sans gravité aujourd'hui (import > 1000 mains/s), piste si M8-4 révèle un problème.
+- **Revue du 16/12 — R-NOPANIC non vérifié mécaniquement** : la règle est respectée (aucun `unwrap`/`expect` hors tests dans les crates `gr-*`), mais seulement par discipline. Ajouter `clippy::unwrap_used` et `clippy::expect_used` en `deny` (hors `cfg(test)`) le garantirait en CI.
