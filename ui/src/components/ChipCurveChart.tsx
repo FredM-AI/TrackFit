@@ -1,6 +1,6 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
-import type { ECharts } from 'echarts'
+import { useEchart } from '@/lib/useEchart'
 import type { ChipCurvePoint } from '@/bindings'
 import { formatBb } from '@/lib/format'
 
@@ -18,34 +18,9 @@ function cssVar(name: string): string {
  * dynamiquement, couleurs resolues depuis les tokens CSS (D15). */
 export function ChipCurveChart({ points }: ChipCurveChartProps) {
   const { t } = useTranslation()
-  const containerRef = useRef<HTMLDivElement>(null)
-  const chartRef = useRef<ECharts | null>(null)
-  const [chartReady, setChartReady] = useState(false)
+  const { containerRef, chart } = useEchart(points.length > 0)
 
   useEffect(() => {
-    if (!containerRef.current) return undefined
-    let cancelled = false
-    let chart: ECharts | undefined
-
-    void import('echarts').then((echarts) => {
-      if (cancelled || !containerRef.current) return
-      chart = echarts.init(containerRef.current)
-      chartRef.current = chart
-      setChartReady(true)
-    })
-
-    const handleResize = () => chartRef.current?.resize()
-    window.addEventListener('resize', handleResize)
-    return () => {
-      cancelled = true
-      window.removeEventListener('resize', handleResize)
-      chart?.dispose()
-      chartRef.current = null
-    }
-  }, [])
-
-  useEffect(() => {
-    const chart = chartRef.current
     if (!chart) return
     const textColor = cssVar('--color-text-secondary')
     const primaryColor = cssVar('--color-text-primary')
@@ -97,7 +72,7 @@ export function ChipCurveChart({ points }: ChipCurveChartProps) {
         },
       ],
     })
-  }, [points, t, chartReady])
+  }, [points, t, chart])
 
   if (points.length === 0) {
     return <p className="text-xs text-[var(--color-text-secondary)]">{t('results.chipCurve.empty')}</p>

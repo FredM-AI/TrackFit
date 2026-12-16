@@ -69,3 +69,4 @@
 - change(backup): sauvegarde automatique mensuelle (le 1er à 12:00 heure de Paris) et rétention de 4, sur décision de Frédéric (PRD D33/§17.2 révisés) ; la copie temporaire ne laisse plus de fichiers `-wal`/`-shm`.
 - feat(i18n): la langue choisie est enregistrée et rechargée, les formats suivent la langue de l'app (fr-FR/en-GB), menu de la zone de notification traduit, pluriels ICU, « €/h » (M8-3).
 - fix(analytics): les ROI ne portent plus que sur les tournois payants (gains en freeroll exclus, décision de Frédéric) ; ABI inchangé ; coût hors frais jamais négatif avec un ticket valorisé à 0 (M8-10, PRD §9.1).
+- fix(ui): les graphes G1 à G6 (et le graphe de tapis du détail d'un tournoi) restaient vides quand les données arrivaient après le premier affichage : ECharts n'était initialisé qu'au montage, avant l'arrivée des données. Hook commun `useEchart` qui l'initialise à l'arrivée des données ; test de régression.
