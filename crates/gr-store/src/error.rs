@@ -30,4 +30,20 @@ pub enum StoreError {
          (une migration mergee ne doit jamais etre modifiee, R-SCHEMA)"
     )]
     MigrationChecksumMismatch { version: String },
+
+    /// M8-2 : lecture/ecriture d'un fichier de sauvegarde ou de restauration.
+    #[error("fichier de sauvegarde {path}: {source}")]
+    BackupFile {
+        path: PathBuf,
+        #[source]
+        source: std::io::Error,
+    },
+
+    /// M8-2 : `PRAGMA integrity_check` n'a pas renvoye `ok` sur une copie.
+    #[error("la copie {path} est corrompue (integrity_check : {result})")]
+    BackupIntegrity { path: PathBuf, result: String },
+
+    /// M8-2 : sauvegarde demandee pour restauration introuvable.
+    #[error("sauvegarde introuvable : {name}")]
+    UnknownBackup { name: String },
 }

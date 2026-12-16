@@ -73,6 +73,24 @@
       "cancelled": "Import cancelled: {inserted} new hands imported before stopping.",
       "alreadyRunning": "An import is already running."
     },
+    "backups": {
+      "title": "Backups",
+      "intro": "A backup is made automatically every Sunday at 12:00 (or at the next launch if Graphite was closed), and before every database format update. The 8 most recent are kept.",
+      "backupNow": "Back up now",
+      "backingUp": "Backing up…",
+      "empty": "No backup yet.",
+      "item": "{date} · {kind} · {size} MB",
+      "kind": {
+        "weekly": "weekly",
+        "manual": "manual",
+        "premigration": "before update"
+      },
+      "restore": "Restore…",
+      "confirmText": "Replace the current database with this backup? Graphite will restart. The current database is kept next to it, in the data folder.",
+      "confirmRestore": "Restore and restart",
+      "restoring": "Restarting…",
+      "cancel": "Cancel"
+    },
     "heroProfiles": {
       "title": "Hero profiles",
       "intro": "Group your Winamax pseudos into profiles. The selected (active) profile decides which hands count in the status bar and sessions.",

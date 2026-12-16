@@ -11,6 +11,7 @@ use std::path::Path;
 
 use ts_rs::TS;
 
+use crate::backups::BackupPayload;
 use crate::hands::{HandListRowPayload, TagPayload};
 use crate::hero_profiles::HeroProfilePayload;
 use crate::home::{
@@ -39,6 +40,7 @@ use crate::watch::{HandsNewPayload, WatcherRunState};
 fn generate_ui_bindings() {
     let mut decls = vec![
         WinamaxAccountPayload::decl(),
+        BackupPayload::decl(),
         ImportProgressPayload::decl(),
         ImportSummaryPayload::decl(),
         HandsNewPayload::decl(),

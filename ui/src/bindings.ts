@@ -2,6 +2,12 @@
 
 export type AdditionalKpisPayload = { avg_finish_position: number | null, final_table_rate: number | null, best_win_cents: number, biggest_tournament_entrants: number | null, };
 
+export type BackupPayload = { file_name: string, created_at_ms: number, 
+/**
+ * `weekly` | `manual` | `premigration`.
+ */
+kind: string, size_bytes: number, };
+
 export type BuyinRoiRowPayload = { buyin_min_cents: number, buyin_max_cents: number | null, kpis: PivotKpisPayload, };
 
 export type ChipCurvePoint = { played_at: number, cumulative_net_bb: number, cumulative_ev_adjusted_net_bb: number, };

@@ -4,6 +4,7 @@
 //! migrations numerotees (R-SCHEMA), writer unique + pool de lecture.
 
 mod backfill;
+mod backup;
 mod error;
 mod hero;
 mod import_log;
@@ -19,6 +20,10 @@ mod tags;
 mod ticket_types;
 
 pub use backfill::{BackfillReport, BACKFILL_BATCH_SIZE};
+pub use backup::{
+    apply_pending_restore, is_weekly_backup_due, last_weekly_slot_ms, BackupInfo, BackupKind,
+    DEFAULT_BACKUP_RETENTION,
+};
 pub use error::StoreError;
 pub use hero::HeroProfileRow;
 pub use import_log::{ImportErrorRow, ImportFileProgress, NewImportError};
@@ -29,7 +34,7 @@ pub use replay::{
 };
 pub use repo::{HandInsert, ImportReport, BATCH_SIZE};
 pub use sessions::LastSessionRow;
-pub use store::Store;
+pub use store::{Store, DB_FILE_NAME};
 pub use summary_repo::AttachSummaryReport;
 pub use tags::TagRow;
 pub use ticket_types::TicketTypeRow;
