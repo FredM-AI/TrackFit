@@ -29,14 +29,6 @@ use watch::WatcherState;
 pub fn run() {
     tauri::Builder::default()
         .setup(|app| {
-            if cfg!(debug_assertions) {
-                app.handle().plugin(
-                    tauri_plugin_log::Builder::default()
-                        .level(log::LevelFilter::Info)
-                        .build(),
-                )?;
-            }
-
             let exe_dir = std::env::current_exe()
                 .ok()
                 .and_then(|exe| exe.parent().map(std::path::Path::to_path_buf))
@@ -45,6 +37,11 @@ pub fn run() {
 
             let log_guard = logs::init(&data_dir)?;
             app.manage(log_guard);
+            tracing::info!(
+                version = env!("CARGO_PKG_VERSION"),
+                data_dir = %data_dir.display(),
+                "demarrage de Graphite"
+            );
 
             let store = Arc::new(gr_store::Store::open(&data_dir)?);
             // PRD §8.5 / BACKLOG M2-6 : un tournoi encore PROVISIONAL sans
@@ -145,19 +142,19 @@ fn run_startup_backfills(store: &gr_store::Store) {
         match backfill(store) {
             Ok(report) => {
                 if report.processed > 0 {
-                    log::info!(
+                    tracing::info!(
                         "rattrapage {name} : {} main(s) recalculee(s)",
                         report.processed
                     );
                 }
                 if report.skipped > 0 {
-                    log::warn!(
+                    tracing::warn!(
                         "rattrapage {name} : {} main(s) non retraitable(s)",
                         report.skipped
                     );
                 }
             }
-            Err(e) => log::warn!("echec du rattrapage {name} : {e}"),
+            Err(e) => tracing::warn!("echec du rattrapage {name} : {e}"),
         }
     }
 }
