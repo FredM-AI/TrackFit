@@ -774,13 +774,21 @@ Revue du 16/12 de `crates/gr-analytics/src/kpis.rs` :
 - **Tickets payés avec la valorisation ZERO :** `fees_cents` compte aussi les frais des bullets payés par ticket, alors que leur coût est 0 : `coût hors frais` peut devenir négatif. Jamais observé (aucun ticket dans le corpus).
 **CA :** décisions de Frédéric consignées ici ; scénarios chiffrés au centime pour chaque cas (freeroll gagnant, ABI avec freerolls, ticket ZERO).
 
-### M8-11 · Mise à jour du PRD et des ADR · M · `TODO` (§0, §5, §7.4, §11)
+### M8-11 · Mise à jour du PRD et des ADR · M · `DONE` — le 16/12 (§0, §5, §7.4, §11)
 Revue du 16/12 : le PRD n'a pas changé depuis le 26/09 alors que le périmètre V1 a bougé.
 - §0 et §5 promettent encore en V1 : phases (M4-5), leaks (M7-2), tags (M7-4), classification des adversaires (M7-5), tous différés en V2. La promesse « aide à détecter les leaks » du résumé n'est plus tenue en V1.
 - L'écran **Leaks** est un `ScreenPlaceholder` visible dans le menu : le masquer ou l'étiqueter « V2 » pour la v1.0.
 - §11 Filtres : seules 3 dimensions sur ~17 sont livrées (M6-1 phase 1) ; décider lesquelles sont nécessaires en v1.0 (liste dans `docs/V2.md`).
 - `docs/adr/` est vide : les ADR-001 à ADR-007 n'existent que dans PRD §7.4, alors que CLAUDE.md §2.7 demande `docs/adr/NNNN-titre.md` et que le code les cite. Soit extraire les ADR en fichiers, soit corriger CLAUDE.md. Ajouter à l'ADR-001 l'écart constaté (mutex partagé, voir M8-0).
 **CA :** PRD passé en version 1.1 avec un historique des changements ; écran Leaks traité ; décision sur les filtres consignée ; ADR et CLAUDE.md cohérents.
+
+**Décisions de Frédéric (16/12) :** écran Leaks **retiré du menu** en v1.0 ; **tous les autres filtres en V1.1**, avec une refonte de l'affichage du panneau pour une UX plus conviviale ; ADR **extraites en fichiers**.
+
+**Réalisé (16/12) :**
+- PRD 1.1 : historique des versions, §0 point 4 et §5 recalés sur le périmètre réel, §11 annoté (v1.0 = dates + profil Hero + presets), sections §10.5, §10.7, §12, §13.6, §14 marquées « (V2) », §7.4 réduit à un résumé renvoyant à `docs/adr/`.
+- `docs/adr/0001` à `0007` + index ; écarts d'implémentation consignés : ADR-001 (mutex partagé, M8-0), ADR-005 (`en.toml` jamais créé, libellés en dur dans `hand.rs`).
+- Entrée Leaks retirée de `ui/src/app/nav.ts` (route conservée) ; test du menu étendu.
+- CLAUDE.md : périmètre (leaks/phases/tags/classification en V2) et mention `en.toml` corrigés.
 
 ---
 
@@ -808,3 +816,4 @@ _(Claude Code ajoute ici les idées hors périmètre rencontrées en cours de ro
 - **Revue du 16/12 — R-NOPANIC non vérifié mécaniquement** : la règle est respectée (aucun `unwrap`/`expect` hors tests dans les crates `gr-*`), mais seulement par discipline. Ajouter `clippy::unwrap_used` et `clippy::expect_used` en `deny` (hors `cfg(test)`) le garantirait en CI.
 - **M4-8 (16/12) — position « CO » absente à 4 joueurs servis** : `gr-stats::position_labels` retire toutes les positions intermédiaires à 4 joueurs et nomme le siège avant le bouton `UTG`. PokerTracker/HM3 le nomment `CO` ; Graphite ne compte donc pas de tentative de steal (ATS) depuis ce siège, ni la défense correspondante (FSTEAL/RSTEAL). Impact mesuré < 0,1 point sur les mains de Frédéric. Changer l'ordre de retrait (garder `CO` avant `UTG`) modifierait les rapports par position : **à valider par Frédéric**.
 - **M4-8 (16/12) — blinde morte** : sur une main sans small blind postée, la position est dérivée de l'ordre des sièges depuis le bouton ; le joueur qui poste la grosse blinde peut être étiqueté `SB`. Rare ; à traiter avec le cas « bouton mort » déjà noté (M4-3).
+- **M8-11 (16/12) — refonte de l'affichage des filtres (V1.1)** : décision de Frédéric, tous les filtres au-delà de dates + profil Hero + presets arrivent en V1.1, **avec une refonte de l'affichage du panneau pour une UX plus conviviale** (rejoint la demande du 30/09 : périodes en liste déroulante, période libre enregistrée sous un nom). Liste des dimensions dans `docs/V2.md`.

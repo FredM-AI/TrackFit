@@ -1,10 +1,17 @@
 # PRD — Graphite, tracker de poker MTT pour Windows
 
 > **Nom de code :** Graphite (provisoire, modifiable)
-> **Version du PRD :** 1.0 — 26/09/2026
+> **Version du PRD :** 1.1 — 16/12/2026 (historique ci-dessous)
 > **Auteur / Product Owner :** Frédéric
 > **Destinataire :** Claude Code (développement), Frédéric (validation)
-> **Documents liés :** `CLAUDE.md` (conventions de dev), `docs/BACKLOG.md` (épics, user stories, jalons)
+> **Documents liés :** `CLAUDE.md` (conventions de dev), `docs/BACKLOG.md` (épics, user stories, jalons), `docs/adr/` (décisions d'architecture), `docs/V2.md` (périmètre V2)
+
+**Historique des versions**
+
+| Version | Date | Changements |
+|---|---|---|
+| 1.0 | 26/09/2026 | Version initiale. |
+| 1.1 | 16/12/2026 | Périmètre V1 recalé sur les décisions de Frédéric (29/09, 30/09, 16/12) : phases du tournoi, leaks/benchmarks, tags et notes, classification des adversaires et compteurs incrémentaux passent en **V2** ; constructeur de rapports limité aux 5 rapports prédéfinis ; filtres de la v1.0 limités à dates + profil Hero + presets, les autres en **V1.1** avec une refonte de l'affichage. ADR déplacées dans `docs/adr/` (§7.4). Sections concernées marquées « (V2) » ou « (V1.1) ». |
 
 ---
 
@@ -15,7 +22,7 @@ Graphite est une application de bureau Windows, 100 % locale, qui :
 1. lit **en temps réel** les historiques de mains (hand histories, HH) et les résumés de tournois écrits par le client **Winamax** (en français) ;
 2. les stocke dans une **base locale** (SQLite = source de vérité, DuckDB = couche analytique) ;
 3. calcule des **indicateurs MTT** sur le jeu du joueur (Hero) — résultats (ROI, ITM, ABI, frais, tickets, bounties), EV all-in, stats de jeu par profondeur de tapis et par phase du tournoi — et sur ses adversaires ;
-4. aide à **détecter les leaks** (comparaison à des benchmarks modifiables, rapports personnalisables, replayer avec équité et tags).
+4. aide à **détecter les leaks** : en V1, par les rapports prédéfinis, la grille 13×13 et le replayer avec équité ; la comparaison automatique à des benchmarks modifiables, les tags et la classification des adversaires arrivent en V2 (révision 1.1).
 
 La **phase 2 (V2)** ajoutera la fiche joueur et un **HUD** superposé aux tables. L'architecture V1 doit la préparer : compteurs de stats incrémentaux, détection des fenêtres, stats contextuelles, notes et tags joueurs.
 
@@ -142,9 +149,9 @@ Pas de cash game, Expresso/Spin ni Omaha. Pas de HUD en overlay (V2). Pas de fic
 
 | Version | Contenu |
 |---|---|
-| **V1.0** (fin 2026) | Winamax FR MTT ; import temps réel et en masse ; summaries ; résultats ; stats Hero ; phases ; profondeurs ; EV all-in ; leaks ; rapports ; replayer + tags ; classification des adversaires (liste) ; logs ; sauvegardes ; i18n FR/EN ; exe portable |
-| **V1.1** | Parsers iPoker et 888 (en €) ; simulateur de downswing ; ajustements des benchmarks |
-| **V2** | Recherche de joueur et fiche détaillée ; **HUD overlay** (stats statiques puis contextuelles, popups, notes) ; tiling des tables en option |
+| **V1.0** (fin 2026) | Winamax FR MTT ; import temps réel et en masse ; summaries ; résultats ; stats Hero ; profondeurs ; EV all-in ; 5 rapports prédéfinis + grille 13×13 ; replayer ; filtres dates + profil Hero + presets ; logs ; sauvegardes ; i18n FR/EN ; exe portable |
+| **V1.1** | Parsers iPoker et 888 (en €) ; simulateur de downswing ; ajustements des benchmarks ; filtres restants du §11 avec une refonte de l'affichage plus conviviale (listes déroulantes, périodes enregistrées) |
+| **V2** | Recherche de joueur et fiche détaillée ; **HUD overlay** (stats statiques puis contextuelles, popups, notes) ; tiling des tables en option ; phases du tournoi ; leaks et benchmarks ; tags et notes ; classification des adversaires ; compteurs incrémentaux ; constructeur de rapports complet (voir `docs/V2.md`) |
 | **V3+** | ICM (calcul hors session) ; analyse push/fold post-session ; export de mains ; IA (diagnostic par LLM) |
 
 ---
@@ -253,17 +260,15 @@ graphite/
 
 ### 7.4 Décisions d'architecture (ADR)
 
-- **ADR-001 — SQLite source de vérité.** Toutes les écritures passent par SQLite en mode WAL. Un seul writer (tâche dédiée), plusieurs lecteurs.
-- **ADR-002 — DuckDB comme couche analytique dérivée.**
-  - DuckDB est alimenté par **synchronisation incrémentale** depuis SQLite (curseur `hands.id`) après chaque lot d'import. Il n'y a pas d'extension `sqlite_scanner`, car elle se télécharge à l'exécution et Graphite n'accède pas au réseau.
-  - Le fichier `analytics.duckdb` est **reconstructible** à tout moment (bouton « Reconstruire l'index analytique ») et n'est pas sauvegardé.
-  - Les requêtes de rapports passent par le trait `AnalyticsBackend`. L'implémentation SQLite est livrée en premier (M4), l'implémentation DuckDB en M6.
-  - **Porte de décision :** DuckDB n'est activé par défaut que s'il divise par 3 ou plus le temps des rapports sur le jeu de 2 M mains synthétiques. Sinon, il reste désactivable pour garder un exe plus léger.
-- **ADR-003 — Stats précalculées par main (style PT4).** À l'import, chaque ligne `hand_players` reçoit des colonnes booléennes « opportunité / action » pour chaque stat (§10). Les agrégats deviennent de simples `SUM()/SUM()`, sans rejouer les actions. La même logique alimente les compteurs incrémentaux du futur HUD (`player_stat_counters`).
-- **ADR-004 — Builds.** Les builds de release se font sur GitHub Actions (`windows-latest`). En local, le profil `dev` utilise `opt-level=1` pour les dépendances et une compilation incrémentale. DuckDB peut être désactivé en dev (`--no-default-features`) pour accélérer la compilation sur le Celeron.
-- **ADR-005 (révisée le 26/09 après analyse du corpus) — Parser au format anglais, libellés externalisés.** Les fichiers Winamax sont en anglais même avec un client FR. Le parser est une machine à états, et ses libellés sont regroupés dans un seul dictionnaire `en.toml`. Si une variante est un jour observée, il suffira d'ajouter un dictionnaire, sans toucher à la logique. Aucun dictionnaire FR n'est construit par anticipation.
-- **ADR-006 — Argent et jetons.** Montants en € stockés en **centimes (i64)**. Jetons en **i64**. Montants en bb calculés à la volée (f64) ; jamais de flottant stocké pour l'argent. Horodatages en **UTC** (i64 epoch ms), affichés en Europe/Paris par défaut.
-- **ADR-007 — Mode portable.** L'exe stocke ses données dans `./graphite-data/` à côté de lui si ce dossier existe ou si l'exe est lancé depuis une clé. Sinon, dans `%LOCALAPPDATA%\Graphite\`. Le chemin est affiché dans Paramètres.
+Depuis la révision 1.1, les ADR vivent dans `docs/adr/` (un fichier par décision, avec leurs écarts d'implémentation constatés). Résumé :
+
+- **ADR-001** — SQLite source de vérité, WAL, un seul writer.
+- **ADR-002** — DuckDB couche analytique dérivée, reconstructible, activée en release (×44 mesuré en M7-6).
+- **ADR-003** — Stats précalculées par main (colonnes opportunité/action).
+- **ADR-004** — Builds de release sur GitHub Actions ; dev allégé.
+- **ADR-005** — Parser au format anglais.
+- **ADR-006** — Argent en centimes `i64`, jetons `i64`, dates UTC epoch ms.
+- **ADR-007** — Mode portable (`./graphite-data/` ou `%LOCALAPPDATA%\Graphite\`).
 
 ---
 
@@ -425,7 +430,7 @@ Chaque définition est implémentée dans `gr-stats` avec **au moins 3 tests uni
 ### 10.4 Positions
 BTN, SB, BB, UTG, UTG+1, UTG+2, LJ, HJ, CO, calculées à partir du bouton et des joueurs **distribués** (pas des sièges théoriques ni des joueurs assis mais non distribués). Cas particuliers observés : tables **3-max** (BTN, SB, BB) et **heads-up** (BTN = SB). Bouton mort si rencontré. Les stats sont aussi filtrables par format de table (3-max, 6-max, 9-max), car les fréquences de référence diffèrent fortement. Regroupements : EP (UTG à UTG+2), MP (LJ, HJ), LP (CO, BTN), Blinds.
 
-### 10.5 Phases du tournoi (D25)
+### 10.5 Phases du tournoi (D25) — (V2)
 L'utilisateur choisit la méthode dans Paramètres. Les deux restent calculées et stockées.
 
 - **Méthode A — Niveaux de blindes (fiable).** La structure réelle du tournoi est lue dans le summary (`Levels`), et le niveau de chaque main dans l'en-tête (`level: N`). Les bornes *Early*, *Middle* et *Late* sont exprimées en **% de la durée théorique** ou en **niveau absolu**, selon le paramétrage, avec des profils génériques par vitesse en secours si le summary est absent. Les phases *Bulle*, *ITM* et *Table finale* s'appliquent par-dessus quand elles sont détectables (voir ci-dessous).
@@ -448,7 +453,7 @@ L'utilisateur choisit la méthode dans Paramètres. Les deux restent calculées 
 - **R-COMP-1** : ce calcul ne se fait qu'**après** la fin de la main, jamais sur une main en cours.
 - Performance : HU préflop exact < 60 ms sur le Celeron (sinon Monte Carlo à 100 000 tirages). Calcul asynchrone, qui ne bloque pas l'import.
 
-### 10.7 Compteurs incrémentaux (préparation HUD, D16)
+### 10.7 Compteurs incrémentaux (préparation HUD, D16) — (V2)
 - Table `player_stat_counters(player_id, context_key, stat_code, opp, act, updated_at)`.
 - `context_key` = combinaison encodée : `format|position_group|depth_bucket|phase|street_line`. Par exemple `MTT|LP|15-25|MID|*`. `*` désigne l'agrégat.
 - Mise à jour dans la même transaction que l'insertion de la main. Lecture en O(1) pour le futur HUD, cible < 20 ms pour 10 joueurs.
@@ -457,6 +462,8 @@ L'utilisateur choisit la méthode dans Paramètres. Les deux restent calculées 
 ---
 
 ## 11. Filtres (H4)
+
+> **Révision 1.1 :** la v1.0 livre les filtres Profil Hero, Dates et les presets nommés. Les autres dimensions arrivent en **V1.1**, avec une refonte de l'affichage du panneau pour une UX plus conviviale (listes déroulantes, périodes libres enregistrées) ; Phase et Tags suivent leurs fonctionnalités en V2.
 
 Un panneau de filtres global et persistant par écran. Chaque écran peut aussi « épingler » ses propres filtres.
 
@@ -483,7 +490,7 @@ Les combinaisons de filtres peuvent être **sauvegardées en presets nommés**.
 
 ---
 
-## 12. Leaks et benchmarks
+## 12. Leaks et benchmarks — (V2)
 
 ### 12.1 Fonctionnement
 - Pour chaque stat (§10.2) × contexte (position ou groupe, tranche de profondeur, phase), l'écran compare la valeur du Hero à une **fourchette min–max**.
@@ -553,7 +560,7 @@ Mise en page : barre latérale de navigation à gauche (icônes + libellés), ba
   - « Résultats par phase ».
 - Backend : `AnalyticsBackend` (SQLite puis DuckDB).
 
-### 13.6 Leaks
+### 13.6 Leaks — (V2, écran retiré du menu en v1.0)
 Voir §12. Vue en matrice : stat × tranche de profondeur, avec des cellules grises, blanches ou encadrées selon le statut.
 
 ### 13.7 Replayer (D27, D28)
@@ -586,7 +593,7 @@ Pas d'écran de fiche (V2). La classification (§14) apparaît dans le détail d
 
 ---
 
-## 14. Classification des joueurs (D29)
+## 14. Classification des joueurs (D29) — (V2)
 
 - Règles ordonnées, évaluées sur les stats globales du joueur (échantillon ≥ `min_hands`, 30 par défaut) ; la première règle vérifiée l'emporte. En dessous du seuil : « Inconnu ».
 - Règles par défaut (modifiables : seuils, ordre, libellés, nuance de gris) :
