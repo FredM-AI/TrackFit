@@ -2,12 +2,12 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { backupNow, listBackups, onBackupDone, restoreBackup } from '@/lib/api'
-import { formatDate } from '@/lib/format'
+import { appLocale, formatDate } from '@/lib/format'
 
 const BACKUPS_QUERY_KEY = ['backups']
 
 function formatMegabytes(bytes: number): string {
-  return new Intl.NumberFormat(undefined, { maximumFractionDigits: 1 }).format(bytes / 1_048_576)
+  return new Intl.NumberFormat(appLocale(), { maximumFractionDigits: 1 }).format(bytes / 1_048_576)
 }
 
 /** M8-2 (PRD §17.2, §13.9 « Sauvegardes ») : sauvegardes presentes,

@@ -77,6 +77,16 @@ export function isImportRunning() {
 /** M8-1 : code d'erreur de `import_paths` quand un import tourne deja. */
 export const IMPORT_ALREADY_RUNNING = 'import_already_running'
 
+/** M8-3 : langue de l'interface enregistree (`fr` ou `en`). */
+export function getUiLanguage() {
+  return invoke<string>('get_ui_language')
+}
+
+/** M8-3 : enregistre la langue de l'interface (et traduit le menu de la zone de notification). */
+export function setUiLanguage(language: string) {
+  return invoke<void>('set_ui_language', { language })
+}
+
 /** M8-2 : sauvegardes presentes, la plus recente d'abord. */
 export function listBackups() {
   return invoke<BackupPayload[]>('list_backups')

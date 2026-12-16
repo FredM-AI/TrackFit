@@ -735,7 +735,15 @@ Trouvé le 16/12 pendant M8-1 : `gr-ingest::watch::scan_once` ne découvre que l
 - Tests : 7 tests Rust (sauvegarde + restauration de bout en bout, rétention, sauvegarde inconnue, sauvegarde corrompue, créneau mensuel hiver/été/changement d'année et d'heure, aucun fichier temporaire laissé, échéance, sauvegarde avant migration) ; 2 tests UI.
 - **Non fait / à vérifier :** jour, heure et rétention ne sont pas réglables depuis l'UI (section Sauvegardes complète de M8-1) ; le redémarrage réel après restauration n'est testé que manuellement (à vérifier par Frédéric via `just dev`).
 
-### M8-3 · Traduction EN complète et relecture FR · M · `TODO` (§17.5)
+### M8-3 · Traduction EN complète et relecture FR · M · `DONE` — le 16/12 (§17.5)
+**Réalisé (16/12) :**
+- Revue : les 313 clés existent en FR et en EN, mêmes variables ICU, aucun texte français resté dans l'anglais (vérifié par script). Mais **l'anglais était inaccessible de fait** : le sélecteur de langue de la barre existait, sans enregistrer le choix (retour au français à chaque lancement).
+- Langue enregistrée (`settings.ui_language`, commandes `get_ui_language`/`set_ui_language`) et rechargée au démarrage ; attribut `lang` du document mis à jour.
+- Formats `Intl` (montants, %, dates, heures) alignés sur la langue de l'app (`fr-FR` / `en-GB`) au lieu de celle de Windows ; devise toujours l'euro.
+- Menu de la zone de notification (texte natif Rust) traduit FR/EN et reconstruit au changement de langue.
+- Relecture : « (s) » remplacés par de vrais pluriels ICU (10 clés, FR et EN) ; « $/h » corrigé en « €/h » ; aide de l'index analytique débarrassée du jargon technique (« M7-6 », « backend »).
+- Tests : pluriels FR/EN, sélecteur (enregistrement + formats), libellés du menu natif, langue par défaut et persistance.
+- **Hors périmètre, noté dans « Idées / à trier » :** les messages d'erreur renvoyés par le backend restent en français.
 ### M8-4 · Campagne de performance · M · `TODO` (§17.1)
 **CA :** tableau NFR-P1 à NFR-P10 mesuré sur le Celeron avec 2 M mains synthétiques, toutes les cibles atteintes ou dérogations validées par Frédéric.
 
@@ -826,3 +834,4 @@ _(Claude Code ajoute ici les idées hors périmètre rencontrées en cours de ro
 - **M4-8 (16/12) — position « CO » absente à 4 joueurs servis** : `gr-stats::position_labels` retire toutes les positions intermédiaires à 4 joueurs et nomme le siège avant le bouton `UTG`. PokerTracker/HM3 le nomment `CO` ; Graphite ne compte donc pas de tentative de steal (ATS) depuis ce siège, ni la défense correspondante (FSTEAL/RSTEAL). Impact mesuré < 0,1 point sur les mains de Frédéric. Changer l'ordre de retrait (garder `CO` avant `UTG`) modifierait les rapports par position : **à valider par Frédéric**.
 - **M4-8 (16/12) — blinde morte** : sur une main sans small blind postée, la position est dérivée de l'ordre des sièges depuis le bouton ; le joueur qui poste la grosse blinde peut être étiqueté `SB`. Rare ; à traiter avec le cas « bouton mort » déjà noté (M4-3).
 - **M8-11 (16/12) — refonte de l'affichage des filtres (V1.1)** : décision de Frédéric, tous les filtres au-delà de dates + profil Hero + presets arrivent en V1.1, **avec une refonte de l'affichage du panneau pour une UX plus conviviale** (rejoint la demande du 30/09 : périodes en liste déroulante, période libre enregistrée sous un nom). Liste des dimensions dans `docs/V2.md`.
+- **M8-3 (16/12) — messages d'erreur du backend non traduits** : les erreurs renvoyées par les commandes Tauri (`StoreError`, `IngestError`… via `e.to_string()`) sont en français et affichées telles quelles dans l'UI, même en anglais. À remplacer par des codes d'erreur traduits côté UI (comme `import_already_running`) ; candidat V1.1.

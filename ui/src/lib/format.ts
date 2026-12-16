@@ -1,13 +1,20 @@
 /** Formatage des nombres affiches (PRD §16 : "chiffres en police tabulaire",
- * pas de logique de style ici — seulement la valeur textuelle). Locale du
- * navigateur (`undefined`), meme convention que `Intl.DateTimeFormat` dans
- * `AppShell.tsx` : pas liee au choix fr/en de l'app. */
+ * pas de logique de style ici — seulement la valeur textuelle). M8-3 (PRD
+ * §17.5) : la locale suit la langue choisie dans l'app (`fr-FR` ou `en-GB`,
+ * formats europeens), plus celle de Windows. La devise reste l'euro. */
+
+import i18next from 'i18next'
+
+/** Locale `Intl` de la langue courante de l'app. */
+export function appLocale(): string {
+  return i18next.language === 'en' ? 'en-GB' : 'fr-FR'
+}
 
 const DASH = '—'
 
 export function formatCents(cents: number | null | undefined): string {
   if (cents == null) return DASH
-  return new Intl.NumberFormat(undefined, {
+  return new Intl.NumberFormat(appLocale(), {
     style: 'currency',
     currency: 'EUR',
     signDisplay: 'exceptZero',
@@ -21,7 +28,7 @@ export function formatCentsPerHour(centsPerHour: number | null | undefined): str
 
 export function formatPercent(ratio: number | null | undefined): string {
   if (ratio == null) return DASH
-  return new Intl.NumberFormat(undefined, {
+  return new Intl.NumberFormat(appLocale(), {
     style: 'percent',
     maximumFractionDigits: 1,
     signDisplay: 'exceptZero',
@@ -30,7 +37,7 @@ export function formatPercent(ratio: number | null | undefined): string {
 
 export function formatBb(bb: number | null | undefined): string {
   if (bb == null) return DASH
-  return `${new Intl.NumberFormat(undefined, {
+  return `${new Intl.NumberFormat(appLocale(), {
     maximumFractionDigits: 1,
     signDisplay: 'exceptZero',
   }).format(bb)} bb`
@@ -38,12 +45,12 @@ export function formatBb(bb: number | null | undefined): string {
 
 export function formatCount(n: number | null | undefined): string {
   if (n == null) return DASH
-  return new Intl.NumberFormat(undefined).format(n)
+  return new Intl.NumberFormat(appLocale()).format(n)
 }
 
 export function formatDate(epochMs: number | null | undefined): string {
   if (epochMs == null) return DASH
-  return new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' }).format(
+  return new Intl.DateTimeFormat(appLocale(), { dateStyle: 'medium', timeStyle: 'short' }).format(
     new Date(epochMs),
   )
 }

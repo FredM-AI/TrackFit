@@ -17,6 +17,7 @@ mod setup;
 mod status;
 mod tournaments;
 mod tray;
+mod ui_language;
 mod watch;
 
 use std::sync::Arc;
@@ -143,6 +144,8 @@ pub fn run() {
             backups::list_backups,
             backups::backup_now,
             backups::restore_backup,
+            ui_language::get_ui_language,
+            ui_language::set_ui_language,
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

@@ -6,7 +6,8 @@ import { FilterBar } from '@/components/FilterBar'
 import { LanguageSwitcher } from '@/components/LanguageSwitcher'
 import { TrayFirstHideNotice } from '@/components/TrayFirstHideNotice'
 import { navItems } from '@/app/nav'
-import { getStatusSnapshot, onHandsNew } from '@/lib/api'
+import { getStatusSnapshot, getUiLanguage, onHandsNew } from '@/lib/api'
+import { appLocale } from '@/lib/format'
 
 const STATUS_QUERY_KEY = ['status', 'snapshot']
 
@@ -19,7 +20,7 @@ function startOfTodayMs(): number {
 }
 
 export function AppShell() {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   const pathname = useRouterState({ select: (state) => state.location.pathname })
   const queryClient = useQueryClient()
 
@@ -31,6 +32,17 @@ export function AppShell() {
     // `hands://new`.
     refetchInterval: 60 * 60 * 1000,
   })
+
+  // M8-3 : recharge la langue enregistree au demarrage.
+  useEffect(() => {
+    getUiLanguage()
+      .then((language) => {
+        if (language !== i18n.language) {
+          void i18n.changeLanguage(language)
+        }
+      })
+      .catch(() => {})
+  }, [i18n])
 
   useEffect(() => {
     // Hors contexte Tauri (tests, apercu navigateur), `listen` rejette :
@@ -53,7 +65,7 @@ export function AppShell() {
   const lastHandValue =
     status?.last_hand_at == null
       ? t('statusBar.lastHandNone')
-      : new Intl.DateTimeFormat(undefined, { hour: '2-digit', minute: '2-digit' }).format(
+      : new Intl.DateTimeFormat(appLocale(), { hour: '2-digit', minute: '2-digit' }).format(
           new Date(status.last_hand_at),
         )
 

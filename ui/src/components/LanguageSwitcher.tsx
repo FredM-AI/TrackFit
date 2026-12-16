@@ -1,4 +1,5 @@
 import { useTranslation } from 'react-i18next'
+import { setUiLanguage } from '@/lib/api'
 
 const LANGUAGES = ['fr', 'en'] as const
 
@@ -11,7 +12,10 @@ export function LanguageSwitcher() {
       <select
         value={i18n.language}
         onChange={(event) => {
-          void i18n.changeLanguage(event.target.value)
+          const language = event.target.value
+          void i18n.changeLanguage(language)
+          // M8-3 : la langue est conservee au prochain lancement.
+          setUiLanguage(language).catch(() => {})
         }}
         className="rounded border border-[var(--color-border)] bg-[var(--color-surface-2)] px-1.5 py-0.5 text-[var(--color-text-primary)]"
       >
