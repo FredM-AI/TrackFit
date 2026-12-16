@@ -24,7 +24,7 @@ Le calendrier est serré. En cas de retard, les stories **C** glissent d'abord e
 
 - **Fait :** M0 à M7 (certaines stories en périmètre réduit ou différées en V2, voir `docs/V2.md`). `main` à jour (dernier merge : PR #63).
 - **En attente de validation par Frédéric (`just dev`) :** correctif PR #63 — colonne « Position » remplie sur l'écran Mains, données visibles dans les rapports et la grille 13×13 (rattrapage en tâche de fond au démarrage).
-- **Restant :** M4-8 et M5-5 (vérifications), puis M8-1 à M8-6 (prochaine story : **M8-1**).
+- **Restant :** M4-8 et M5-5 (vérifications), puis M8-0 à M8-6 (prochaine story : **M8-0**, gel de la fenêtre au démarrage constaté le 16/12).
 - **Noté pour la V1.1 :** détail d'un tournoi inaccessible, double barre de défilement (Tournois, Mains), périodes en liste déroulante (voir « Idées / à trier »).
 - **Hors git :** `images/` (cartes à jouer pour la V2), volontairement non versionné.
 
@@ -662,6 +662,14 @@ Feature `analytics-duckdb`, synchronisation incrémentale par curseur, bouton «
 ---
 
 ## M8 — Finitions et release v1.0
+
+### M8-0 · Correctif : gel de la fenêtre pendant les rattrapages au démarrage · M · `TODO`
+Constaté le 16/12 via `just dev` : la fenêtre « ne répond pas » au démarrage. `backfill_seat_stats` (PR #63) retraite les 61 966 mains réelles dans **une seule transaction**, en tenant le mutex du writer SQLite du début à la fin (lent en build debug). Pendant ce temps, la commande synchrone `set_filter_state` (thread principal) attend ce mutex et fige toute la fenêtre. Rien n'étant validé avant la fin, fermer l'app fait tout repartir de zéro (probable cause de l'absence d'effet de la PR #63 le 30/09).
+**CA :**
+- Les trois rattrapages (`backfill_net_chips`, `backfill_hand_class`, `backfill_seat_stats`) traitent les mains par lots (~500) et relâchent le mutex du writer entre deux lots ; une interruption ne perd au plus qu'un lot.
+- Les rattrapages s'exécutent l'un après l'autre dans un seul thread de fond.
+- Les commandes Tauri qui écrivent en base sont `async` (plus aucune attente de verrou sur le thread de la fenêtre).
+- Test : un rattrapage en cours n'empêche pas une écriture concurrente (`set_setting`) d'aboutir en moins de 1 s.
 
 ### M8-1 · Écran Paramètres complet · M · `TODO` (§13.9)
 ### M8-2 · Sauvegardes hebdomadaires et restauration · M · `TODO` (§17.2, D33)
