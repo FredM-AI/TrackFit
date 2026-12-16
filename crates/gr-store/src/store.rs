@@ -295,6 +295,16 @@ impl Store {
         backfill::backfill_seat_stats(self)
     }
 
+    /// Recalcule une fois les stats de siege de toutes les mains (M4-8 :
+    /// correctif de `gr-stats` sur les lignes `collected` preflop). Par lots,
+    /// comme les rattrapages ; sans effet une fois la passe terminee.
+    ///
+    /// # Errors
+    /// Renvoie une [`StoreError`] si une lecture ou une ecriture SQLite echoue.
+    pub fn recompute_seat_stats_after_m4_8(&self) -> Result<BackfillReport, StoreError> {
+        backfill::recompute_seat_stats_after_m4_8(self)
+    }
+
     /// Cree un profil Hero (M3-1/M3-5, D19). Si `is_default` est vrai, les
     /// autres profils existants sont retrogrades.
     ///

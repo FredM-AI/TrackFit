@@ -50,11 +50,18 @@ fn preflop_steps(hand: &HandRecord) -> Vec<PreflopStep<'_>> {
         if action.street != Street::Preflop {
             continue;
         }
-        let is_post = matches!(
+        // Seules les decisions comptent. Les postes d'ante/blindes sont
+        // exclus (PRD §10.2), et aussi `Collected`/`Shows` : le parser range
+        // `X collected N from pot` dans la rue ou la main s'arrete, donc en
+        // preflop sur une walk ou un open non suivi. Les compter faisait
+        // « avoir la parole » a la BB d'une walk (VPIP/PFR/RFI) et creait une
+        // fausse opportunite de 3-bet ou de defense face a son propre steal
+        // (trouve par la validation croisee M4-8, 16/12).
+        let is_decision = matches!(
             action.kind,
-            ActionKind::PostAnte | ActionKind::PostSmallBlind | ActionKind::PostBigBlind
+            ActionKind::Fold | ActionKind::Check | ActionKind::Call | ActionKind::Raise
         );
-        if is_post {
+        if !is_decision {
             continue;
         }
 

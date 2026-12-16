@@ -421,10 +421,15 @@ API de requête générique : dimensions, mesures (stats/KPIs), filtres → tabl
 - Perf (R-PERF, NFR-P6) : jeu de 2M lignes `hand_players` semé directement en SQL (pas via `gr-store::insert_hands`, qui mesurerait le coût de l'import — déjà couvert par M2-3/M2-4/M4-3/M4-4 — pas celui du rapport). **5,6-5,8 s mesurés** (3 lancers), sous la cible de 8 s avec une marge confortable après l'index.
 - 4 tests d'intégration (`gr-analytics/tests/report.rs`, mains réellement insérées via `gr-store` donc flags `gr-stats` réels, pas une fixture SQL à la main) + 1 test de perf différé (`--ignored`, `gr-analytics/tests/perf.rs`).
 
-### M4-8 · Validation croisée des stats · S · `TODO`
+### M4-8 · Validation croisée des stats · S · `DONE` — le 16/12
 Si Frédéric a accès à un autre tracker (essai PT4/HM3 ou Xeester), comparer les stats du Hero sur un même échantillon.
 
 **CA :** écarts < 0,5 point, ou différences de définition documentées.
+
+**Réalisé (16/12)** — rapport complet : `docs/validation/M4-8-stats-crosscheck.md`.
+- Pas d'autre tracker disponible : contrôle indépendant par `tools/crosscheck_stats.py` (parseur Python séparé, définitions du PRD §10.2), comparaison main par main sur 79 691 mains réelles.
+- **Bug trouvé et corrigé** : `gr-stats::preflop` comptait la ligne `collected` comme une décision préflop (fausses opportunités VPIP/PFR/RFI sur les walks, 3-bet et défense de steal après un open non suivi ; écart initial jusqu'à 4,47 points). Correctif + 2 tests ; recalcul unique des mains existantes au démarrage (`recompute_seat_stats_after_m4_8`).
+- Après correctif : **écart maximal 0,08 point** ; 9 stats sur 12 identiques main par main. Les désaccords restants (ATS/FSTEAL/RSTEAL) sont tous sur des tables à 4 joueurs (nommage UTG vs CO, voir « Idées / à trier »).
 
 ---
 
@@ -801,3 +806,5 @@ _(Claude Code ajoute ici les idées hors périmètre rencontrées en cours de ro
 - **Revue du 16/12 — `gr-synth` preflop-only et campagne M8-4** : rappel de l'entrée ci-dessus, la campagne de performance M8-4 ne mesurerait ni le postflop ni les all-in (calcul d'équité) tant que `gr-synth` ne génère pas de mains multi-rues.
 - **Revue du 16/12 — calculs redondants dans `gr-stats`** : chaque fonction `compute_<code>` reconstruit la chronologie preflop (`preflop_steps`) et réappelle `assign_positions` ; ~11 fois par joueur et par main. Sans gravité aujourd'hui (import > 1000 mains/s), piste si M8-4 révèle un problème.
 - **Revue du 16/12 — R-NOPANIC non vérifié mécaniquement** : la règle est respectée (aucun `unwrap`/`expect` hors tests dans les crates `gr-*`), mais seulement par discipline. Ajouter `clippy::unwrap_used` et `clippy::expect_used` en `deny` (hors `cfg(test)`) le garantirait en CI.
+- **M4-8 (16/12) — position « CO » absente à 4 joueurs servis** : `gr-stats::position_labels` retire toutes les positions intermédiaires à 4 joueurs et nomme le siège avant le bouton `UTG`. PokerTracker/HM3 le nomment `CO` ; Graphite ne compte donc pas de tentative de steal (ATS) depuis ce siège, ni la défense correspondante (FSTEAL/RSTEAL). Impact mesuré < 0,1 point sur les mains de Frédéric. Changer l'ordre de retrait (garder `CO` avant `UTG`) modifierait les rapports par position : **à valider par Frédéric**.
+- **M4-8 (16/12) — blinde morte** : sur une main sans small blind postée, la position est dérivée de l'ordre des sièges depuis le bouton ; le joueur qui poste la grosse blinde peut être étiqueté `SB`. Rare ; à traiter avec le cas « bouton mort » déjà noté (M4-3).

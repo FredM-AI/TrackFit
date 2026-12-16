@@ -118,6 +118,16 @@ pub fn fold(pseudo: &str) -> ActionRecord {
     base_action(pseudo, ActionKind::Fold)
 }
 
+/// Le joueur ramasse le pot (`X collected N from pot`). Le parser reel
+/// range cette ligne dans la rue ou la main s'arrete (ex. preflop quand tout
+/// le monde se couche) : ce n'est jamais une decision (M4-8).
+#[allow(dead_code)]
+pub fn collected(pseudo: &str, amount: i64) -> ActionRecord {
+    let mut action = base_action(pseudo, ActionKind::Collected);
+    action.amount = Some(Chips::from_i64(amount));
+    action
+}
+
 /// Le joueur checke (aucune mise a suivre).
 pub fn check(pseudo: &str) -> ActionRecord {
     base_action(pseudo, ActionKind::Check)
