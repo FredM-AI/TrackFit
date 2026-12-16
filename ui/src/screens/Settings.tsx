@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { FoldersSection } from '@/components/FoldersSection'
 import {
   addHeroPseudo,
   createHeroProfile,
@@ -15,7 +16,8 @@ import {
 const PROFILES_QUERY_KEY = ['hero-profiles']
 const ACTIVE_PROFILE_QUERY_KEY = ['hero-profile-active']
 
-/** M3-5 (D19) : section "Profils Hero" — creation/modification, selection
+/** M8-1 : section "Dossiers" (dossiers surveilles, import, annulation) en
+ * tete d'ecran. M3-5 (D19) : section "Profils Hero" — creation/modification, selection
  * du profil dont les requetes Hero (barre d'etat, sessions...) sont
  * filtrees. Section "Analytique" (M7-6) : reconstruction de l'index
  * DuckDB, ajout minimal en attendant la refonte complete de l'ecran
@@ -125,6 +127,10 @@ export function Settings() {
 
   return (
     <div className="mx-auto max-w-lg p-6">
+      <div className="mb-6">
+        <FoldersSection />
+      </div>
+
       <h1 className="mb-1 text-base font-semibold">{t('settings.heroProfiles.title')}</h1>
       <p className="mb-6 text-sm text-[var(--color-text-secondary)]">
         {t('settings.heroProfiles.intro')}

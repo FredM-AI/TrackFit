@@ -24,7 +24,7 @@ Le calendrier est serré. En cas de retard, les stories **C** glissent d'abord e
 
 - **Fait :** M0 à M7 (certaines stories en périmètre réduit ou différées en V2, voir `docs/V2.md`). `main` à jour (dernier merge : PR #63).
 - **En attente de validation par Frédéric (`just dev`) :** correctif PR #63 — colonne « Position » remplie sur l'écran Mains, données visibles dans les rapports et la grille 13×13 (rattrapage en tâche de fond au démarrage).
-- **Restant :** M4-8 et M5-5 (vérifications), puis M8-1 à M8-11 (M8-0 fait le 16/12, prochaine story : **M8-7**). Ordre recommandé en tête du jalon M8.
+- **Restant :** M4-8 et M5-5 (vérifications), puis M8-1 à M8-12 (M8-0 et la partie « Dossiers » de M8-1 faits le 16/12, prochaine story : **M8-12**, summaries ignorés par le watcher). Ordre recommandé en tête du jalon M8.
 - **Revue complète du 16/12 (specs, code, architecture) :** constats répartis en stories M8-0 (élargie), M8-7 à M8-11 et en entrées « Revue du 16/12 » dans « Idées / à trier ». Points forts confirmés : règles R-NOPANIC, R-MONEY, R-I18N, R-NET respectées ; stats préflop et KPIs bien testés.
 - **Noté pour la V1.1 :** détail d'un tournoi inaccessible, double barre de défilement (Tournois, Mains), périodes en liste déroulante (voir « Idées / à trier »).
 - **Hors git :** `images/` (cartes à jouer pour la V2), volontairement non versionné.
@@ -664,7 +664,7 @@ Feature `analytics-duckdb`, synchronisation incrémentale par curseur, bouton «
 
 ## M8 — Finitions et release v1.0
 
-> **Ordre recommandé après la revue du 16/12 :** M8-0 → M8-7, M8-8, M8-9 → M4-8, M5-5 → M8-11 → M8-10 → M8-2, M8-3, M8-6. Si le temps manque, M8-1, M8-4 et M8-5 glissent en V1.1.
+> **Ordre recommandé après la revue du 16/12 :** M8-0 → M8-12, M8-7, M8-8, M8-9 → M4-8, M5-5 → M8-11 → M8-10 → M8-2, M8-3, M8-6. Si le temps manque, M8-1, M8-4 et M8-5 glissent en V1.1.
 
 ### M8-0 · Correctif : gel de la fenêtre (commandes sur le thread principal, rattrapages) · M · `DONE` — le 16/12 (ADR-001)
 Constaté le 16/12 via `just dev` : la fenêtre « ne répond pas » au démarrage. `backfill_seat_stats` (PR #63) retraite les 61 966 mains réelles dans **une seule transaction**, en tenant le mutex du writer SQLite du début à la fin (lent en build debug). Pendant ce temps, la commande synchrone `set_filter_state` attend ce mutex et fige toute la fenêtre. Rien n'étant validé avant la fin, fermer l'app fait tout repartir de zéro (probable cause de l'absence d'effet de la PR #63 le 30/09).
@@ -690,7 +690,22 @@ Constaté le 16/12 via `just dev` : la fenêtre « ne répond pas » au démarra
 - Trouvé en validant via `just dev` sur les vraies mains : la mise à jour de `hand_class` (`WHERE hand_id = ? AND is_hero = 1`) passait par l'index `ix_hp_hero` et parcourait toutes les lignes Hero à chaque main (coût quadratique, 12 mains/s sur 61 966 mains ; défaut présent depuis M7-7). Corrigé (`+is_hero`), avec un test sur le plan de requête. Sur la vraie base, relire, décompresser et parser une main prend ~0,1 ms.
 - L'écart avec l'ADR-001 (mutex partagé au lieu d'une tâche d'écriture dédiée) reste en place ; le mutex n'est plus tenu que pendant des écritures courtes. À consigner dans M8-11.
 
-### M8-1 · Écran Paramètres complet · M · `TODO` (§13.9)
+### M8-1 · Écran Paramètres complet · M · `DOING` — partie « Dossiers » faite le 16/12 (§13.9)
+**Partie « Dossiers » (16/12)**, faite en premier à la demande de Frédéric : l'import n'existait que dans l'assistant de premier lancement (affiché une seule fois), aucun écran n'appelait `cancel_import`, et `settings.watched_roots` était absent de sa base (dernière main importée : 26/09) — son dossier Winamax n'était donc pas surveillé.
+- Section « Dossiers surveillés » en tête des Paramètres (`ui/src/components/FoldersSection.tsx`) : liste des dossiers avec retrait, comptes Winamax détectés non encore surveillés avec « Ajouter », ajout d'un chemin manuel (vérifié par `folder_exists`).
+- Ajouter un dossier : import complet (mains + summaries) avec progression et bouton « Annuler l'import », puis surveillance temps réel (même ordre que l'assistant M3-1 ; le dossier est surveillé même si l'import est annulé).
+- « Importer maintenant » sur tous les dossiers surveillés ; l'écran réaffiche un import en cours après un changement d'écran (`is_import_running`).
+- Backend : `get_watched_roots`, `folder_exists`, `is_import_running` ; un seul import à la fois (`import_already_running`, traduit) ; `set_watched_roots` normalise la liste (doublons insensibles à la casse) et arrête le watcher quand elle est vide (avant : le watcher continuait sur les anciens dossiers).
+- Tests : 4 tests UI (`FoldersSection.test.tsx` : suggestions filtrées, progression + annulation, dossier inexistant refusé, import puis surveillance), 3 tests Rust (import unique, normalisation, `folder_exists`).
+- **Reste à faire pour M8-1 :** les autres sections du PRD §13.9 (Import, Stats, Résultats, Benchmarks, Affichage, Sauvegardes avec M8-2, Maintenance).
+
+### M8-12 · Correctif : le watcher temps réel ne rattache pas les summaries · M · `TODO` (§8.4, §8.5)
+Trouvé le 16/12 pendant M8-1 : `gr-ingest::watch::scan_once` ne découvre que les fichiers de mains (`discover_hand_files`) et n'appelle jamais `import_summaries`. Un tournoi joué pendant que Graphite tourne n'a donc jamais son summary rattaché (place, gains, bounties, re-entries) : il reste `PROVISIONAL`, puis passe `INCOMPLETE` après 24 h (M2-6). Seul l'import en masse (`run_import`, assistant ou « Importer maintenant ») rattache les summaries. Les KPIs de résultats sont faux pour tout tournoi importé uniquement en temps réel.
+**CA :**
+- Le watcher détecte les fichiers `_summary.txt` nouveaux ou modifiés et les rattache à leur tournoi (même chemin que `run_import`), sans relire à chaque passage ceux déjà rattachés.
+- Un tournoi joué en temps réel passe `COMPLETE` avec ses résultats dès l'écriture de son summary (test du watcher).
+- Les tournois déjà marqués `INCOMPLETE` faute de summary sont rattrapés au premier passage si leur summary existe sur disque.
+
 ### M8-2 · Sauvegardes hebdomadaires et restauration · M · `TODO` (§17.2, D33)
 **CA :**
 - Backup à l'échéance ou au lancement suivant.

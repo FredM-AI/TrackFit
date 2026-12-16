@@ -58,6 +58,24 @@ export function setWatchedRoots(roots: string[]) {
   return invoke<void>('set_watched_roots', { roots })
 }
 
+/** M8-1 : dossiers actuellement surveilles en temps reel. */
+export function getWatchedRoots() {
+  return invoke<string[]>('get_watched_roots')
+}
+
+/** M8-1 : le chemin designe-t-il un dossier existant ? */
+export function folderExists(path: string) {
+  return invoke<boolean>('folder_exists', { path })
+}
+
+/** M8-1 : un import en masse est-il en cours ? */
+export function isImportRunning() {
+  return invoke<boolean>('is_import_running')
+}
+
+/** M8-1 : code d'erreur de `import_paths` quand un import tourne deja. */
+export const IMPORT_ALREADY_RUNNING = 'import_already_running'
+
 /** M3-2 : ecoute l'arrivee de nouvelles mains detectees par le watcher (`hands://new`). */
 export function onHandsNew(callback: (payload: HandsNewPayload) => void) {
   return listen<HandsNewPayload>('hands://new', (event) => callback(event.payload))

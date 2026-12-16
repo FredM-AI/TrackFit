@@ -53,6 +53,26 @@
     "screenBody": "Écran « {screen} » — à venir."
   },
   "settings": {
+    "folders": {
+      "title": "Dossiers surveillés",
+      "intro": "Graphite importe les mains des dossiers Winamax ci-dessous et les surveille en temps réel. Retirer un dossier arrête sa surveillance sans supprimer les mains déjà importées.",
+      "empty": "Aucun dossier surveillé : les nouvelles mains ne sont pas importées.",
+      "remove": "Retirer",
+      "detectedTitle": "Comptes Winamax détectés",
+      "detectedItem": "{pseudo} ({count, plural, one {# fichier de mains} other {# fichiers de mains}})",
+      "add": "Ajouter",
+      "manualPlaceholder": "Chemin d'un autre dossier",
+      "notFound": "Dossier introuvable : {path}",
+      "alreadyWatched": "Ce dossier est déjà surveillé.",
+      "importNow": "Importer maintenant",
+      "importing": "Préparation de l'import…",
+      "progress": "{done} / {total} fichiers · {inserted} nouvelles mains · {duplicate} déjà connues · {failed} en erreur",
+      "cancel": "Annuler l'import",
+      "cancelling": "Annulation (fin du fichier en cours)…",
+      "done": "Import terminé : {inserted} nouvelles mains, {duplicate} déjà connues, {failed} en erreur, {summaries} résultats de tournois rattachés.",
+      "cancelled": "Import annulé : {inserted} nouvelles mains importées avant l'arrêt.",
+      "alreadyRunning": "Un import est déjà en cours."
+    },
     "heroProfiles": {
       "title": "Profils Hero",
       "intro": "Regroupez vos pseudos Winamax en profils. Le profil sélectionné (point actif) détermine quelles mains comptent dans la barre d'état et les sessions.",
