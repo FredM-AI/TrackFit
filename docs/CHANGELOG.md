@@ -1,6 +1,9 @@
 # Changelog
 
-## [Unreleased]
+## [1.0.0] — décembre 2026
+
+Première version publique (notes : `docs/release-notes/v1.0.0.md`).
+
 - docs: PRD, backlog, spécification du format Winamax, 2 fixtures anonymisés.
 - chore(ci): repo GitHub `TrackFit` initialisé, premier commit poussé, branche `main` protégée (M0-1).
 - chore: squelette du workspace (10 crates Rust vides, `src-tauri` Tauri 2, `ui` Vite/React/TS, `justfile`) ; `just dev` et `just check` validés (M0-2).
@@ -71,3 +74,5 @@
 - fix(analytics): les ROI ne portent plus que sur les tournois payants (gains en freeroll exclus, décision de Frédéric) ; ABI inchangé ; coût hors frais jamais négatif avec un ticket valorisé à 0 (M8-10, PRD §9.1).
 - fix(ui): les graphes G1 à G6 (et le graphe de tapis du détail d'un tournoi) restaient vides quand les données arrivaient après le premier affichage : ECharts n'était initialisé qu'au montage, avant l'arrivée des données. Hook commun `useEchart` qui l'initialise à l'arrivée des données ; test de régression.
 - feat(settings): écran Paramètres complété pour la v1.0 (M8-1) — import temps réel on/off persistant, fermeture vers la zone de notification, seuils de session et d'échantillon, valorisation des tickets et taille de table finale appliquées à tous les résultats, créneau et rétention des sauvegardes, langue, maintenance (dossier des données, taille, compactage).
+- feat(ui): écran Logs réalisé (différé depuis M2-5) — erreurs d'import avec Reparser / Ignorer / Copier, emplacement du journal de l'application (M8-6).
+- docs: README utilisateur (installation portable, écrans, sauvegardes, FAQ, limites), notes de version v1.0.0 ; version 1.0.0 (M8-6).

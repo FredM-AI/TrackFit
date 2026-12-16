@@ -1,25 +1,29 @@
 //! Commandes IPC de l'onglet Erreurs d'import (M2-5) : lister, reparser,
-//! ignorer. Aucun ecran ne les consomme encore (ecran Logs reel differe a
-//! M6) ; le pipeline et les commandes sont prets et testes cote Rust.
+//! ignorer. Consommees par l'ecran Logs depuis M8-6 (16/12).
 
 use gr_ingest::{reparse_import_error, ReparseOutcome};
 use gr_store::ImportErrorRow;
 use serde::Serialize;
 use tauri::State;
+use ts_rs::TS;
 
 use crate::import::ImportState;
 
 /// Une ligne de l'onglet Erreurs d'import, telle qu'envoyee au frontend.
-#[derive(Debug, Clone, Serialize)]
+#[derive(Debug, Clone, Serialize, TS)]
 pub struct ImportErrorPayload {
-    id: i64,
-    file_path: String,
-    line_no: Option<i64>,
-    code: String,
-    message: String,
-    raw_excerpt: Option<String>,
-    status: String,
-    created_at: i64,
+    #[ts(type = "number")]
+    pub id: i64,
+    pub file_path: String,
+    #[ts(type = "number | null")]
+    pub line_no: Option<i64>,
+    pub code: String,
+    pub message: String,
+    pub raw_excerpt: Option<String>,
+    /// `OPEN` | `RESOLVED` | `IGNORED`.
+    pub status: String,
+    #[ts(type = "number")]
+    pub created_at: i64,
 }
 
 impl From<ImportErrorRow> for ImportErrorPayload {
@@ -51,7 +55,7 @@ pub fn list_import_errors(
         .map_err(|e| e.to_string())
 }
 
-#[derive(Debug, Clone, Serialize)]
+#[derive(Debug, Clone, Serialize, TS)]
 #[serde(tag = "kind")]
 pub enum ReparseOutcomePayload {
     Resolved,
