@@ -24,7 +24,7 @@ Le calendrier est serré. En cas de retard, les stories **C** glissent d'abord e
 
 - **Fait :** M0 à M7 (certaines stories en périmètre réduit ou différées en V2, voir `docs/V2.md`). `main` à jour (dernier merge : PR #63).
 - **En attente de validation par Frédéric (`just dev`) :** correctif PR #63 — colonne « Position » remplie sur l'écran Mains, données visibles dans les rapports et la grille 13×13 (rattrapage en tâche de fond au démarrage).
-- **Restant :** M4-8 et M5-5 (vérifications), puis M8-1 à M8-12 (M8-0 et la partie « Dossiers » de M8-1 faits le 16/12, prochaine story : **M8-12**, summaries ignorés par le watcher). Ordre recommandé en tête du jalon M8.
+- **Restant :** M4-8 et M5-5 (vérifications), puis M8-1 à M8-12 (M8-0, M8-12 et la partie « Dossiers » de M8-1 faits le 16/12, prochaine story : **M8-7**, journaux vides). Ordre recommandé en tête du jalon M8.
 - **Revue complète du 16/12 (specs, code, architecture) :** constats répartis en stories M8-0 (élargie), M8-7 à M8-11 et en entrées « Revue du 16/12 » dans « Idées / à trier ». Points forts confirmés : règles R-NOPANIC, R-MONEY, R-I18N, R-NET respectées ; stats préflop et KPIs bien testés.
 - **Noté pour la V1.1 :** détail d'un tournoi inaccessible, double barre de défilement (Tournois, Mains), périodes en liste déroulante (voir « Idées / à trier »).
 - **Hors git :** `images/` (cartes à jouer pour la V2), volontairement non versionné.
@@ -699,12 +699,19 @@ Constaté le 16/12 via `just dev` : la fenêtre « ne répond pas » au démarra
 - Tests : 4 tests UI (`FoldersSection.test.tsx` : suggestions filtrées, progression + annulation, dossier inexistant refusé, import puis surveillance), 3 tests Rust (import unique, normalisation, `folder_exists`).
 - **Reste à faire pour M8-1 :** les autres sections du PRD §13.9 (Import, Stats, Résultats, Benchmarks, Affichage, Sauvegardes avec M8-2, Maintenance).
 
-### M8-12 · Correctif : le watcher temps réel ne rattache pas les summaries · M · `TODO` (§8.4, §8.5)
+### M8-12 · Correctif : le watcher temps réel ne rattache pas les summaries · M · `DONE` — le 16/12 (§8.4, §8.5)
 Trouvé le 16/12 pendant M8-1 : `gr-ingest::watch::scan_once` ne découvre que les fichiers de mains (`discover_hand_files`) et n'appelle jamais `import_summaries`. Un tournoi joué pendant que Graphite tourne n'a donc jamais son summary rattaché (place, gains, bounties, re-entries) : il reste `PROVISIONAL`, puis passe `INCOMPLETE` après 24 h (M2-6). Seul l'import en masse (`run_import`, assistant ou « Importer maintenant ») rattache les summaries. Les KPIs de résultats sont faux pour tout tournoi importé uniquement en temps réel.
 **CA :**
 - Le watcher détecte les fichiers `_summary.txt` nouveaux ou modifiés et les rattache à leur tournoi (même chemin que `run_import`), sans relire à chaque passage ceux déjà rattachés.
 - Un tournoi joué en temps réel passe `COMPLETE` avec ses résultats dès l'écriture de son summary (test du watcher).
 - Les tournois déjà marqués `INCOMPLETE` faute de summary sont rattrapés au premier passage si leur summary existe sur disque.
+
+**Réalisé (16/12) :**
+- `gr-ingest::import_new_or_changed_summaries`, appelée à chaque passage du watcher après les mains : ne traite que les summaries dont la taille ou la date de modification diffère de celles enregistrées dans `import_files` (`kind = 'SUMMARY'`, colonne prévue depuis M2-1). L'import en masse (`import_summaries`) enregistre aussi cette signature : le watcher ne refait pas ce qu'un import vient de faire.
+- Un summary illisible (lu pendant que Winamax l'écrit) est enregistré et retenté dès que le fichier change ; une erreur SQLite n'est pas enregistrée (retentée au passage suivant).
+- `hands://new` est aussi émis quand des summaries sont rattachés (`HandsNewPayload.summaries_attached`) : les écrans se rafraîchissent.
+- Tests : watcher (summary écrit pendant que le watcher tourne → tournoi `COMPLETE`, un seul rattachement), summaries inchangés non retraités et modifiés retraités, tournoi `INCOMPLETE` complété, summary tronqué retenté seulement après modification.
+- Au premier passage après mise à jour, le watcher rattache tous les summaries présents dans les dossiers surveillés (jamais enregistrés jusque-là) ; une seule fois.
 
 ### M8-2 · Sauvegardes hebdomadaires et restauration · M · `TODO` (§17.2, D33)
 **CA :**

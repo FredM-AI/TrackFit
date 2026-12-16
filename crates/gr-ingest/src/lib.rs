@@ -20,5 +20,5 @@ pub use import::{
     ReparseOutcome,
 };
 pub use scan::{discover_hand_files, discover_summary_files};
-pub use summary::{import_summaries, SummaryImportSummary};
+pub use summary::{import_new_or_changed_summaries, import_summaries, SummaryImportSummary};
 pub use watch::{spawn_watcher, WatchTick, WatcherHandle};

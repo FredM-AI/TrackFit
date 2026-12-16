@@ -16,7 +16,11 @@ export type HandListRowPayload = { hand_id: number, played_at: number, tournamen
 
 export type HandReplayPayload = { hand_id: number, room_hand_id: string, tournament_name: string, table_max_seats: number, button_seat: number, level: number, sb: number, bb: number, ante: number, played_at: number, hero_pseudo: string | null, seats: Array<ReplaySeatSummaryPayload>, steps: Array<ReplayStepPayload>, final_pots: Array<ReplayPotPayload>, raw_text: string, all_in: ReplayAllInPayload | null, prev_hand_id: number | null, next_hand_id: number | null, };
 
-export type HandsNewPayload = { hands_inserted: number, };
+export type HandsNewPayload = { hands_inserted: number, 
+/**
+ * Resultats de tournois rattaches pendant ce passage (M8-12).
+ */
+summaries_attached: number, };
 
 export type HeroProfilePayload = { id: number, name: string, is_default: boolean, pseudos: Array<string>, };
 
