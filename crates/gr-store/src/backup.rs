@@ -295,31 +295,47 @@ fn paris_offset_ms(utc_ms: i64) -> i64 {
     }
 }
 
-/// Instant (UTC) du dernier creneau mensuel — le 1er du mois a 12:00 heure
-/// de Paris — anterieur ou egal a `now_ms`.
+/// Jour du mois par defaut de la sauvegarde planifiee (le 1er).
+pub const DEFAULT_BACKUP_DAY: i64 = 1;
+/// Heure par defaut (heure de Paris) de la sauvegarde planifiee (12:00).
+pub const DEFAULT_BACKUP_HOUR: i64 = 12;
+
+/// Instant (UTC) du dernier creneau mensuel — le `day` du mois (1 a 28) a
+/// `hour`:00 heure de Paris (0 a 23), reglables dans Parametres (M8-1) —
+/// anterieur ou egal a `now_ms`. Les valeurs hors bornes sont ramenees dans
+/// les bornes.
 #[must_use]
-pub fn last_monthly_slot_ms(now_ms: i64) -> i64 {
+pub fn last_monthly_slot_ms(now_ms: i64, day: i64, hour: i64) -> i64 {
+    let day = day.clamp(1, 28);
+    let hour = hour.clamp(0, 23);
     let local_now = now_ms + paris_offset_ms(now_ms);
     let (year, month, _) = civil_from_days(local_now.div_euclid(DAY_MS));
-    let mut slot_local = days_from_civil(year, month, 1) * DAY_MS + 12 * HOUR_MS;
+    let mut slot_local = days_from_civil(year, month, day) * DAY_MS + hour * HOUR_MS;
     if slot_local > local_now {
         let (prev_year, prev_month) = if month == 1 {
             (year - 1, 12)
         } else {
             (year, month - 1)
         };
-        slot_local = days_from_civil(prev_year, prev_month, 1) * DAY_MS + 12 * HOUR_MS;
+        slot_local = days_from_civil(prev_year, prev_month, day) * DAY_MS + hour * HOUR_MS;
     }
-    // A midi, le changement d'heure (01:00 UTC) est loin : decalage sans ambiguite.
-    slot_local - paris_offset_ms(slot_local - 2 * HOUR_MS)
+    // Decalage evalue juste avant l'heure locale du creneau ; seule une
+    // heure reglee pendant le changement d'heure (02:00-03:00) peut etre
+    // decalee d'une heure, sans consequence pour une sauvegarde mensuelle.
+    slot_local - paris_offset_ms(slot_local - HOUR_MS)
 }
 
 /// Une sauvegarde mensuelle est-elle due ? Oui si aucune sauvegarde
 /// n'existe, ou si la plus recente (tous types) precede le dernier creneau
 /// (PRD §17.2 : « ou au premier lancement suivant si l'app etait fermee »).
 #[must_use]
-pub fn is_monthly_backup_due(now_ms: i64, latest_backup_ms: Option<i64>) -> bool {
-    latest_backup_ms.is_none_or(|latest| latest < last_monthly_slot_ms(now_ms))
+pub fn is_monthly_backup_due(
+    now_ms: i64,
+    latest_backup_ms: Option<i64>,
+    day: i64,
+    hour: i64,
+) -> bool {
+    latest_backup_ms.is_none_or(|latest| latest < last_monthly_slot_ms(now_ms, day, hour))
 }
 
 // --- Restauration ----------------------------------------------------------
@@ -507,28 +523,47 @@ mod tests {
     fn the_monthly_slot_is_the_first_at_noon_paris_time_across_dst() {
         // Hiver (UTC+1) : 01/12/2026 12:00 Paris = 11:00 UTC.
         assert_eq!(
-            last_monthly_slot_ms(utc(2026, 12, 16, 9)),
+            last_monthly_slot_ms(utc(2026, 12, 16, 9), 1, 12),
             utc(2026, 12, 1, 11)
         );
         // Ete (UTC+2) : 01/07/2026 12:00 Paris = 10:00 UTC.
         assert_eq!(
-            last_monthly_slot_ms(utc(2026, 7, 8, 0)),
+            last_monthly_slot_ms(utc(2026, 7, 8, 0), 1, 12),
             utc(2026, 7, 1, 10)
         );
         // Le 1er avant midi : creneau du mois precedent.
         assert_eq!(
-            last_monthly_slot_ms(utc(2026, 12, 1, 10)),
+            last_monthly_slot_ms(utc(2026, 12, 1, 10), 1, 12),
             utc(2026, 11, 1, 11)
         );
         // Changement d'annee.
         assert_eq!(
-            last_monthly_slot_ms(utc(2027, 1, 1, 8)),
+            last_monthly_slot_ms(utc(2027, 1, 1, 8), 1, 12),
             utc(2026, 12, 1, 11)
         );
         // Avril est en heure d'ete (changement le 29/03/2026).
         assert_eq!(
-            last_monthly_slot_ms(utc(2026, 4, 2, 0)),
+            last_monthly_slot_ms(utc(2026, 4, 2, 0), 1, 12),
             utc(2026, 4, 1, 10)
+        );
+    }
+
+    #[test]
+    fn the_monthly_slot_follows_the_configured_day_and_hour() {
+        // Le 15 a 20:00 Paris (hiver, UTC+1) = 19:00 UTC.
+        assert_eq!(
+            last_monthly_slot_ms(utc(2026, 12, 16, 9), 15, 20),
+            utc(2026, 12, 15, 19)
+        );
+        // Avant le creneau du mois courant : celui du mois precedent.
+        assert_eq!(
+            last_monthly_slot_ms(utc(2026, 12, 10, 9), 15, 20),
+            utc(2026, 11, 15, 19)
+        );
+        // Jour hors bornes ramene a 28.
+        assert_eq!(
+            last_monthly_slot_ms(utc(2027, 3, 1, 0), 31, 12),
+            utc(2027, 2, 28, 11)
         );
     }
 
@@ -536,10 +571,10 @@ mod tests {
     fn a_monthly_backup_is_due_when_none_exists_or_the_latest_precedes_the_slot() {
         let now = utc(2026, 12, 16, 9);
         let slot = utc(2026, 12, 1, 11);
-        assert!(is_monthly_backup_due(now, None));
-        assert!(is_monthly_backup_due(now, Some(slot - 1)));
-        assert!(!is_monthly_backup_due(now, Some(slot)));
-        assert!(!is_monthly_backup_due(now, Some(now)));
+        assert!(is_monthly_backup_due(now, None, 1, 12));
+        assert!(is_monthly_backup_due(now, Some(slot - 1), 1, 12));
+        assert!(!is_monthly_backup_due(now, Some(slot), 1, 12));
+        assert!(!is_monthly_backup_due(now, Some(now), 1, 12));
     }
 
     #[test]

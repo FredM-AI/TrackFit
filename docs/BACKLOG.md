@@ -22,9 +22,8 @@ Le calendrier est serré. En cas de retard, les stories **C** glissent d'abord e
 
 ## Point d'étape — 16/12/2026 (fin de journée)
 
-- **Fait :** M0 à M7 (certaines stories en périmètre réduit ou différées en V2, voir `docs/V2.md` et PRD 1.1) ; M4-8 et M5-5 ; M8-0, M8-2, M8-3, M8-7, M8-8, M8-9, M8-10, M8-11, M8-12 ; partie « Dossiers » de M8-1. Dernières PR fusionnées : #64 à #74.
+- **Fait :** M0 à M7 (certaines stories en périmètre réduit ou différées en V2, voir `docs/V2.md` et PRD 1.1) ; M4-8 et M5-5 ; M8-0, M8-2, M8-3, M8-7, M8-8, M8-9, M8-10, M8-11, M8-12 ; M8-1 (périmètre v1.0). Dernières PR fusionnées : #64 à #74.
 - **Reste pour la v1.0 :**
-  - **M8-1** (Paramètres) : sections restantes du PRD §13.9 (Import, Stats, Résultats, Affichage, réglages des sauvegardes, Maintenance).
   - **M8-6** : README utilisateur et release v1.0.0.
   - M8-4 (campagne de performance) et M8-5 (spike `gr-winmon`, C) : glissent en V1.1 si le temps manque.
 - **À vérifier par Frédéric via `just dev` :** annulation d'un import (Paramètres › Dossiers), restauration d'une sauvegarde (redémarrage), passage en anglais (le choix doit survivre à un redémarrage).
@@ -698,14 +697,25 @@ Constaté le 16/12 via `just dev` : la fenêtre « ne répond pas » au démarra
 - Trouvé en validant via `just dev` sur les vraies mains : la mise à jour de `hand_class` (`WHERE hand_id = ? AND is_hero = 1`) passait par l'index `ix_hp_hero` et parcourait toutes les lignes Hero à chaque main (coût quadratique, 12 mains/s sur 61 966 mains ; défaut présent depuis M7-7). Corrigé (`+is_hero`), avec un test sur le plan de requête. Sur la vraie base, relire, décompresser et parser une main prend ~0,1 ms.
 - L'écart avec l'ADR-001 (mutex partagé au lieu d'une tâche d'écriture dédiée) reste en place ; le mutex n'est plus tenu que pendant des écritures courtes. À consigner dans M8-11.
 
-### M8-1 · Écran Paramètres complet · M · `DOING` — partie « Dossiers » faite le 16/12 (§13.9)
+### M8-1 · Écran Paramètres complet · M · `DONE` — périmètre v1.0 le 16/12 (§13.9)
 **Partie « Dossiers » (16/12)**, faite en premier à la demande de Frédéric : l'import n'existait que dans l'assistant de premier lancement (affiché une seule fois), aucun écran n'appelait `cancel_import`, et `settings.watched_roots` était absent de sa base (dernière main importée : 26/09) — son dossier Winamax n'était donc pas surveillé.
 - Section « Dossiers surveillés » en tête des Paramètres (`ui/src/components/FoldersSection.tsx`) : liste des dossiers avec retrait, comptes Winamax détectés non encore surveillés avec « Ajouter », ajout d'un chemin manuel (vérifié par `folder_exists`).
 - Ajouter un dossier : import complet (mains + summaries) avec progression et bouton « Annuler l'import », puis surveillance temps réel (même ordre que l'assistant M3-1 ; le dossier est surveillé même si l'import est annulé).
 - « Importer maintenant » sur tous les dossiers surveillés ; l'écran réaffiche un import en cours après un changement d'écran (`is_import_running`).
 - Backend : `get_watched_roots`, `folder_exists`, `is_import_running` ; un seul import à la fois (`import_already_running`, traduit) ; `set_watched_roots` normalise la liste (doublons insensibles à la casse) et arrête le watcher quand elle est vide (avant : le watcher continuait sur les anciens dossiers).
 - Tests : 4 tests UI (`FoldersSection.test.tsx` : suggestions filtrées, progression + annulation, dossier inexistant refusé, import puis surveillance), 3 tests Rust (import unique, normalisation, `folder_exists`).
-- **Reste à faire pour M8-1 :** les autres sections du PRD §13.9 (Import, Stats, Résultats, Benchmarks, Affichage, Sauvegardes avec M8-2, Maintenance).
+
+**Périmètre v1.0 validé par Frédéric (16/12)** et réalisé le même jour :
+- **Import** : import temps réel on/off (persistant, respecté au démarrage et à l'ajout de dossiers, synchronisé avec le menu de la zone de notification) ; « garder actif en arrière-plan à la fermeture ».
+- **Stats** : seuil de session (minutes, recalcul des sessions à la modification) ; seuil d'échantillon (grisage des Rapports et de la grille 13×13).
+- **Résultats** : valorisation des tickets (faciale / zéro) et taille de la table finale, appliquées à tous les calculs (`gr-analytics::ResultsOptions`, Accueil, Résultats, Tournois, pivots).
+- **Sauvegardes** : jour du mois (1 à 28), heure (0 à 23) et rétention réglables.
+- **Affichage** : choix de la langue aussi dans Paramètres.
+- **Maintenance** : dossier des données (exigé par l'ADR-007), taille de la base, compactage (`VACUUM`).
+- Technique : `app_settings.rs` (un payload, une commande de mise à jour par clé, validation des bornes, code `invalid_setting` traduit), `maintenance.rs` ; champs réutilisables `SettingFields.tsx`.
+- Tests : 4 tests Rust (défauts, bornes, options de résultats, valeur hors bornes), créneau de sauvegarde réglable, table finale réglable, `VACUUM` ; 3 tests UI (enregistrement immédiat, valeur refusée traduite, créneau de sauvegarde). Test de routage du détail d'un tournoi rendu robuste (délai de 5 s sous charge).
+
+**Reporté en V1.1 :** mode de profondeur (joueur/effectif) et tranches de tapis (recalcul de toutes les mains, ADR-003), tranches de buy-in, unité bb/jetons, mode « couleurs sémantiques », dossier de sauvegarde, workers/priorité d'import. **V2 :** méthode de phase, profils de structure, éditeurs de benchmarks et de règles de classification, reconstruction des compteurs.
 
 ### M8-12 · Correctif : le watcher temps réel ne rattache pas les summaries · M · `DONE` — le 16/12 (§8.4, §8.5)
 Trouvé le 16/12 pendant M8-1 : `gr-ingest::watch::scan_once` ne découvre que les fichiers de mains (`discover_hand_files`) et n'appelle jamais `import_summaries`. Un tournoi joué pendant que Graphite tourne n'a donc jamais son summary rattaché (place, gains, bounties, re-entries) : il reste `PROVISIONAL`, puis passe `INCOMPLETE` après 24 h (M2-6). Seul l'import en masse (`run_import`, assistant ou « Importer maintenant ») rattache les summaries. Les KPIs de résultats sont faux pour tout tournoi importé uniquement en temps réel.

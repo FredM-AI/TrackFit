@@ -7,11 +7,26 @@ import * as api from '@/lib/api'
 import { BackupsSection } from './BackupsSection'
 
 vi.mock('@/lib/api', () => ({
+  INVALID_SETTING: 'invalid_setting',
   backupNow: vi.fn(),
+  getAppSettings: vi.fn(),
   listBackups: vi.fn(),
   onBackupDone: vi.fn(),
   restoreBackup: vi.fn(),
+  updateAppSetting: vi.fn(),
 }))
+
+const SETTINGS = {
+  realtime_import: true,
+  close_to_tray: true,
+  session_gap_minutes: 30,
+  min_sample_size: 30,
+  ticket_valuation: 'face',
+  final_table_seats: 9,
+  backup_retention: 4,
+  backup_day: 1,
+  backup_hour: 12,
+}
 
 const mocked = vi.mocked(api)
 
@@ -40,6 +55,8 @@ describe('BackupsSection', () => {
     mocked.onBackupDone.mockResolvedValue(() => {})
     mocked.backupNow.mockResolvedValue({ ...MONTHLY, kind: 'manual' })
     mocked.restoreBackup.mockResolvedValue()
+    mocked.getAppSettings.mockResolvedValue(SETTINGS)
+    mocked.updateAppSetting.mockResolvedValue({ ...SETTINGS, backup_day: 15 })
   })
 
   it('lists backups and runs a manual backup', async () => {
@@ -61,5 +78,15 @@ describe('BackupsSection', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Restaurer…' }))
     fireEvent.click(screen.getByRole('button', { name: 'Restaurer et redémarrer' }))
     await waitFor(() => expect(mocked.restoreBackup).toHaveBeenCalledWith(MONTHLY.file_name))
+  })
+
+  it('shows the configured schedule and saves a new day of the month', async () => {
+    renderSection()
+
+    expect(await screen.findByText(/le 1er de chaque mois à 12 h/)).toBeInTheDocument()
+    const day = screen.getByRole('spinbutton', { name: 'Jour du mois (1 à 28)' })
+    fireEvent.change(day, { target: { value: '15' } })
+    fireEvent.blur(day)
+    await waitFor(() => expect(mocked.updateAppSetting).toHaveBeenCalledWith('backup_day', '15'))
   })
 })

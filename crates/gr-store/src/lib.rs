@@ -22,7 +22,7 @@ mod ticket_types;
 pub use backfill::{BackfillReport, BACKFILL_BATCH_SIZE};
 pub use backup::{
     apply_pending_restore, is_monthly_backup_due, last_monthly_slot_ms, BackupInfo, BackupKind,
-    DEFAULT_BACKUP_RETENTION,
+    DEFAULT_BACKUP_DAY, DEFAULT_BACKUP_HOUR, DEFAULT_BACKUP_RETENTION,
 };
 pub use error::StoreError;
 pub use hero::HeroProfileRow;

@@ -73,9 +73,24 @@
       "cancelled": "Import annulé : {inserted} nouvelles mains importées avant l'arrêt.",
       "alreadyRunning": "Un import est déjà en cours."
     },
+    "general": {
+      "importTitle": "Import",
+      "realtimeImport": "Importer les nouvelles mains en temps réel",
+      "closeToTray": "Garder Graphite actif en arrière-plan à la fermeture de la fenêtre",
+      "statsTitle": "Stats",
+      "sessionGap": "Fin de session après une pause de (minutes)",
+      "minSampleSize": "Seuil d'échantillon (valeurs grisées en dessous)",
+      "resultsTitle": "Résultats",
+      "ticketValuation": "Valeur des tickets",
+      "ticketValuationFace": "Valeur faciale",
+      "ticketValuationZero": "Zéro",
+      "finalTableSeats": "Joueurs en table finale",
+      "displayTitle": "Affichage",
+      "invalidValue": "Valeur refusée : elle sort des bornes autorisées."
+    },
     "backups": {
       "title": "Sauvegardes",
-      "intro": "Une sauvegarde automatique est faite le 1er de chaque mois à 12:00 (ou au lancement suivant si Graphite était fermé), ainsi qu'avant chaque mise à jour du format de la base. Les 4 plus récentes sont conservées.",
+      "intro": "Une sauvegarde automatique est faite le {day, selectordinal, one {#er} other {#}} de chaque mois à {hour} h (ou au lancement suivant si Graphite était fermé), ainsi qu'avant chaque mise à jour du format de la base. {retention, plural, one {La plus récente est conservée.} other {Les # plus récentes sont conservées.}}",
       "backupNow": "Sauvegarder maintenant",
       "backingUp": "Sauvegarde en cours…",
       "empty": "Aucune sauvegarde pour l'instant.",
@@ -89,7 +104,10 @@
       "confirmText": "Remplacer la base actuelle par cette sauvegarde ? Graphite va redémarrer. La base actuelle est conservée à côté, dans le dossier de données.",
       "confirmRestore": "Restaurer et redémarrer",
       "restoring": "Redémarrage…",
-      "cancel": "Annuler"
+      "cancel": "Annuler",
+      "day": "Jour du mois (1 à 28)",
+      "hour": "Heure (0 à 23)",
+      "retention": "Sauvegardes conservées"
     },
     "heroProfiles": {
       "title": "Profils Hero",
@@ -112,6 +130,16 @@
       "rebuild": "Reconstruire l'index analytique",
       "rebuilding": "Reconstruction…",
       "rebuildDone": "{count, plural, one {# ligne resynchronisée.} other {# lignes resynchronisées.}}"
+    },
+    "maintenance": {
+      "title": "Maintenance",
+      "dataDir": "Dossier des données",
+      "dbSize": "Taille de la base :",
+      "megabytes": "{size} Mo",
+      "vacuumIntro": "Le compactage récupère l'espace laissé libre dans la base. Les imports sont mis en attente pendant l'opération, qui peut prendre une minute.",
+      "vacuum": "Compacter la base",
+      "vacuuming": "Compactage en cours…",
+      "vacuumDone": "Base compactée."
     }
   },
   "home": {

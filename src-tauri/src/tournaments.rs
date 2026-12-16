@@ -62,11 +62,9 @@ fn list_row_from(
     row: &TournamentResultRow,
     hands_played: i64,
     ev_diff_bb: f64,
+    valuation: TicketValuation,
 ) -> TournamentListRowPayload {
-    let kpis = compute_results_kpis(
-        std::slice::from_ref(&row.result),
-        TicketValuation::FaceValue,
-    );
+    let kpis = compute_results_kpis(std::slice::from_ref(&row.result), valuation);
     let first_bullet = row.result.bullets.first();
     TournamentListRowPayload {
         tournament_id: row.tournament_id,
@@ -115,6 +113,7 @@ pub fn get_tournaments_list(
     };
 
     let reader = state.store.reader().map_err(|e| e.to_string())?;
+    let valuation = crate::app_settings::results_options(&state.store).valuation;
     let results = fetch_hero_tournament_results(&reader, profile_id, since_ms, until_ms, None)
         .map_err(|e| e.to_string())?;
     let aggregates =
@@ -127,7 +126,7 @@ pub fn get_tournaments_list(
                 .iter()
                 .find(|a| a.tournament_id == row.tournament_id)
                 .map_or((0, 0.0), |a| (a.hands_played, a.ev_diff_bb));
-            list_row_from(row, hands_played, ev_diff_bb)
+            list_row_from(row, hands_played, ev_diff_bb, valuation)
         })
         .collect())
 }
@@ -273,7 +272,7 @@ pub fn get_tournament_detail(
 
     let kpis = compute_results_kpis(
         std::slice::from_ref(&row.result),
-        TicketValuation::FaceValue,
+        crate::app_settings::results_options(&state.store).valuation,
     );
     let first_bullet = row.result.bullets.first();
 

@@ -1,6 +1,8 @@
 import { invoke } from '@tauri-apps/api/core'
 import { listen } from '@tauri-apps/api/event'
 import type {
+  AppSettingsPayload,
+  MaintenanceInfoPayload,
   BackupPayload,
   HandClassCellPayload,
   HandListRowPayload,
@@ -76,6 +78,29 @@ export function isImportRunning() {
 
 /** M8-1 : code d'erreur de `import_paths` quand un import tourne deja. */
 export const IMPORT_ALREADY_RUNNING = 'import_already_running'
+
+/** M8-1 : reglages de l'ecran Parametres. */
+export function getAppSettings() {
+  return invoke<AppSettingsPayload>('get_app_settings')
+}
+
+/** M8-1 : enregistre un reglage (valeur validee cote Rust) ; renvoie les reglages a jour. */
+export function updateAppSetting(key: string, value: string) {
+  return invoke<AppSettingsPayload>('update_app_setting', { key, value })
+}
+
+/** M8-1 : code d'erreur d'une valeur de reglage refusee. */
+export const INVALID_SETTING = 'invalid_setting'
+
+/** M8-1 : chemin des donnees et taille de la base. */
+export function getMaintenanceInfo() {
+  return invoke<MaintenanceInfoPayload>('get_maintenance_info')
+}
+
+/** M8-1 : compacte la base (VACUUM). */
+export function vacuumDatabase() {
+  return invoke<MaintenanceInfoPayload>('vacuum_database')
+}
 
 /** M8-3 : langue de l'interface enregistree (`fr` ou `en`). */
 export function getUiLanguage() {

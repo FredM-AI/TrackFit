@@ -290,10 +290,12 @@ pub fn get_results_snapshot(
     };
 
     let reader = state.store.reader().map_err(|e| e.to_string())?;
+    // M8-1 : valorisation des tickets et taille de table finale reglables.
+    let results_opts = crate::app_settings::results_options(&state.store);
 
     let all_results = fetch_hero_tournament_results(&reader, profile_id, since_ms, until_ms, None)
         .map_err(|e| e.to_string())?;
-    let profit_curve = downsample_profit_curve(profit_curve(&all_results));
+    let profit_curve = downsample_profit_curve(profit_curve(&all_results, results_opts.valuation));
 
     let history = fetch_hero_chip_history(&reader, profile_id, since_ms, until_ms)
         .map_err(|e| e.to_string())?;
@@ -318,7 +320,7 @@ pub fn get_results_snapshot(
         })
         .collect();
 
-    let pivot_rows = pivot_by_buyin_and_ko(&all_results);
+    let pivot_rows = pivot_by_buyin_and_ko(&all_results, &results_opts);
     let pivot_csv = pivot_to_csv(&pivot_rows);
     let pivot = pivot_rows
         .into_iter()
@@ -336,7 +338,7 @@ pub fn get_results_snapshot(
         })
         .collect();
 
-    let g3_rows = roi_by_buyin(&all_results);
+    let g3_rows = roi_by_buyin(&all_results, &results_opts);
     let roi_by_buyin_csv = roi_by_buyin_to_csv(&g3_rows);
     let roi_by_buyin_payload = g3_rows
         .into_iter()
@@ -355,7 +357,7 @@ pub fn get_results_snapshot(
         })
         .collect();
 
-    let additional = compute_additional_kpis(&all_results);
+    let additional = compute_additional_kpis(&all_results, &results_opts);
     let additional_kpis = AdditionalKpisPayload {
         avg_finish_position: additional.avg_finish_position,
         final_table_rate: additional.final_table_rate,
@@ -363,7 +365,7 @@ pub fn get_results_snapshot(
         biggest_tournament_entrants: additional.biggest_tournament_entrants,
     };
 
-    let speed_rows = pivot_by_speed(&all_results);
+    let speed_rows = pivot_by_speed(&all_results, &results_opts);
     let pivot_speed_csv = speed_pivot_to_csv(&speed_rows);
     let pivot_speed = speed_rows
         .into_iter()
@@ -373,7 +375,7 @@ pub fn get_results_snapshot(
         })
         .collect();
 
-    let day_rows = pivot_by_day_of_week(&all_results);
+    let day_rows = pivot_by_day_of_week(&all_results, &results_opts);
     let pivot_day_of_week_csv = day_of_week_pivot_to_csv(&day_rows);
     let pivot_day_of_week = day_rows
         .into_iter()
@@ -383,7 +385,7 @@ pub fn get_results_snapshot(
         })
         .collect();
 
-    let hour_rows = pivot_by_hour(&all_results);
+    let hour_rows = pivot_by_hour(&all_results, &results_opts);
     let pivot_hour_csv = hour_pivot_to_csv(&hour_rows);
     let pivot_hour = hour_rows
         .into_iter()
@@ -393,7 +395,7 @@ pub fn get_results_snapshot(
         })
         .collect();
 
-    let month_rows = pivot_by_month(&all_results);
+    let month_rows = pivot_by_month(&all_results, &results_opts);
     let pivot_month_csv = month_pivot_to_csv(&month_rows);
     let pivot_month = month_rows
         .into_iter()

@@ -3,6 +3,8 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { BackupsSection } from '@/components/BackupsSection'
 import { FoldersSection } from '@/components/FoldersSection'
+import { MaintenanceSection } from '@/components/MaintenanceSection'
+import { PreferencesSections } from '@/components/PreferencesSections'
 import {
   addHeroPseudo,
   createHeroProfile,
@@ -130,6 +132,10 @@ export function Settings() {
     <div className="mx-auto max-w-lg p-6">
       <div className="mb-6">
         <FoldersSection />
+      </div>
+
+      <div className="mb-6">
+        <PreferencesSections />
       </div>
 
       <div className="mb-6">
@@ -295,6 +301,10 @@ export function Settings() {
               : String(reconstructMutation.error)}
           </p>
         )}
+      </div>
+
+      <div className="mt-6">
+        <MaintenanceSection />
       </div>
     </div>
   )

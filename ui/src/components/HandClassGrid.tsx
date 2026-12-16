@@ -1,10 +1,10 @@
 import { useTranslation } from 'react-i18next'
 import type { HandClassCellPayload } from '@/bindings'
 import { formatBb, formatCount, formatPercent } from '@/lib/format'
+import { useMinSampleSize } from '@/lib/settings'
 
 /** Meme seuil que `Reports.tsx` (PRD §10.1 : "en dessous d'un seuil
  * d'echantillon (parametrable, 30 par defaut)"). */
-const MIN_SAMPLE_SIZE = 30
 
 /** Rangs dans l'ordre standard d'une grille de mains de depart : A en haut
  * a gauche, 2 en bas a droite. */
@@ -33,6 +33,7 @@ interface HandClassGridProps {
  * grille). Sous le seuil d'echantillon, grisee comme les autres rapports. */
 export function HandClassGrid({ cells }: HandClassGridProps) {
   const { t } = useTranslation()
+  const minSampleSize = useMinSampleSize()
   const byHandClass = new Map(cells.map((cell) => [cell.hand_class, cell]))
   const maxHandsPlayed = cells.reduce((max, cell) => Math.max(max, cell.hands_played), 0)
 
@@ -45,7 +46,7 @@ export function HandClassGrid({ cells }: HandClassGridProps) {
         RANKS.map((_, colIndex) => {
           const handClass = cellHandClass(rowIndex, colIndex)
           const cell = byHandClass.get(handClass)
-          const belowSampleSize = !cell || cell.hands_played < MIN_SAMPLE_SIZE
+          const belowSampleSize = !cell || cell.hands_played < minSampleSize
           const intensity = cell && maxHandsPlayed > 0 ? cell.hands_played / maxHandsPlayed : 0
           const tooltip = cell
             ? t('reports.startingHands.tooltip', {

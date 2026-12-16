@@ -2,7 +2,9 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { backupNow, listBackups, onBackupDone, restoreBackup } from '@/lib/api'
+import { NumberSetting } from '@/components/SettingFields'
 import { appLocale, formatDate } from '@/lib/format'
+import { useAppSettings } from '@/lib/settings'
 
 const BACKUPS_QUERY_KEY = ['backups']
 
@@ -19,6 +21,7 @@ export function BackupsSection() {
   const queryClient = useQueryClient()
   const backupsQuery = useQuery({ queryKey: BACKUPS_QUERY_KEY, queryFn: listBackups })
   const backups = backupsQuery.data ?? []
+  const settings = useAppSettings().data
   const [confirming, setConfirming] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
 
@@ -57,7 +60,38 @@ export function BackupsSection() {
   return (
     <section className="flex flex-col gap-3 rounded border border-[var(--color-border)] bg-[var(--color-surface-2)] p-3">
       <h2 className="text-sm font-medium">{t('settings.backups.title')}</h2>
-      <p className="text-xs text-[var(--color-text-secondary)]">{t('settings.backups.intro')}</p>
+      {settings && (
+        <>
+          <p className="text-xs text-[var(--color-text-secondary)]">
+            {t('settings.backups.intro', {
+              day: settings.backup_day,
+              hour: settings.backup_hour,
+              retention: settings.backup_retention,
+            })}
+          </p>
+          <NumberSetting
+            settingKey="backup_day"
+            value={settings.backup_day}
+            label={t('settings.backups.day')}
+            min={1}
+            max={28}
+          />
+          <NumberSetting
+            settingKey="backup_hour"
+            value={settings.backup_hour}
+            label={t('settings.backups.hour')}
+            min={0}
+            max={23}
+          />
+          <NumberSetting
+            settingKey="backup_retention"
+            value={settings.backup_retention}
+            label={t('settings.backups.retention')}
+            min={1}
+            max={50}
+          />
+        </>
+      )}
 
       {error && <p className="text-xs text-[var(--color-negative)]">{error}</p>}
 

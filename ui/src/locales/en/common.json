@@ -73,9 +73,24 @@
       "cancelled": "Import cancelled: {inserted} new hands imported before stopping.",
       "alreadyRunning": "An import is already running."
     },
+    "general": {
+      "importTitle": "Import",
+      "realtimeImport": "Import new hands in real time",
+      "closeToTray": "Keep Graphite running in the background when the window is closed",
+      "statsTitle": "Stats",
+      "sessionGap": "End a session after a break of (minutes)",
+      "minSampleSize": "Sample threshold (values greyed out below it)",
+      "resultsTitle": "Results",
+      "ticketValuation": "Ticket value",
+      "ticketValuationFace": "Face value",
+      "ticketValuationZero": "Zero",
+      "finalTableSeats": "Players at the final table",
+      "displayTitle": "Display",
+      "invalidValue": "Value refused: it is outside the allowed range."
+    },
     "backups": {
       "title": "Backups",
-      "intro": "A backup is made automatically on the 1st of every month at 12:00 (or at the next launch if Graphite was closed), and before every database format update. The 4 most recent are kept.",
+      "intro": "A backup is made automatically on day {day} of every month at {hour}:00 (or at the next launch if Graphite was closed), and before every database format update. {retention, plural, one {The most recent one is kept.} other {The # most recent are kept.}}",
       "backupNow": "Back up now",
       "backingUp": "Backing up…",
       "empty": "No backup yet.",
@@ -89,7 +104,10 @@
       "confirmText": "Replace the current database with this backup? Graphite will restart. The current database is kept next to it, in the data folder.",
       "confirmRestore": "Restore and restart",
       "restoring": "Restarting…",
-      "cancel": "Cancel"
+      "cancel": "Cancel",
+      "day": "Day of the month (1 to 28)",
+      "hour": "Hour (0 to 23)",
+      "retention": "Backups kept"
     },
     "heroProfiles": {
       "title": "Hero profiles",
@@ -112,6 +130,16 @@
       "rebuild": "Rebuild the analytics index",
       "rebuilding": "Rebuilding…",
       "rebuildDone": "{count, plural, one {# row resynced.} other {# rows resynced.}}"
+    },
+    "maintenance": {
+      "title": "Maintenance",
+      "dataDir": "Data folder",
+      "dbSize": "Database size:",
+      "megabytes": "{size} MB",
+      "vacuumIntro": "Compacting reclaims free space in the database. Imports wait while it runs, which can take a minute.",
+      "vacuum": "Compact the database",
+      "vacuuming": "Compacting…",
+      "vacuumDone": "Database compacted."
     }
   },
   "home": {

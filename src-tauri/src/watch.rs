@@ -74,8 +74,31 @@ pub fn start_from_persisted_roots(
     watcher_state: &WatcherState,
 ) {
     let roots = read_watched_roots(store);
-    if !roots.is_empty() {
+    if roots.is_empty() {
+        return;
+    }
+    if crate::app_settings::realtime_import_enabled(store) {
         respawn(app, Arc::clone(store), roots, watcher_state);
+    } else {
+        // M8-1 : import temps reel desactive dans Parametres (persistant).
+        watcher_state.lock().run_state = WatcherRunState::Paused;
+    }
+}
+
+/// Active ou coupe l'import temps reel (M8-1 : Parametres › Import, et menu
+/// de la zone de notification). Le choix est deja enregistre par l'appelant.
+pub fn apply_realtime_import(
+    app: &AppHandle,
+    store: &Arc<Store>,
+    watcher_state: &WatcherState,
+    enabled: bool,
+) {
+    if enabled {
+        if watcher_state.run_state() == WatcherRunState::Paused {
+            resume(app, store, watcher_state);
+        }
+    } else {
+        pause(watcher_state);
     }
 }
 
@@ -192,8 +215,12 @@ pub fn set_watched_roots(
     let paths: Vec<PathBuf> = roots.into_iter().map(PathBuf::from).collect();
     if paths.is_empty() {
         stop(&watcher_state);
-    } else {
+    } else if crate::app_settings::realtime_import_enabled(&state.store) {
         respawn(&app, Arc::clone(&state.store), paths, &watcher_state);
+    } else {
+        // M8-1 : dossiers enregistres, mais import temps reel desactive.
+        stop(&watcher_state);
+        watcher_state.lock().run_state = WatcherRunState::Paused;
     }
     Ok(())
 }

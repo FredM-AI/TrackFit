@@ -45,7 +45,7 @@ pub use results::{
     month_pivot_to_csv, pivot_by_buyin_and_ko, pivot_by_day_of_week, pivot_by_hour, pivot_by_month,
     pivot_by_speed, pivot_to_csv, roi_by_buyin, roi_by_buyin_to_csv, speed_pivot_to_csv,
     AdditionalResultsKpis, BuyinRoiRow, ChipHistoryPoint, DayOfWeekPivotRow,
-    FinishPercentileBucket, HourPivotRow, MonthPivotRow, PivotRow, SpeedPivotRow,
+    FinishPercentileBucket, HourPivotRow, MonthPivotRow, PivotRow, ResultsOptions, SpeedPivotRow,
     TournamentVolumePoint, BUYIN_BRACKETS_CENTS,
 };
 pub use sqlite::SqliteAnalyticsBackend;
