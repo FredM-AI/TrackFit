@@ -1,6 +1,7 @@
 import { invoke } from '@tauri-apps/api/core'
 import { listen } from '@tauri-apps/api/event'
 import type {
+  BackupPayload,
   HandClassCellPayload,
   HandListRowPayload,
   HandReplayPayload,
@@ -75,6 +76,26 @@ export function isImportRunning() {
 
 /** M8-1 : code d'erreur de `import_paths` quand un import tourne deja. */
 export const IMPORT_ALREADY_RUNNING = 'import_already_running'
+
+/** M8-2 : sauvegardes presentes, la plus recente d'abord. */
+export function listBackups() {
+  return invoke<BackupPayload[]>('list_backups')
+}
+
+/** M8-2 : sauvegarde manuelle immediate. */
+export function backupNow() {
+  return invoke<BackupPayload>('backup_now')
+}
+
+/** M8-2 : programme la restauration puis redemarre l'application. */
+export function restoreBackup(fileName: string) {
+  return invoke<void>('restore_backup', { fileName })
+}
+
+/** M8-2 : ecoute la fin d'une sauvegarde (`backup://done`). */
+export function onBackupDone(callback: (payload: BackupPayload) => void) {
+  return listen<BackupPayload>('backup://done', (event) => callback(event.payload))
+}
 
 /** M3-2 : ecoute l'arrivee de nouvelles mains detectees par le watcher (`hands://new`). */
 export function onHandsNew(callback: (payload: HandsNewPayload) => void) {

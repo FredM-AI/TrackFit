@@ -12,7 +12,8 @@ gr-parser-winamax = { path = "../gr-parser-winamax" }
 gr-stats = { path = "../gr-stats" }
 r2d2 = "0.8"
 r2d2_sqlite = "0.24"
-rusqlite = { version = "0.31", features = ["bundled"] }
+# M8-2 : feature `backup` (API de backup en ligne SQLite, PRD §17.2), incluse dans la crate.
+rusqlite = { version = "0.31", features = ["bundled", "backup"] }
 thiserror = "1"
 windows-sys = { version = "0.59", features = [
   "Win32_Foundation",

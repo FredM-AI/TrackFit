@@ -1,4 +1,5 @@
 mod analytics_duckdb;
+mod backups;
 #[cfg(test)]
 mod bindings_gen;
 mod filters;
@@ -43,6 +44,18 @@ pub fn run() {
                 "demarrage de Graphite"
             );
 
+            // M8-2 : une restauration demandee depuis les Parametres est
+            // appliquee ici, avant d'ouvrir la base.
+            match gr_store::apply_pending_restore(&data_dir, gr_store::DB_FILE_NAME, now_ms()) {
+                Ok(Some(kept)) => tracing::info!(
+                    previous = %kept.display(),
+                    "sauvegarde restauree, ancienne base conservee"
+                ),
+                Ok(None) => {}
+                Err(e) => {
+                    tracing::error!("echec de la restauration, base courante conservee : {e}")
+                }
+            }
             let store = Arc::new(gr_store::Store::open(&data_dir)?);
             // PRD §8.5 / BACKLOG M2-6 : un tournoi encore PROVISIONAL sans
             // nouvelle main depuis 24h passe INCOMPLETE, a chaque demarrage.
@@ -58,6 +71,10 @@ pub fn run() {
                 let store = Arc::clone(&store);
                 std::thread::spawn(move || run_startup_backfills(&store));
             }
+
+            // M8-2 : sauvegarde mensuelle (le 1er a 12:00 Paris, ou au
+            // premier lancement suivant).
+            backups::start_scheduler(app.handle().clone(), Arc::clone(&store));
 
             app.manage(ImportState {
                 store: Arc::clone(&store),
@@ -123,6 +140,9 @@ pub fn run() {
             reports::get_starting_hands_grid_report,
             replayer::get_hand_replay,
             analytics_duckdb::reconstruct_analytics_index,
+            backups::list_backups,
+            backups::backup_now,
+            backups::restore_backup,
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
@@ -163,7 +183,7 @@ fn run_startup_backfills(store: &gr_store::Store) {
     }
 }
 
-fn now_ms() -> i64 {
+pub(crate) fn now_ms() -> i64 {
     std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
         .ok()

@@ -487,7 +487,7 @@ Calcul post-main, asynchrone, par pot (side pots compris).
 - **Régression de perf découverte et corrigée pendant l'implémentation elle-même** (R-PERF) : un test `gr-store` existant important tout le corpus OBELISK (328 mains réelles, dont plusieurs all-in) est passé de <1s à ~16s en debug après ce câblage — `[profile.dev.package."*"]` (ADR-004) ne s'applique **pas** aux membres du workspace (uniquement aux dépendances externes, comportement Cargo documenté mais facile à oublier), donc le code d'énumération exacte de `gr-equity` tournait à `opt-level=0` en `cargo test` normal. Override nommé explicitement ajouté (`[profile.dev.package.gr-equity]`, `opt-level = 2`) : ramène ce test à ~1,7s (×9,5), sans toucher le profil dev du reste du workspace.
 - Perf import (R-PERF) : 1168 mains/s sur le corpus synthétique 100k (inchangé par rapport à M4-4) — `gr-synth` ne génère jamais d'all-in (motif "tout se couche sauf la BB"), donc cette mesure ne couvre que le chemin de sortie rapide de `detect_all_in_event`, pas le coût d'un vrai calcul d'équité (déjà mesuré séparément en M5-3).
 
-### M5-5 · Vérification face à Winamax · S · `TODO`
+### M5-5 · Vérification face à Winamax · S · `DONE` — validé par Frédéric le 16/12
 **CA :** sur un mois réel, le profit et les frais concordent au centime avec l'historique du compte Winamax (vérification manuelle par Frédéric ; écarts documentés).
 
 ---
@@ -718,13 +718,22 @@ Trouvé le 16/12 pendant M8-1 : `gr-ingest::watch::scan_once` ne découvre que l
 - Tests : watcher (summary écrit pendant que le watcher tourne → tournoi `COMPLETE`, un seul rattachement), summaries inchangés non retraités et modifiés retraités, tournoi `INCOMPLETE` complété, summary tronqué retenté seulement après modification.
 - Au premier passage après mise à jour, le watcher rattache tous les summaries présents dans les dossiers surveillés (jamais enregistrés jusque-là) ; une seule fois.
 
-### M8-2 · Sauvegardes hebdomadaires et restauration · M · `TODO` (§17.2, D33)
+### M8-2 · Sauvegardes hebdomadaires et restauration · M · `DONE` — le 16/12 (§17.2, D33)
 **CA :**
 - Backup à l'échéance ou au lancement suivant.
 - `integrity_check` sur la copie.
 - Rétention de 8.
 - Restauration testée.
 - Backup avant chaque migration.
+
+**Réalisé (16/12) :**
+- `gr-store::backup` : copie par l'API de backup en ligne SQLite en une seule étape depuis une connexion de lecture (cohérente même si l'import écrit), `PRAGMA integrity_check` sur la copie, compression zstd, fichiers `backups/graphite-<epoch_ms>-<monthly|manual|premigration>.db.zst`, rétention des 4 plus récentes (`settings.backup_retention`).
+- Planification : **mensuelle, le 1er du mois à 12:00 heure de Paris, 4 sauvegardes conservées** (décision de Frédéric le 16/12, au lieu d'hebdomadaire/8 du PRD initial ; règle européenne de changement d'heure implémentée et testée), ou au premier lancement suivant ; vérifiée au démarrage puis toutes les 15 minutes ; événement `backup://done`. Les sauvegardes nommées `weekly` des premières builds du 16/12 sont lues comme mensuelles.
+- Sauvegarde avant migration : `Store::open` sauvegarde une base existante qui a une migration en attente (pas une base neuve).
+- Restauration : « Restaurer… » puis confirmation dans Paramètres → marqueur `restore.pending` → redémarrage → la base est remplacée avant ouverture, l'ancienne conservée (`graphite.db.before-restore-<epoch_ms>`, avec ses `-wal`/`-shm`). Une sauvegarde corrompue ou introuvable laisse la base courante intacte.
+- UI : section « Sauvegardes » des Paramètres (liste, « Sauvegarder maintenant », restauration avec confirmation).
+- Tests : 7 tests Rust (sauvegarde + restauration de bout en bout, rétention, sauvegarde inconnue, sauvegarde corrompue, créneau mensuel hiver/été/changement d'année et d'heure, aucun fichier temporaire laissé, échéance, sauvegarde avant migration) ; 2 tests UI.
+- **Non fait / à vérifier :** jour, heure et rétention ne sont pas réglables depuis l'UI (section Sauvegardes complète de M8-1) ; le redémarrage réel après restauration n'est testé que manuellement (à vérifier par Frédéric via `just dev`).
 
 ### M8-3 · Traduction EN complète et relecture FR · M · `TODO` (§17.5)
 ### M8-4 · Campagne de performance · M · `TODO` (§17.1)

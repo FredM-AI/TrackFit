@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { BackupsSection } from '@/components/BackupsSection'
 import { FoldersSection } from '@/components/FoldersSection'
 import {
   addHeroPseudo,
@@ -129,6 +130,10 @@ export function Settings() {
     <div className="mx-auto max-w-lg p-6">
       <div className="mb-6">
         <FoldersSection />
+      </div>
+
+      <div className="mb-6">
+        <BackupsSection />
       </div>
 
       <h1 className="mb-1 text-base font-semibold">{t('settings.heroProfiles.title')}</h1>
