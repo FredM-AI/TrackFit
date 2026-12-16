@@ -20,13 +20,17 @@ Références : `§x` = section de `docs/PRD.md`.
 
 Le calendrier est serré. En cas de retard, les stories **C** glissent d'abord en V1.1, puis les **S**.
 
-## Point d'étape — 16/12/2026
+## Point d'étape — 16/12/2026 (fin de journée)
 
-- **Fait :** M0 à M7 (certaines stories en périmètre réduit ou différées en V2, voir `docs/V2.md`). `main` à jour (dernier merge : PR #63).
-- **En attente de validation par Frédéric (`just dev`) :** correctif PR #63 — colonne « Position » remplie sur l'écran Mains, données visibles dans les rapports et la grille 13×13 (rattrapage en tâche de fond au démarrage).
-- **Restant :** M4-8 et M5-5 (vérifications), puis M8-1 à M8-12 (M8-0, M8-12, M8-7, M8-8 et la partie « Dossiers » de M8-1 faits le 16/12, prochaine story : **M8-9**, détail d'un tournoi). Ordre recommandé en tête du jalon M8.
-- **Revue complète du 16/12 (specs, code, architecture) :** constats répartis en stories M8-0 (élargie), M8-7 à M8-11 et en entrées « Revue du 16/12 » dans « Idées / à trier ». Points forts confirmés : règles R-NOPANIC, R-MONEY, R-I18N, R-NET respectées ; stats préflop et KPIs bien testés.
-- **Noté pour la V1.1 :** détail d'un tournoi inaccessible, double barre de défilement (Tournois, Mains), périodes en liste déroulante (voir « Idées / à trier »).
+- **Fait :** M0 à M7 (certaines stories en périmètre réduit ou différées en V2, voir `docs/V2.md` et PRD 1.1) ; M4-8 et M5-5 ; M8-0, M8-2, M8-3, M8-7, M8-8, M8-9, M8-11, M8-12 ; partie « Dossiers » de M8-1. Dernières PR fusionnées : #64 à #74.
+- **Reste pour la v1.0 :**
+  - **M8-10** (KPIs de résultats) : attend deux décisions de Frédéric (gains en freeroll dans le ROI ? freerolls dans l'ABI ?).
+  - **M8-1** (Paramètres) : sections restantes du PRD §13.9 (Import, Stats, Résultats, Affichage, réglages des sauvegardes, Maintenance).
+  - **M8-6** : README utilisateur et release v1.0.0.
+  - M8-4 (campagne de performance) et M8-5 (spike `gr-winmon`, C) : glissent en V1.1 si le temps manque.
+- **À vérifier par Frédéric via `just dev` :** annulation d'un import (Paramètres › Dossiers), restauration d'une sauvegarde (redémarrage), passage en anglais (le choix doit survivre à un redémarrage).
+- **Décision en attente :** nommage « CO » des tables à 4 joueurs (voir « Idées / à trier », M4-8).
+- **Noté pour la V1.1 :** refonte de l'affichage des filtres et filtres restants (§11), double barre de défilement (Tournois, Mains), messages d'erreur du backend traduits (voir « Idées / à trier »).
 - **Hors git :** `images/` (cartes à jouer pour la V2), volontairement non versionné.
 
 ---
@@ -718,7 +722,7 @@ Trouvé le 16/12 pendant M8-1 : `gr-ingest::watch::scan_once` ne découvre que l
 - Tests : watcher (summary écrit pendant que le watcher tourne → tournoi `COMPLETE`, un seul rattachement), summaries inchangés non retraités et modifiés retraités, tournoi `INCOMPLETE` complété, summary tronqué retenté seulement après modification.
 - Au premier passage après mise à jour, le watcher rattache tous les summaries présents dans les dossiers surveillés (jamais enregistrés jusque-là) ; une seule fois.
 
-### M8-2 · Sauvegardes hebdomadaires et restauration · M · `DONE` — le 16/12 (§17.2, D33)
+### M8-2 · Sauvegardes mensuelles et restauration · M · `DONE` — le 16/12 (§17.2, D33)
 **CA :**
 - Backup à l'échéance ou au lancement suivant.
 - `integrity_check` sur la copie.
