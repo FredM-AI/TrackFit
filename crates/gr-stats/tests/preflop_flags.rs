@@ -69,6 +69,38 @@ fn vpip_has_no_opportunity_on_a_walk() {
     assert_eq!(compute_vpip(&hand, "P3"), NO_OPP);
 }
 
+/// M4-8 (16/12) : le parser reel ajoute `P3 collected ... from pot` dans la
+/// rue preflop d'une walk. Cette ligne n'est pas une decision : la BB n'a
+/// toujours pas eu la parole (2913 mains reelles comptees a tort).
+#[test]
+fn a_walk_with_its_collected_line_is_still_no_vpip_pfr_or_rfi_opportunity() {
+    let hand = six_max!(preflop: [
+        support::fold("P4"), support::fold("P5"), support::fold("P6"),
+        support::fold("P1"), support::fold("P2"), support::collected("P3", 30),
+    ]);
+    assert_eq!(compute_vpip(&hand, "P3"), NO_OPP);
+    assert_eq!(compute_pfr(&hand, "P3"), NO_OPP);
+    assert_eq!(compute_rfi(&hand, "P3"), NO_OPP);
+    assert_eq!(preflop_line(&hand, "P3"), None);
+}
+
+/// M4-8 (16/12) : un open qui ramasse les blindes ne doit pas devenir une
+/// opportunite de 3-bet ou de defense face a son propre steal.
+#[test]
+fn an_open_that_wins_the_blinds_creates_no_3bet_or_steal_defense_opportunity() {
+    let hand = six_max!(preflop: [
+        support::fold("P4"), support::fold("P5"), support::fold("P6"),
+        support::fold("P1"), support::raise("P2", 60), support::fold("P3"),
+        support::collected("P2", 70),
+    ]);
+    assert_eq!(compute_3b(&hand, "P2"), NO_OPP);
+    assert_eq!(compute_fsteal(&hand, "P2"), NO_OPP);
+    assert_eq!(compute_rsteal(&hand, "P2"), NO_OPP);
+    assert_eq!(compute_ats(&hand, "P2"), OPP_ACT);
+    assert_eq!(compute_fsteal(&hand, "P3"), OPP_ACT);
+    assert_eq!(preflop_line(&hand, "P2").as_deref(), Some("RFI"));
+}
+
 // --- PFR ---------------------------------------------------------------
 
 #[test]
