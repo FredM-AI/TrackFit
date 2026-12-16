@@ -73,6 +73,24 @@
       "cancelled": "Import annulé : {inserted} nouvelles mains importées avant l'arrêt.",
       "alreadyRunning": "Un import est déjà en cours."
     },
+    "backups": {
+      "title": "Sauvegardes",
+      "intro": "Une sauvegarde automatique est faite le 1er de chaque mois à 12:00 (ou au lancement suivant si Graphite était fermé), ainsi qu'avant chaque mise à jour du format de la base. Les 4 plus récentes sont conservées.",
+      "backupNow": "Sauvegarder maintenant",
+      "backingUp": "Sauvegarde en cours…",
+      "empty": "Aucune sauvegarde pour l'instant.",
+      "item": "{date} · {kind} · {size} Mo",
+      "kind": {
+        "monthly": "mensuelle",
+        "manual": "manuelle",
+        "premigration": "avant mise à jour"
+      },
+      "restore": "Restaurer…",
+      "confirmText": "Remplacer la base actuelle par cette sauvegarde ? Graphite va redémarrer. La base actuelle est conservée à côté, dans le dossier de données.",
+      "confirmRestore": "Restaurer et redémarrer",
+      "restoring": "Redémarrage…",
+      "cancel": "Annuler"
+    },
     "heroProfiles": {
       "title": "Profils Hero",
       "intro": "Regroupez vos pseudos Winamax en profils. Le profil sélectionné (point actif) détermine quelles mains comptent dans la barre d'état et les sessions.",

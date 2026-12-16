@@ -421,10 +421,15 @@ API de requête générique : dimensions, mesures (stats/KPIs), filtres → tabl
 - Perf (R-PERF, NFR-P6) : jeu de 2M lignes `hand_players` semé directement en SQL (pas via `gr-store::insert_hands`, qui mesurerait le coût de l'import — déjà couvert par M2-3/M2-4/M4-3/M4-4 — pas celui du rapport). **5,6-5,8 s mesurés** (3 lancers), sous la cible de 8 s avec une marge confortable après l'index.
 - 4 tests d'intégration (`gr-analytics/tests/report.rs`, mains réellement insérées via `gr-store` donc flags `gr-stats` réels, pas une fixture SQL à la main) + 1 test de perf différé (`--ignored`, `gr-analytics/tests/perf.rs`).
 
-### M4-8 · Validation croisée des stats · S · `TODO`
+### M4-8 · Validation croisée des stats · S · `DONE` — le 16/12
 Si Frédéric a accès à un autre tracker (essai PT4/HM3 ou Xeester), comparer les stats du Hero sur un même échantillon.
 
 **CA :** écarts < 0,5 point, ou différences de définition documentées.
+
+**Réalisé (16/12)** — rapport complet : `docs/validation/M4-8-stats-crosscheck.md`.
+- Pas d'autre tracker disponible : contrôle indépendant par `tools/crosscheck_stats.py` (parseur Python séparé, définitions du PRD §10.2), comparaison main par main sur 79 691 mains réelles.
+- **Bug trouvé et corrigé** : `gr-stats::preflop` comptait la ligne `collected` comme une décision préflop (fausses opportunités VPIP/PFR/RFI sur les walks, 3-bet et défense de steal après un open non suivi ; écart initial jusqu'à 4,47 points). Correctif + 2 tests ; recalcul unique des mains existantes au démarrage (`recompute_seat_stats_after_m4_8`).
+- Après correctif : **écart maximal 0,08 point** ; 9 stats sur 12 identiques main par main. Les désaccords restants (ATS/FSTEAL/RSTEAL) sont tous sur des tables à 4 joueurs (nommage UTG vs CO, voir « Idées / à trier »).
 
 ---
 
@@ -482,7 +487,7 @@ Calcul post-main, asynchrone, par pot (side pots compris).
 - **Régression de perf découverte et corrigée pendant l'implémentation elle-même** (R-PERF) : un test `gr-store` existant important tout le corpus OBELISK (328 mains réelles, dont plusieurs all-in) est passé de <1s à ~16s en debug après ce câblage — `[profile.dev.package."*"]` (ADR-004) ne s'applique **pas** aux membres du workspace (uniquement aux dépendances externes, comportement Cargo documenté mais facile à oublier), donc le code d'énumération exacte de `gr-equity` tournait à `opt-level=0` en `cargo test` normal. Override nommé explicitement ajouté (`[profile.dev.package.gr-equity]`, `opt-level = 2`) : ramène ce test à ~1,7s (×9,5), sans toucher le profil dev du reste du workspace.
 - Perf import (R-PERF) : 1168 mains/s sur le corpus synthétique 100k (inchangé par rapport à M4-4) — `gr-synth` ne génère jamais d'all-in (motif "tout se couche sauf la BB"), donc cette mesure ne couvre que le chemin de sortie rapide de `detect_all_in_event`, pas le coût d'un vrai calcul d'équité (déjà mesuré séparément en M5-3).
 
-### M5-5 · Vérification face à Winamax · S · `TODO`
+### M5-5 · Vérification face à Winamax · S · `DONE` — validé par Frédéric le 16/12
 **CA :** sur un mois réel, le profit et les frais concordent au centime avec l'historique du compte Winamax (vérification manuelle par Frédéric ; écarts documentés).
 
 ---
@@ -713,13 +718,22 @@ Trouvé le 16/12 pendant M8-1 : `gr-ingest::watch::scan_once` ne découvre que l
 - Tests : watcher (summary écrit pendant que le watcher tourne → tournoi `COMPLETE`, un seul rattachement), summaries inchangés non retraités et modifiés retraités, tournoi `INCOMPLETE` complété, summary tronqué retenté seulement après modification.
 - Au premier passage après mise à jour, le watcher rattache tous les summaries présents dans les dossiers surveillés (jamais enregistrés jusque-là) ; une seule fois.
 
-### M8-2 · Sauvegardes hebdomadaires et restauration · M · `TODO` (§17.2, D33)
+### M8-2 · Sauvegardes hebdomadaires et restauration · M · `DONE` — le 16/12 (§17.2, D33)
 **CA :**
 - Backup à l'échéance ou au lancement suivant.
 - `integrity_check` sur la copie.
 - Rétention de 8.
 - Restauration testée.
 - Backup avant chaque migration.
+
+**Réalisé (16/12) :**
+- `gr-store::backup` : copie par l'API de backup en ligne SQLite en une seule étape depuis une connexion de lecture (cohérente même si l'import écrit), `PRAGMA integrity_check` sur la copie, compression zstd, fichiers `backups/graphite-<epoch_ms>-<monthly|manual|premigration>.db.zst`, rétention des 4 plus récentes (`settings.backup_retention`).
+- Planification : **mensuelle, le 1er du mois à 12:00 heure de Paris, 4 sauvegardes conservées** (décision de Frédéric le 16/12, au lieu d'hebdomadaire/8 du PRD initial ; règle européenne de changement d'heure implémentée et testée), ou au premier lancement suivant ; vérifiée au démarrage puis toutes les 15 minutes ; événement `backup://done`. Les sauvegardes nommées `weekly` des premières builds du 16/12 sont lues comme mensuelles.
+- Sauvegarde avant migration : `Store::open` sauvegarde une base existante qui a une migration en attente (pas une base neuve).
+- Restauration : « Restaurer… » puis confirmation dans Paramètres → marqueur `restore.pending` → redémarrage → la base est remplacée avant ouverture, l'ancienne conservée (`graphite.db.before-restore-<epoch_ms>`, avec ses `-wal`/`-shm`). Une sauvegarde corrompue ou introuvable laisse la base courante intacte.
+- UI : section « Sauvegardes » des Paramètres (liste, « Sauvegarder maintenant », restauration avec confirmation).
+- Tests : 7 tests Rust (sauvegarde + restauration de bout en bout, rétention, sauvegarde inconnue, sauvegarde corrompue, créneau mensuel hiver/été/changement d'année et d'heure, aucun fichier temporaire laissé, échéance, sauvegarde avant migration) ; 2 tests UI.
+- **Non fait / à vérifier :** jour, heure et rétention ne sont pas réglables depuis l'UI (section Sauvegardes complète de M8-1) ; le redémarrage réel après restauration n'est testé que manuellement (à vérifier par Frédéric via `just dev`).
 
 ### M8-3 · Traduction EN complète et relecture FR · M · `TODO` (§17.5)
 ### M8-4 · Campagne de performance · M · `TODO` (§17.1)
@@ -760,9 +774,11 @@ Revue du 16/12 : M7-6 a mesuré ×44,3 sur 2 M mains (porte de décision ADR-002
 - `ci.yml` (job Windows) : clippy de `graphite` + `gr-analytics` avec la feature, tests d'équivalence SQLite/DuckDB, et build Tauri avec les mêmes features que la release. La feature reste non activée par défaut : `just dev` et `cargo test --workspace` ne compilent toujours pas DuckDB.
 - R-NET : **dans la build embarquée, `autoinstall_known_extensions` et `autoload_known_extensions` valaient `true` par défaut** (vérifié le 16/12) — `DuckDB` pouvait donc télécharger une extension si une requête en avait besoin. Les deux sont coupés à l'ouverture (`Config::enable_autoload_extension(false)`, `autoinstall_known_extensions = false`) ; test `extension_autoinstall_and_autoload_are_disabled`.
 
-### M8-9 · Correctif : le détail d'un tournoi ne s'ouvre pas · M · `TODO` (§13.3)
+### M8-9 · Correctif : le détail d'un tournoi ne s'ouvre pas · M · `DONE` — le 16/12 (§13.3)
 Bug noté pour la V1.1 le 30/09 (voir « Idées / à trier »), remonté en V1 après la revue du 16/12 : correctif de deux lignes. `ui/src/routes/tournaments.tsx` ne rend pas d'`<Outlet />`, donc `tournaments.$tournamentId.tsx` n'est jamais affiché (même cause que le Replayer en M7-3, PR #58).
 **CA :** un clic sur un tournoi dans l'écran Tournois affiche son détail ; test de routage comme pour le Replayer.
+
+**Réalisé (16/12) :** `tournaments.tsx` devient une route de mise en page (`<Outlet />`), la liste passe dans `tournaments.index.tsx`. Test `TournamentDetail.test.tsx` : à `/tournaments/42`, l'écran de détail s'affiche (rouge avant le correctif : la liste restait affichée). Le Replayer n'avait pas de test de routage ; ce test couvre désormais ce motif pour les tournois.
 
 ### M8-10 · KPIs de résultats : écarts avec le PRD §9.1 · S · `TODO` (§9.1)
 Revue du 16/12 de `crates/gr-analytics/src/kpis.rs` :
@@ -772,13 +788,21 @@ Revue du 16/12 de `crates/gr-analytics/src/kpis.rs` :
 - **Tickets payés avec la valorisation ZERO :** `fees_cents` compte aussi les frais des bullets payés par ticket, alors que leur coût est 0 : `coût hors frais` peut devenir négatif. Jamais observé (aucun ticket dans le corpus).
 **CA :** décisions de Frédéric consignées ici ; scénarios chiffrés au centime pour chaque cas (freeroll gagnant, ABI avec freerolls, ticket ZERO).
 
-### M8-11 · Mise à jour du PRD et des ADR · M · `TODO` (§0, §5, §7.4, §11)
+### M8-11 · Mise à jour du PRD et des ADR · M · `DONE` — le 16/12 (§0, §5, §7.4, §11)
 Revue du 16/12 : le PRD n'a pas changé depuis le 26/09 alors que le périmètre V1 a bougé.
 - §0 et §5 promettent encore en V1 : phases (M4-5), leaks (M7-2), tags (M7-4), classification des adversaires (M7-5), tous différés en V2. La promesse « aide à détecter les leaks » du résumé n'est plus tenue en V1.
 - L'écran **Leaks** est un `ScreenPlaceholder` visible dans le menu : le masquer ou l'étiqueter « V2 » pour la v1.0.
 - §11 Filtres : seules 3 dimensions sur ~17 sont livrées (M6-1 phase 1) ; décider lesquelles sont nécessaires en v1.0 (liste dans `docs/V2.md`).
 - `docs/adr/` est vide : les ADR-001 à ADR-007 n'existent que dans PRD §7.4, alors que CLAUDE.md §2.7 demande `docs/adr/NNNN-titre.md` et que le code les cite. Soit extraire les ADR en fichiers, soit corriger CLAUDE.md. Ajouter à l'ADR-001 l'écart constaté (mutex partagé, voir M8-0).
 **CA :** PRD passé en version 1.1 avec un historique des changements ; écran Leaks traité ; décision sur les filtres consignée ; ADR et CLAUDE.md cohérents.
+
+**Décisions de Frédéric (16/12) :** écran Leaks **retiré du menu** en v1.0 ; **tous les autres filtres en V1.1**, avec une refonte de l'affichage du panneau pour une UX plus conviviale ; ADR **extraites en fichiers**.
+
+**Réalisé (16/12) :**
+- PRD 1.1 : historique des versions, §0 point 4 et §5 recalés sur le périmètre réel, §11 annoté (v1.0 = dates + profil Hero + presets), sections §10.5, §10.7, §12, §13.6, §14 marquées « (V2) », §7.4 réduit à un résumé renvoyant à `docs/adr/`.
+- `docs/adr/0001` à `0007` + index ; écarts d'implémentation consignés : ADR-001 (mutex partagé, M8-0), ADR-005 (`en.toml` jamais créé, libellés en dur dans `hand.rs`).
+- Entrée Leaks retirée de `ui/src/app/nav.ts` (route conservée) ; test du menu étendu.
+- CLAUDE.md : périmètre (leaks/phases/tags/classification en V2) et mention `en.toml` corrigés.
 
 ---
 
@@ -804,3 +828,6 @@ _(Claude Code ajoute ici les idées hors périmètre rencontrées en cours de ro
 - **Revue du 16/12 — `gr-synth` preflop-only et campagne M8-4** : rappel de l'entrée ci-dessus, la campagne de performance M8-4 ne mesurerait ni le postflop ni les all-in (calcul d'équité) tant que `gr-synth` ne génère pas de mains multi-rues.
 - **Revue du 16/12 — calculs redondants dans `gr-stats`** : chaque fonction `compute_<code>` reconstruit la chronologie preflop (`preflop_steps`) et réappelle `assign_positions` ; ~11 fois par joueur et par main. Sans gravité aujourd'hui (import > 1000 mains/s), piste si M8-4 révèle un problème.
 - **Revue du 16/12 — R-NOPANIC non vérifié mécaniquement** : la règle est respectée (aucun `unwrap`/`expect` hors tests dans les crates `gr-*`), mais seulement par discipline. Ajouter `clippy::unwrap_used` et `clippy::expect_used` en `deny` (hors `cfg(test)`) le garantirait en CI.
+- **M4-8 (16/12) — position « CO » absente à 4 joueurs servis** : `gr-stats::position_labels` retire toutes les positions intermédiaires à 4 joueurs et nomme le siège avant le bouton `UTG`. PokerTracker/HM3 le nomment `CO` ; Graphite ne compte donc pas de tentative de steal (ATS) depuis ce siège, ni la défense correspondante (FSTEAL/RSTEAL). Impact mesuré < 0,1 point sur les mains de Frédéric. Changer l'ordre de retrait (garder `CO` avant `UTG`) modifierait les rapports par position : **à valider par Frédéric**.
+- **M4-8 (16/12) — blinde morte** : sur une main sans small blind postée, la position est dérivée de l'ordre des sièges depuis le bouton ; le joueur qui poste la grosse blinde peut être étiqueté `SB`. Rare ; à traiter avec le cas « bouton mort » déjà noté (M4-3).
+- **M8-11 (16/12) — refonte de l'affichage des filtres (V1.1)** : décision de Frédéric, tous les filtres au-delà de dates + profil Hero + presets arrivent en V1.1, **avec une refonte de l'affichage du panneau pour une UX plus conviviale** (rejoint la demande du 30/09 : périodes en liste déroulante, période libre enregistrée sous un nom). Liste des dimensions dans `docs/V2.md`.

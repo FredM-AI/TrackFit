@@ -1,4 +1,4 @@
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::sync::{Mutex, MutexGuard, PoisonError};
 
 use gr_parser_api::Room;
@@ -9,10 +9,11 @@ use rusqlite::Connection;
 use gr_core::TournamentSummary;
 
 use crate::backfill::{self, BackfillReport};
+use crate::backup::{self, BackupInfo, BackupKind, DEFAULT_BACKUP_RETENTION};
 use crate::error::StoreError;
 use crate::hero::{self, HeroProfileRow};
 use crate::import_log::{self, ImportErrorRow, ImportFileProgress, NewImportError};
-use crate::migrate::run_migrations;
+use crate::migrate::{self, run_migrations};
 use crate::replay::{self, HandReplay};
 use crate::repo::{self, HandInsert, ImportReport};
 use crate::sessions;
@@ -21,7 +22,11 @@ use crate::summary_repo::{self, AttachSummaryReport};
 use crate::tags::{self, TagRow};
 use crate::ticket_types::{self, TicketTypeRow};
 
-const DB_FILE_NAME: &str = "graphite.db";
+/// Nom du fichier de base dans le dossier de donnees.
+pub const DB_FILE_NAME: &str = "graphite.db";
+
+/// Cle `settings` de la retention des sauvegardes (M8-2, 8 par defaut).
+const BACKUP_RETENTION_SETTING_KEY: &str = "backup_retention";
 
 /// Point d'entree du stockage SQLite (ADR-001) : un seul writer proteges par
 /// un mutex, un pool de connexions en lecture. Les `PRAGMA` de la PRD §15
@@ -29,6 +34,7 @@ const DB_FILE_NAME: &str = "graphite.db";
 pub struct Store {
     writer: Mutex<Connection>,
     readers: Pool<SqliteConnectionManager>,
+    data_dir: PathBuf,
 }
 
 impl Store {
@@ -48,6 +54,16 @@ impl Store {
 
         let mut writer = Connection::open(&db_path)?;
         apply_pragmas(&writer)?;
+        // M8-2 (PRD §17.2) : sauvegarde supplementaire avant chaque migration.
+        if migrate::existing_database_needs_migration(&writer)? {
+            backup::backup_connection(
+                &writer,
+                &backup::backups_dir(data_dir),
+                now_ms(),
+                BackupKind::PreMigration,
+                retention_from(&writer),
+            )?;
+        }
         run_migrations(&mut writer)?;
 
         let manager = SqliteConnectionManager::file(&db_path).with_init(|conn| apply_pragmas(conn));
@@ -56,7 +72,49 @@ impl Store {
         Ok(Self {
             writer: Mutex::new(writer),
             readers,
+            data_dir: data_dir.to_path_buf(),
         })
+    }
+
+    /// Dossier de donnees de cette base (ADR-007).
+    #[must_use]
+    pub fn data_dir(&self) -> &Path {
+        &self.data_dir
+    }
+
+    /// Sauvegarde la base maintenant (M8-2) : copie en ligne depuis une
+    /// connexion de lecture (n'attend pas le mutex du writer), verification,
+    /// compression, retention.
+    ///
+    /// # Errors
+    /// Renvoie une [`StoreError`] si la sauvegarde echoue.
+    pub fn backup_now(&self, kind: BackupKind) -> Result<BackupInfo, StoreError> {
+        let reader = self.reader()?;
+        let retention = retention_from(&reader);
+        backup::backup_connection(
+            &reader,
+            &backup::backups_dir(&self.data_dir),
+            now_ms(),
+            kind,
+            retention,
+        )
+    }
+
+    /// Sauvegardes presentes, la plus recente d'abord (M8-2).
+    ///
+    /// # Errors
+    /// Renvoie une [`StoreError`] si le dossier des sauvegardes est illisible.
+    pub fn list_backups(&self) -> Result<Vec<BackupInfo>, StoreError> {
+        backup::list_backups(&backup::backups_dir(&self.data_dir))
+    }
+
+    /// Programme la restauration de `file_name` au prochain demarrage (M8-2).
+    ///
+    /// # Errors
+    /// Renvoie une [`StoreError`] si la sauvegarde est introuvable ou si le
+    /// marqueur ne peut pas etre ecrit.
+    pub fn request_restore(&self, file_name: &str) -> Result<(), StoreError> {
+        backup::request_restore(&self.data_dir, file_name)
     }
 
     /// Acces exclusif a la connexion d'ecriture (ADR-001 : un seul writer).
@@ -293,6 +351,16 @@ impl Store {
     /// Renvoie une [`StoreError`] si l'ecriture SQLite echoue.
     pub fn backfill_seat_stats(&self) -> Result<BackfillReport, StoreError> {
         backfill::backfill_seat_stats(self)
+    }
+
+    /// Recalcule une fois les stats de siege de toutes les mains (M4-8 :
+    /// correctif de `gr-stats` sur les lignes `collected` preflop). Par lots,
+    /// comme les rattrapages ; sans effet une fois la passe terminee.
+    ///
+    /// # Errors
+    /// Renvoie une [`StoreError`] si une lecture ou une ecriture SQLite echoue.
+    pub fn recompute_seat_stats_after_m4_8(&self) -> Result<BackfillReport, StoreError> {
+        backfill::recompute_seat_stats_after_m4_8(self)
     }
 
     /// Cree un profil Hero (M3-1/M3-5, D19). Si `is_default` est vrai, les
@@ -567,6 +635,25 @@ fn apply_pragmas(conn: &Connection) -> rusqlite::Result<()> {
     )
 }
 
+/// Retention configuree (`settings.backup_retention`), 8 par defaut ; une
+/// valeur absente ou invalide retombe sur le defaut.
+fn retention_from(conn: &Connection) -> usize {
+    hero::get_setting(conn, BACKUP_RETENTION_SETTING_KEY)
+        .ok()
+        .flatten()
+        .and_then(|v| v.trim_matches('"').parse::<usize>().ok())
+        .filter(|n| *n > 0)
+        .unwrap_or(DEFAULT_BACKUP_RETENTION)
+}
+
+fn now_ms() -> i64 {
+    std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .ok()
+        .and_then(|d| i64::try_from(d.as_millis()).ok())
+        .unwrap_or(0)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -599,6 +686,40 @@ mod tests {
 
         Store::open(&nested).expect("store should create missing parent directories");
         assert!(nested.join(DB_FILE_NAME).exists());
+    }
+
+    /// M8-2 (PRD §17.2) : une base existante est sauvegardee avant qu'une
+    /// migration en attente ne lui soit appliquee ; une base neuve ou deja a
+    /// jour ne l'est pas.
+    #[test]
+    fn an_existing_database_is_backed_up_before_a_pending_migration() {
+        let dir = tempfile::tempdir().expect("temp dir");
+        let store = Store::open(dir.path()).expect("first open");
+        assert!(
+            store.list_backups().expect("list").is_empty(),
+            "base neuve : rien a sauvegarder"
+        );
+        drop(store);
+
+        let store = Store::open(dir.path()).expect("second open");
+        assert!(
+            store.list_backups().expect("list").is_empty(),
+            "base a jour : pas de sauvegarde"
+        );
+        // Simule une base anterieure a la migration 0005.
+        store
+            .writer()
+            .execute_batch(
+                "DROP INDEX ix_hands_hero_player_played_at;
+                 DELETE FROM schema_migrations WHERE version = '0005_hands_hero_player_played_at_index';",
+            )
+            .expect("rewind migration 0005");
+        drop(store);
+
+        let store = Store::open(dir.path()).expect("open with a pending migration");
+        let backups = store.list_backups().expect("list");
+        assert_eq!(backups.len(), 1);
+        assert_eq!(backups[0].kind, BackupKind::PreMigration);
     }
 
     #[test]

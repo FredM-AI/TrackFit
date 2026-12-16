@@ -6,7 +6,7 @@ Ce fichier est lu automatiquement par Claude Code. Il fixe **comment** travaille
 - Référence du format : `docs/formats/winamax.md` (relevé sur de vrais fichiers). À lire avant toute modification du parser.
 - Application de bureau **Windows** (Tauri 2 + Rust + React/TS), **100 % locale, aucun appel réseau**.
 - Elle lit en temps réel les historiques de mains **Winamax (client en français)**, MTT uniquement, et les stocke en **SQLite** (vérité), avec **DuckDB** comme couche analytique dérivée.
-- Elle calcule les résultats MTT (ROI, ITM, ABI, frais, tickets, bounties), l'EV all-in, les stats par position, profondeur de tapis et phase, et les leaks par rapport à des benchmarks.
+- Elle calcule les résultats MTT (ROI, ITM, ABI, frais, tickets, bounties), l'EV all-in et les stats par position et profondeur de tapis. Les phases, les leaks par rapport à des benchmarks, les tags et la classification des adversaires sont en V2 (PRD 1.1, §5).
 - Le HUD en overlay arrive en V2 : ne pas l'implémenter, mais respecter les points de préparation (PRD §19).
 - L'utilisateur est francophone : **répondre en français**. Le code, les identifiants et les commentaires sont en anglais. Les messages de commit sont en anglais (Conventional Commits).
 
@@ -62,7 +62,7 @@ Machine de dev = Intel Celeron N5095A, 16 Go de RAM : la compilation est lente. 
 ```
 crates/gr-core            types de domaine (sans I/O)
 crates/gr-parser-api      trait RoomParser, ParseError, détection
-crates/gr-parser-winamax  parser du format Winamax (fichiers en ANGLAIS même avec un client FR), libellés dans en.toml
+crates/gr-parser-winamax  parser du format Winamax (fichiers en ANGLAIS même avec un client FR), libellés en dur dans hand.rs (ADR-005 : `en.toml` prévu, pas encore créé)
 crates/gr-equity          évaluateur, équité exacte / MC, EV all-in
 crates/gr-stats           flags de stats par main (PRD §10.2), contextes, compteurs
 crates/gr-store           SQLite : migrations, repositories, backups

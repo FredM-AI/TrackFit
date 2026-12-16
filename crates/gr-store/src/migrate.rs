@@ -56,6 +56,39 @@ pub(crate) fn run_migrations(conn: &mut Connection) -> Result<(), StoreError> {
     Ok(())
 }
 
+/// `true` si une base existante (table `hands` presente) a au moins une
+/// migration a appliquer (M8-2 : sauvegarde avant chaque migration ; une
+/// base neuve n'a rien a sauvegarder).
+pub(crate) fn existing_database_needs_migration(conn: &Connection) -> Result<bool, StoreError> {
+    let has_schema: bool = conn.query_row(
+        "SELECT EXISTS(SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'hands')",
+        [],
+        |row| row.get(0),
+    )?;
+    if !has_schema {
+        return Ok(false);
+    }
+    let has_tracking: bool = conn.query_row(
+        "SELECT EXISTS(SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'schema_migrations')",
+        [],
+        |row| row.get(0),
+    )?;
+    if !has_tracking {
+        return Ok(true);
+    }
+    for migration in MIGRATIONS {
+        let applied: bool = conn.query_row(
+            "SELECT EXISTS(SELECT 1 FROM schema_migrations WHERE version = ?1)",
+            [migration.version],
+            |row| row.get(0),
+        )?;
+        if !applied {
+            return Ok(true);
+        }
+    }
+    Ok(false)
+}
+
 fn apply_if_missing(conn: &mut Connection, migration: &Migration) -> Result<(), StoreError> {
     let checksum = checksum_of(migration.sql);
     let applied: Option<String> = conn

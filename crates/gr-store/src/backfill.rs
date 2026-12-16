@@ -258,11 +258,43 @@ pub(crate) fn backfill_hand_class(store: &Store) -> Result<BackfillReport, Store
 /// # Errors
 /// Renvoie une [`StoreError`] si une lecture ou une ecriture SQLite echoue.
 pub(crate) fn backfill_seat_stats(store: &Store) -> Result<BackfillReport, StoreError> {
-    run_batched(
+    run_seat_stats_pass(
         store,
         "backfill_done_seat_stats",
         "SELECT DISTINCT hand_id FROM hand_players
          WHERE position_group IS NULL AND hand_id > ?1 ORDER BY hand_id LIMIT ?2",
+    )
+}
+
+/// Recalcule les stats de siege de **toutes** les mains, une seule fois
+/// (M4-8, 16/12) : la validation croisee a montre que `gr-stats` comptait
+/// la ligne `collected` comme une decision preflop (fausses opportunites
+/// VPIP/PFR/RFI sur les walks, 3-bet et defense de steal apres un open
+/// non suivi). Les mains importees avant le correctif gardaient ces flags
+/// faux ; cette passe les remet en accord avec le calcul actuel.
+///
+/// # Errors
+/// Renvoie une [`StoreError`] si une lecture ou une ecriture SQLite echoue.
+pub(crate) fn recompute_seat_stats_after_m4_8(store: &Store) -> Result<BackfillReport, StoreError> {
+    run_seat_stats_pass(
+        store,
+        "backfill_done_seat_stats_recompute_m4_8",
+        "SELECT DISTINCT hand_id FROM hand_players
+         WHERE hand_id > ?1 ORDER BY hand_id LIMIT ?2",
+    )
+}
+
+/// Passe commune aux deux fonctions ci-dessus : recalcule et ecrit les
+/// stats de siege des mains candidates.
+fn run_seat_stats_pass(
+    store: &Store,
+    done_key: &str,
+    candidates_sql: &str,
+) -> Result<BackfillReport, StoreError> {
+    run_batched(
+        store,
+        done_key,
+        candidates_sql,
         |reader, hand_id, hand| {
             let positions = gr_stats::assign_positions(hand);
             let allin_event = gr_equity::detect_all_in_event(hand);
@@ -814,6 +846,36 @@ mod tests {
         let report = backfill_net_chips(&store).expect("backfill should succeed");
         assert_eq!(report.skipped, 1);
         assert_eq!(report.processed, hands.len() - 1);
+    }
+
+    /// M4-8 (16/12) : la passe de recalcul reecrit des flags faux (simules
+    /// ici en inversant `vpip_opp`) puis ne se refait plus.
+    #[test]
+    fn the_m4_8_recompute_fixes_stale_flags_once() {
+        let (_dir, store) = open_store();
+        let hands = obelisk_hands();
+        let inserts: Vec<HandInsert<'_>> = hands
+            .iter()
+            .map(|(raw_text, hand)| HandInsert { hand, raw_text })
+            .collect();
+        store
+            .insert_hands(Room::Winamax, &inserts)
+            .expect("insertion should succeed");
+        let before = seat_stats_snapshot(&store.writer());
+        store
+            .writer()
+            .execute(
+                "UPDATE hand_players SET vpip_opp = 1 - vpip_opp WHERE vpip_opp IS NOT NULL",
+                [],
+            )
+            .expect("corrupt flags");
+
+        let first = recompute_seat_stats_after_m4_8(&store).expect("recompute should succeed");
+        assert_eq!(first.processed, hands.len());
+        assert_eq!(seat_stats_snapshot(&store.writer()), before);
+
+        let second = recompute_seat_stats_after_m4_8(&store).expect("second pass");
+        assert_eq!(second, BackfillReport::default());
     }
 
     /// M8-0 (16/12) : la mise a jour de `hand_class` doit chercher par
