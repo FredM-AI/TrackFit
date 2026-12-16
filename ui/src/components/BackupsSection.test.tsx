@@ -15,10 +15,10 @@ vi.mock('@/lib/api', () => ({
 
 const mocked = vi.mocked(api)
 
-const WEEKLY: BackupPayload = {
-  file_name: 'graphite-1765800000000-weekly.db.zst',
+const MONTHLY: BackupPayload = {
+  file_name: 'graphite-1765800000000-monthly.db.zst',
   created_at_ms: 1765800000000,
-  kind: 'weekly',
+  kind: 'monthly',
   size_bytes: 52_428_800,
 }
 
@@ -36,16 +36,16 @@ describe('BackupsSection', () => {
 
   beforeEach(() => {
     vi.resetAllMocks()
-    mocked.listBackups.mockResolvedValue([WEEKLY])
+    mocked.listBackups.mockResolvedValue([MONTHLY])
     mocked.onBackupDone.mockResolvedValue(() => {})
-    mocked.backupNow.mockResolvedValue({ ...WEEKLY, kind: 'manual' })
+    mocked.backupNow.mockResolvedValue({ ...MONTHLY, kind: 'manual' })
     mocked.restoreBackup.mockResolvedValue()
   })
 
   it('lists backups and runs a manual backup', async () => {
     renderSection()
 
-    expect(await screen.findByText(/hebdomadaire · 50 Mo/)).toBeInTheDocument()
+    expect(await screen.findByText(/mensuelle · 50 Mo/)).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Sauvegarder maintenant' }))
     await waitFor(() => expect(mocked.backupNow).toHaveBeenCalledTimes(1))
   })
@@ -60,6 +60,6 @@ describe('BackupsSection', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Restaurer…' }))
     fireEvent.click(screen.getByRole('button', { name: 'Restaurer et redémarrer' }))
-    await waitFor(() => expect(mocked.restoreBackup).toHaveBeenCalledWith(WEEKLY.file_name))
+    await waitFor(() => expect(mocked.restoreBackup).toHaveBeenCalledWith(MONTHLY.file_name))
   })
 })

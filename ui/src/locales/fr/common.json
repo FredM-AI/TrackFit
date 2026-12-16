@@ -75,13 +75,13 @@
     },
     "backups": {
       "title": "Sauvegardes",
-      "intro": "Une sauvegarde automatique est faite chaque dimanche à 12:00 (ou au lancement suivant si Graphite était fermé), ainsi qu'avant chaque mise à jour du format de la base. Les 8 plus récentes sont conservées.",
+      "intro": "Une sauvegarde automatique est faite le 1er de chaque mois à 12:00 (ou au lancement suivant si Graphite était fermé), ainsi qu'avant chaque mise à jour du format de la base. Les 4 plus récentes sont conservées.",
       "backupNow": "Sauvegarder maintenant",
       "backingUp": "Sauvegarde en cours…",
       "empty": "Aucune sauvegarde pour l'instant.",
       "item": "{date} · {kind} · {size} Mo",
       "kind": {
-        "weekly": "hebdomadaire",
+        "monthly": "mensuelle",
         "manual": "manuelle",
         "premigration": "avant mise à jour"
       },

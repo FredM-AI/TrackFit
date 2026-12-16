@@ -72,7 +72,7 @@ pub fn run() {
                 std::thread::spawn(move || run_startup_backfills(&store));
             }
 
-            // M8-2 : sauvegarde hebdomadaire (dimanche 12:00 Paris, ou au
+            // M8-2 : sauvegarde mensuelle (le 1er a 12:00 Paris, ou au
             // premier lancement suivant).
             backups::start_scheduler(app.handle().clone(), Arc::clone(&store));
 

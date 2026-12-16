@@ -727,12 +727,12 @@ Trouvé le 16/12 pendant M8-1 : `gr-ingest::watch::scan_once` ne découvre que l
 - Backup avant chaque migration.
 
 **Réalisé (16/12) :**
-- `gr-store::backup` : copie par l'API de backup en ligne SQLite en une seule étape depuis une connexion de lecture (cohérente même si l'import écrit), `PRAGMA integrity_check` sur la copie, compression zstd, fichiers `backups/graphite-<epoch_ms>-<weekly|manual|premigration>.db.zst`, rétention des 8 plus récentes (`settings.backup_retention`).
-- Planification : dimanche 12:00 heure de Paris (règle européenne de changement d'heure implémentée et testée), ou au premier lancement suivant ; vérifiée au démarrage puis toutes les 15 minutes ; événement `backup://done`.
+- `gr-store::backup` : copie par l'API de backup en ligne SQLite en une seule étape depuis une connexion de lecture (cohérente même si l'import écrit), `PRAGMA integrity_check` sur la copie, compression zstd, fichiers `backups/graphite-<epoch_ms>-<monthly|manual|premigration>.db.zst`, rétention des 4 plus récentes (`settings.backup_retention`).
+- Planification : **mensuelle, le 1er du mois à 12:00 heure de Paris, 4 sauvegardes conservées** (décision de Frédéric le 16/12, au lieu d'hebdomadaire/8 du PRD initial ; règle européenne de changement d'heure implémentée et testée), ou au premier lancement suivant ; vérifiée au démarrage puis toutes les 15 minutes ; événement `backup://done`. Les sauvegardes nommées `weekly` des premières builds du 16/12 sont lues comme mensuelles.
 - Sauvegarde avant migration : `Store::open` sauvegarde une base existante qui a une migration en attente (pas une base neuve).
 - Restauration : « Restaurer… » puis confirmation dans Paramètres → marqueur `restore.pending` → redémarrage → la base est remplacée avant ouverture, l'ancienne conservée (`graphite.db.before-restore-<epoch_ms>`, avec ses `-wal`/`-shm`). Une sauvegarde corrompue ou introuvable laisse la base courante intacte.
 - UI : section « Sauvegardes » des Paramètres (liste, « Sauvegarder maintenant », restauration avec confirmation).
-- Tests : 7 tests Rust (sauvegarde + restauration de bout en bout, rétention, sauvegarde inconnue, sauvegarde corrompue, créneau hebdomadaire hiver/été/changement d'heure, échéance, sauvegarde avant migration) ; 2 tests UI.
+- Tests : 7 tests Rust (sauvegarde + restauration de bout en bout, rétention, sauvegarde inconnue, sauvegarde corrompue, créneau mensuel hiver/été/changement d'année et d'heure, aucun fichier temporaire laissé, échéance, sauvegarde avant migration) ; 2 tests UI.
 - **Non fait / à vérifier :** jour, heure et rétention ne sont pas réglables depuis l'UI (section Sauvegardes complète de M8-1) ; le redémarrage réel après restauration n'est testé que manuellement (à vérifier par Frédéric via `just dev`).
 
 ### M8-3 · Traduction EN complète et relecture FR · M · `TODO` (§17.5)

@@ -75,13 +75,13 @@
     },
     "backups": {
       "title": "Backups",
-      "intro": "A backup is made automatically every Sunday at 12:00 (or at the next launch if Graphite was closed), and before every database format update. The 8 most recent are kept.",
+      "intro": "A backup is made automatically on the 1st of every month at 12:00 (or at the next launch if Graphite was closed), and before every database format update. The 4 most recent are kept.",
       "backupNow": "Back up now",
       "backingUp": "Backing up…",
       "empty": "No backup yet.",
       "item": "{date} · {kind} · {size} MB",
       "kind": {
-        "weekly": "weekly",
+        "monthly": "monthly",
         "manual": "manual",
         "premigration": "before update"
       },

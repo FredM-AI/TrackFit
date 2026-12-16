@@ -4,7 +4,7 @@ export type AdditionalKpisPayload = { avg_finish_position: number | null, final_
 
 export type BackupPayload = { file_name: string, created_at_ms: number, 
 /**
- * `weekly` | `manual` | `premigration`.
+ * `monthly` | `manual` | `premigration`.
  */
 kind: string, size_bytes: number, };
 

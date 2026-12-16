@@ -13,7 +13,7 @@ function formatMegabytes(bytes: number): string {
 /** M8-2 (PRD §17.2, §13.9 « Sauvegardes ») : sauvegardes presentes,
  * « Sauvegarder maintenant » et restauration avec confirmation (l'app
  * redemarre ; la base courante est conservee a cote). La sauvegarde
- * hebdomadaire automatique tourne cote Rust. */
+ * mensuelle automatique tourne cote Rust. */
 export function BackupsSection() {
   const { t } = useTranslation()
   const queryClient = useQueryClient()
@@ -44,8 +44,9 @@ export function BackupsSection() {
 
   function kindLabel(kind: string) {
     switch (kind) {
+      case 'monthly':
       case 'weekly':
-        return t('settings.backups.kind.weekly')
+        return t('settings.backups.kind.monthly')
       case 'premigration':
         return t('settings.backups.kind.premigration')
       default:

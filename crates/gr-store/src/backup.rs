@@ -4,8 +4,9 @@
 //!   coherente meme si l'import ecrit en parallele), verification
 //!   `PRAGMA integrity_check` sur la copie, puis compression zstd.
 //! - Fichiers `backups/graphite-<epoch_ms>-<type>.db.zst` ; retention des N
-//!   plus recents (8 par defaut), tous types confondus.
-//! - Planification hebdomadaire : dimanche 12:00 heure de Paris, ou au
+//!   plus recents (4 par defaut, decision du 16/12), tous types confondus.
+//! - Planification mensuelle (decision de Frederic, 16/12) : le 1er du mois
+//!   a 12:00 heure de Paris, ou au
 //!   premier lancement suivant si l'app etait fermee.
 //! - Restauration en deux temps : l'UI demande la restauration (fichier
 //!   marqueur), l'app redemarre, et la base est remplacee avant d'etre
@@ -22,8 +23,8 @@ use rusqlite::{Connection, OpenFlags};
 
 use crate::error::StoreError;
 
-/// Retention par defaut (PRD §17.2).
-pub const DEFAULT_BACKUP_RETENTION: usize = 8;
+/// Retention par defaut (decision de Frederic, 16/12 : 4).
+pub const DEFAULT_BACKUP_RETENTION: usize = 4;
 
 const BACKUP_PREFIX: &str = "graphite-";
 const BACKUP_SUFFIX: &str = ".db.zst";
@@ -36,8 +37,8 @@ const DAY_MS: i64 = 24 * HOUR_MS;
 /// Origine d'une sauvegarde.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum BackupKind {
-    /// Sauvegarde hebdomadaire automatique.
-    Weekly,
+    /// Sauvegarde mensuelle automatique.
+    Monthly,
     /// « Sauvegarder maintenant » (Parametres).
     Manual,
     /// Avant l'application d'une migration de schema.
@@ -49,7 +50,7 @@ impl BackupKind {
     #[must_use]
     pub fn tag(self) -> &'static str {
         match self {
-            BackupKind::Weekly => "weekly",
+            BackupKind::Monthly => "monthly",
             BackupKind::Manual => "manual",
             BackupKind::PreMigration => "premigration",
         }
@@ -57,7 +58,9 @@ impl BackupKind {
 
     fn from_tag(tag: &str) -> Option<Self> {
         match tag {
-            "weekly" => Some(BackupKind::Weekly),
+            // `weekly` : etiquette des premieres builds de M8-2 (16/12),
+            // avant le passage au mensuel ; lue comme une sauvegarde planifiee.
+            "monthly" | "weekly" => Some(BackupKind::Monthly),
             "manual" => Some(BackupKind::Manual),
             "premigration" => Some(BackupKind::PreMigration),
             _ => None,
@@ -132,13 +135,19 @@ pub(crate) fn backup_connection(
                     }
                 }
             }
+            drop(backup);
+            // La copie herite du mode WAL de la source : on revient au
+            // journal classique pour ne pas laisser de fichiers -wal/-shm.
+            copy.execute_batch("PRAGMA journal_mode = DELETE;")?;
         }
         check_integrity(&raw_path)?;
         compress(&raw_path, &part_path)?;
         std::fs::rename(&part_path, &final_path).map_err(io_error(&final_path))?;
         Ok(())
     })();
-    let _ = std::fs::remove_file(&raw_path);
+    for suffix in ["", "-wal", "-shm", "-journal"] {
+        let _ = std::fs::remove_file(dir.join(format!("{stem}.db.tmp{suffix}")));
+    }
     if let Err(e) = result {
         let _ = std::fs::remove_file(&part_path);
         return Err(e);
@@ -229,7 +238,7 @@ fn prune_backups(dir: &Path, retention: usize) -> Result<(), StoreError> {
     Ok(())
 }
 
-// --- Planification hebdomadaire (dimanche 12:00, Europe/Paris) -------------
+// --- Planification mensuelle (le 1er a 12:00, Europe/Paris) -----------------
 
 /// Jours depuis le 1970-01-01 pour une date civile (algorithme de Howard
 /// Hinnant, calendrier gregorien proleptique).
@@ -243,16 +252,17 @@ fn days_from_civil(year: i64, month: i64, day: i64) -> i64 {
     era * 146_097 + doe - 719_468
 }
 
-/// Annee civile (UTC) d'un nombre de jours depuis le 1970-01-01.
-fn year_from_days(days: i64) -> i64 {
+/// Date civile (annee, mois, jour) d'un nombre de jours depuis le 1970-01-01.
+fn civil_from_days(days: i64) -> (i64, i64, i64) {
     let z = days + 719_468;
     let era = z.div_euclid(146_097);
     let doe = z - era * 146_097;
     let yoe = (doe - doe / 1460 + doe / 36_524 - doe / 146_096) / 365;
     let doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
     let mp = (5 * doy + 2) / 153;
+    let day = doy - (153 * mp + 2) / 5 + 1;
     let month = if mp < 10 { mp + 3 } else { mp - 9 };
-    yoe + era * 400 + i64::from(month <= 2)
+    (yoe + era * 400 + i64::from(month <= 2), month, day)
 }
 
 /// 0 = dimanche (le 1970-01-01 etait un jeudi).
@@ -275,7 +285,7 @@ fn last_sunday(year: i64, month: i64) -> i64 {
 /// dimanche de mars 01:00 UTC au dernier dimanche d'octobre 01:00 UTC,
 /// UTC+1 sinon (regle europeenne).
 fn paris_offset_ms(utc_ms: i64) -> i64 {
-    let year = year_from_days(utc_ms.div_euclid(DAY_MS));
+    let (year, _, _) = civil_from_days(utc_ms.div_euclid(DAY_MS));
     let dst_start = last_sunday(year, 3) * DAY_MS + HOUR_MS;
     let dst_end = last_sunday(year, 10) * DAY_MS + HOUR_MS;
     if (dst_start..dst_end).contains(&utc_ms) {
@@ -285,27 +295,31 @@ fn paris_offset_ms(utc_ms: i64) -> i64 {
     }
 }
 
-/// Instant (UTC) du dernier creneau hebdomadaire — dimanche 12:00 heure de
-/// Paris — anterieur ou egal a `now_ms`.
+/// Instant (UTC) du dernier creneau mensuel — le 1er du mois a 12:00 heure
+/// de Paris — anterieur ou egal a `now_ms`.
 #[must_use]
-pub fn last_weekly_slot_ms(now_ms: i64) -> i64 {
+pub fn last_monthly_slot_ms(now_ms: i64) -> i64 {
     let local_now = now_ms + paris_offset_ms(now_ms);
-    let local_day = local_now.div_euclid(DAY_MS);
-    let mut slot_day = local_day - weekday(local_day);
-    if slot_day * DAY_MS + 12 * HOUR_MS > local_now {
-        slot_day -= 7;
+    let (year, month, _) = civil_from_days(local_now.div_euclid(DAY_MS));
+    let mut slot_local = days_from_civil(year, month, 1) * DAY_MS + 12 * HOUR_MS;
+    if slot_local > local_now {
+        let (prev_year, prev_month) = if month == 1 {
+            (year - 1, 12)
+        } else {
+            (year, month - 1)
+        };
+        slot_local = days_from_civil(prev_year, prev_month, 1) * DAY_MS + 12 * HOUR_MS;
     }
-    let slot_local = slot_day * DAY_MS + 12 * HOUR_MS;
     // A midi, le changement d'heure (01:00 UTC) est loin : decalage sans ambiguite.
     slot_local - paris_offset_ms(slot_local - 2 * HOUR_MS)
 }
 
-/// Une sauvegarde hebdomadaire est-elle due ? Oui si aucune sauvegarde
+/// Une sauvegarde mensuelle est-elle due ? Oui si aucune sauvegarde
 /// n'existe, ou si la plus recente (tous types) precede le dernier creneau
 /// (PRD §17.2 : « ou au premier lancement suivant si l'app etait fermee »).
 #[must_use]
-pub fn is_weekly_backup_due(now_ms: i64, latest_backup_ms: Option<i64>) -> bool {
-    latest_backup_ms.is_none_or(|latest| latest < last_weekly_slot_ms(now_ms))
+pub fn is_monthly_backup_due(now_ms: i64, latest_backup_ms: Option<i64>) -> bool {
+    latest_backup_ms.is_none_or(|latest| latest < last_monthly_slot_ms(now_ms))
 }
 
 // --- Restauration ----------------------------------------------------------
@@ -451,7 +465,7 @@ mod tests {
         let conn = sample_db(&dir.path().join("graphite.db"), 3);
         let backups = backups_dir(dir.path());
         for ms in 1..=5 {
-            backup_connection(&conn, &backups, ms * 1_000, BackupKind::Weekly, 3).expect("backup");
+            backup_connection(&conn, &backups, ms * 1_000, BackupKind::Monthly, 3).expect("backup");
         }
         let kept: Vec<i64> = list_backups(&backups)
             .expect("list")
@@ -490,33 +504,66 @@ mod tests {
     }
 
     #[test]
-    fn the_weekly_slot_is_sunday_noon_paris_time_across_dst() {
-        // Hiver (UTC+1) : dimanche 13/12/2026 12:00 Paris = 11:00 UTC.
+    fn the_monthly_slot_is_the_first_at_noon_paris_time_across_dst() {
+        // Hiver (UTC+1) : 01/12/2026 12:00 Paris = 11:00 UTC.
         assert_eq!(
-            last_weekly_slot_ms(utc(2026, 12, 16, 9)),
-            utc(2026, 12, 13, 11)
+            last_monthly_slot_ms(utc(2026, 12, 16, 9)),
+            utc(2026, 12, 1, 11)
         );
-        // Ete (UTC+2) : dimanche 05/07/2026 12:00 Paris = 10:00 UTC.
-        assert_eq!(last_weekly_slot_ms(utc(2026, 7, 8, 0)), utc(2026, 7, 5, 10));
-        // Le dimanche meme, avant midi : creneau de la semaine precedente.
+        // Ete (UTC+2) : 01/07/2026 12:00 Paris = 10:00 UTC.
         assert_eq!(
-            last_weekly_slot_ms(utc(2026, 12, 13, 10)),
-            utc(2026, 12, 6, 11)
+            last_monthly_slot_ms(utc(2026, 7, 8, 0)),
+            utc(2026, 7, 1, 10)
         );
-        // Changement d'heure le 29/03/2026 : midi est deja en UTC+2.
+        // Le 1er avant midi : creneau du mois precedent.
         assert_eq!(
-            last_weekly_slot_ms(utc(2026, 3, 29, 12)),
-            utc(2026, 3, 29, 10)
+            last_monthly_slot_ms(utc(2026, 12, 1, 10)),
+            utc(2026, 11, 1, 11)
+        );
+        // Changement d'annee.
+        assert_eq!(
+            last_monthly_slot_ms(utc(2027, 1, 1, 8)),
+            utc(2026, 12, 1, 11)
+        );
+        // Avril est en heure d'ete (changement le 29/03/2026).
+        assert_eq!(
+            last_monthly_slot_ms(utc(2026, 4, 2, 0)),
+            utc(2026, 4, 1, 10)
         );
     }
 
     #[test]
-    fn a_weekly_backup_is_due_when_none_exists_or_the_latest_precedes_the_slot() {
+    fn a_monthly_backup_is_due_when_none_exists_or_the_latest_precedes_the_slot() {
         let now = utc(2026, 12, 16, 9);
-        let slot = utc(2026, 12, 13, 11);
-        assert!(is_weekly_backup_due(now, None));
-        assert!(is_weekly_backup_due(now, Some(slot - 1)));
-        assert!(!is_weekly_backup_due(now, Some(slot)));
-        assert!(!is_weekly_backup_due(now, Some(now)));
+        let slot = utc(2026, 12, 1, 11);
+        assert!(is_monthly_backup_due(now, None));
+        assert!(is_monthly_backup_due(now, Some(slot - 1)));
+        assert!(!is_monthly_backup_due(now, Some(slot)));
+        assert!(!is_monthly_backup_due(now, Some(now)));
+    }
+
+    #[test]
+    fn a_backup_leaves_no_temporary_files_and_legacy_weekly_names_are_listed() {
+        let dir = tempfile::tempdir().expect("temp dir");
+        let conn = sample_db(&dir.path().join("graphite.db"), 3);
+        let backups = backups_dir(dir.path());
+        backup_connection(&conn, &backups, 7_000, BackupKind::Manual, 4).expect("backup");
+        std::fs::copy(
+            backups.join("graphite-7000-manual.db.zst"),
+            backups.join("graphite-6000-weekly.db.zst"),
+        )
+        .expect("legacy copy");
+
+        let names: Vec<String> = std::fs::read_dir(&backups)
+            .expect("read dir")
+            .map(|e| e.expect("entry").file_name().to_string_lossy().into_owned())
+            .collect();
+        assert!(
+            names.iter().all(|n| n.ends_with(".db.zst")),
+            "fichiers : {names:?}"
+        );
+        let listed = list_backups(&backups).expect("list");
+        assert_eq!(listed.len(), 2);
+        assert_eq!(listed[1].kind, BackupKind::Monthly);
     }
 }

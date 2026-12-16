@@ -11,7 +11,7 @@
 | Version | Date | Changements |
 |---|---|---|
 | 1.0 | 26/09/2026 | Version initiale. |
-| 1.1 | 16/12/2026 | Périmètre V1 recalé sur les décisions de Frédéric (29/09, 30/09, 16/12) : phases du tournoi, leaks/benchmarks, tags et notes, classification des adversaires et compteurs incrémentaux passent en **V2** ; constructeur de rapports limité aux 5 rapports prédéfinis ; filtres de la v1.0 limités à dates + profil Hero + presets, les autres en **V1.1** avec une refonte de l'affichage. ADR déplacées dans `docs/adr/` (§7.4). Sections concernées marquées « (V2) » ou « (V1.1) ». |
+| 1.1 | 16/12/2026 | Périmètre V1 recalé sur les décisions de Frédéric (29/09, 30/09, 16/12) : phases du tournoi, leaks/benchmarks, tags et notes, classification des adversaires et compteurs incrémentaux passent en **V2** ; constructeur de rapports limité aux 5 rapports prédéfinis ; filtres de la v1.0 limités à dates + profil Hero + presets, les autres en **V1.1** avec une refonte de l'affichage. ADR déplacées dans `docs/adr/` (§7.4). Sauvegarde automatique mensuelle, 4 conservées (D33, §17.2). Sections concernées marquées « (V2) » ou « (V1.1) ». |
 
 ---
 
@@ -66,7 +66,7 @@ Utilisateurs : Frédéric et quelques amis. Diffusion : exécutable portable. É
 | D30 | Fiche joueur / recherche | En V2 |
 | D31 | Écrans V1 | Accueil/KPIs, Résultats, Tournois, Mains, Rapports, Leaks, Replayer, Paramètres |
 | D32 | Notifications | Aucune ; **gestion de logs** consultable dans l'application |
-| D33 | Sauvegarde | Base locale ; sauvegarde locale **hebdomadaire** |
+| D33 | Sauvegarde | Base locale ; sauvegarde locale **mensuelle**, 4 conservées (révisé le 16/12, initialement hebdomadaire) |
 | D34 | Machine cible | **Intel Celeron N5095A (4 cœurs), 16 Go RAM, SSD 500 Go**, Windows 10/11 |
 | D35 | Repo / CI | GitHub privé à créer + GitHub Actions (voir BACKLOG M0) |
 
@@ -791,10 +791,10 @@ Les mesures se font avec `gr-synth` (1 M et 2 M mains générées) et un banc re
 
 ### 17.2 Fiabilité
 - Aucune perte de données en cas de crash : WAL + transactions. L'import reprend depuis `last_offset`.
-- Sauvegarde **hebdomadaire** automatique (D33), par défaut le dimanche à 12:00 ou au premier lancement suivant si l'app était fermée :
+- Sauvegarde **mensuelle** automatique (D33, révisée le 16/12), le 1er du mois à 12:00 (heure de Paris) ou au premier lancement suivant si l'app était fermée :
   - API de backup en ligne SQLite, compression zstd ;
   - vérification `PRAGMA integrity_check` sur la copie ;
-  - rétention de 8 sauvegardes, paramétrable ;
+  - rétention de 4 sauvegardes, paramétrable ;
   - sauvegarde supplémentaire avant chaque migration.
 - Restauration depuis Paramètres, avec confirmation et redémarrage.
 
