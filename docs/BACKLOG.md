@@ -755,9 +755,11 @@ Revue du 16/12 : M7-6 a mesuré ×44,3 sur 2 M mains (porte de décision ADR-002
 - La CI exécute `cargo clippy` et `cargo test -p gr-analytics --features analytics-duckdb` (job Windows).
 - `duckdb_backend::open` fixe `autoinstall_known_extensions = false` et `autoload_known_extensions = false` (test qui vérifie ces réglages).
 
-### M8-9 · Correctif : le détail d'un tournoi ne s'ouvre pas · M · `TODO` (§13.3)
+### M8-9 · Correctif : le détail d'un tournoi ne s'ouvre pas · M · `DONE` — le 16/12 (§13.3)
 Bug noté pour la V1.1 le 30/09 (voir « Idées / à trier »), remonté en V1 après la revue du 16/12 : correctif de deux lignes. `ui/src/routes/tournaments.tsx` ne rend pas d'`<Outlet />`, donc `tournaments.$tournamentId.tsx` n'est jamais affiché (même cause que le Replayer en M7-3, PR #58).
 **CA :** un clic sur un tournoi dans l'écran Tournois affiche son détail ; test de routage comme pour le Replayer.
+
+**Réalisé (16/12) :** `tournaments.tsx` devient une route de mise en page (`<Outlet />`), la liste passe dans `tournaments.index.tsx`. Test `TournamentDetail.test.tsx` : à `/tournaments/42`, l'écran de détail s'affiche (rouge avant le correctif : la liste restait affichée). Le Replayer n'avait pas de test de routage ; ce test couvre désormais ce motif pour les tournois.
 
 ### M8-10 · KPIs de résultats : écarts avec le PRD §9.1 · S · `TODO` (§9.1)
 Revue du 16/12 de `crates/gr-analytics/src/kpis.rs` :
