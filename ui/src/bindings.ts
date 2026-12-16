@@ -45,6 +45,12 @@ previous_period: PeriodKpis | null, profit_curve: Array<ProfitCurvePoint>, last_
 
 export type HourPivotRowPayload = { hour: number, kpis: PivotKpisPayload, };
 
+export type ImportErrorPayload = { id: number, file_path: string, line_no: number | null, code: string, message: string, raw_excerpt: string | null, 
+/**
+ * `OPEN` | `RESOLVED` | `IGNORED`.
+ */
+status: string, created_at: number, };
+
 export type ImportProgressPayload = { files_total: number, files_done: number, hands_inserted: number, hands_duplicate: number, hands_failed: number, };
 
 export type ImportStatusPayload = { watched_roots_count: number, total_hands: number, unresolved_errors_count: number, };
@@ -53,7 +59,11 @@ export type ImportSummaryPayload = { files_scanned: number, files_imported: numb
 
 export type LastSessionPayload = { started_at: number, ended_at: number, hands: number, tournaments: number, profit_cents: number, best_tournament_name: string | null, best_tournament_profit_cents: number | null, worst_tournament_name: string | null, worst_tournament_profit_cents: number | null, };
 
-export type MaintenanceInfoPayload = { data_dir: string, database_size_bytes: number, };
+export type MaintenanceInfoPayload = { data_dir: string, 
+/**
+ * Dossier des journaux (`<data_dir>/logs`, M2-5/M8-7).
+ */
+logs_dir: string, database_size_bytes: number, };
 
 export type MonthPivotRowPayload = { month: number, kpis: PivotKpisPayload, };
 
@@ -78,6 +88,8 @@ export type ProfitCurvePoint = { tournament_id: number, started_at: number, cumu
  * profit sans bounties").
  */
 cumulative_profit_excluding_bounty_cents: number, };
+
+export type ReparseOutcomePayload = { "kind": "Resolved" } | { "kind": "StillFailing", message: string, };
 
 export type ReplayAllInPayload = { street: string, is_estimated: boolean, players: Array<ReplayAllInPlayerPayload>, };
 

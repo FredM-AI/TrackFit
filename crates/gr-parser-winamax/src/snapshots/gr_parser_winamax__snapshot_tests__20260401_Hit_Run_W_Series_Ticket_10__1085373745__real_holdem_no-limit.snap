@@ -245,7 +245,7 @@ expression: hands
                 },
             ),
         ),
-        parser_version: "0.0.1",
+        parser_version: "1.0.0",
     },
     HandRecord {
         room_hand_id: "#4661644738712043524-2-1775050792",
@@ -470,7 +470,7 @@ expression: hands
                 },
             ),
         ),
-        parser_version: "0.0.1",
+        parser_version: "1.0.0",
     },
     HandRecord {
         room_hand_id: "#4661644738712043524-3-1775050803",
@@ -714,7 +714,7 @@ expression: hands
                 },
             ),
         ),
-        parser_version: "0.0.1",
+        parser_version: "1.0.0",
     },
     HandRecord {
         room_hand_id: "#4661644738712043524-4-1775050822",
@@ -974,7 +974,7 @@ expression: hands
                 },
             ),
         ),
-        parser_version: "0.0.1",
+        parser_version: "1.0.0",
     },
     HandRecord {
         room_hand_id: "#4661644738712043524-5-1775050840",
@@ -1234,7 +1234,7 @@ expression: hands
                 },
             ),
         ),
-        parser_version: "0.0.1",
+        parser_version: "1.0.0",
     },
     HandRecord {
         room_hand_id: "#4661644738712043524-6-1775050865",
@@ -1660,7 +1660,7 @@ expression: hands
                 },
             ),
         ),
-        parser_version: "0.0.1",
+        parser_version: "1.0.0",
     },
     HandRecord {
         room_hand_id: "#4661644738712043524-7-1775050906",
@@ -2134,7 +2134,7 @@ expression: hands
                 },
             ),
         ),
-        parser_version: "0.0.1",
+        parser_version: "1.0.0",
     },
     HandRecord {
         room_hand_id: "#4661644738712043524-8-1775051001",
@@ -2537,7 +2537,7 @@ expression: hands
                 },
             ),
         ),
-        parser_version: "0.0.1",
+        parser_version: "1.0.0",
     },
     HandRecord {
         room_hand_id: "#4661644738712043524-9-1775051068",
@@ -2813,7 +2813,7 @@ expression: hands
                 },
             ),
         ),
-        parser_version: "0.0.1",
+        parser_version: "1.0.0",
     },
     HandRecord {
         room_hand_id: "#4661644738712043522-11-1775051158",
@@ -3308,7 +3308,7 @@ expression: hands
                 },
             ),
         ),
-        parser_version: "0.0.1",
+        parser_version: "1.0.0",
     },
     HandRecord {
         room_hand_id: "#4661644738712043522-12-1775051219",
@@ -3707,7 +3707,7 @@ expression: hands
                 },
             ),
         ),
-        parser_version: "0.0.1",
+        parser_version: "1.0.0",
     },
     HandRecord {
         room_hand_id: "#4661644738712043522-13-1775051273",
@@ -4083,7 +4083,7 @@ expression: hands
                 },
             ),
         ),
-        parser_version: "0.0.1",
+        parser_version: "1.0.0",
     },
     HandRecord {
         room_hand_id: "#4661644738712043522-14-1775051313",
@@ -4482,7 +4482,7 @@ expression: hands
                 },
             ),
         ),
-        parser_version: "0.0.1",
+        parser_version: "1.0.0",
     },
     HandRecord {
         room_hand_id: "#4661644738712043522-15-1775051361",
@@ -4964,7 +4964,7 @@ expression: hands
                 },
             ),
         ),
-        parser_version: "0.0.1",
+        parser_version: "1.0.0",
     },
     HandRecord {
         room_hand_id: "#4661644738712043522-16-1775051391",
@@ -5498,7 +5498,7 @@ expression: hands
                 },
             ),
         ),
-        parser_version: "0.0.1",
+        parser_version: "1.0.0",
     },
     HandRecord {
         room_hand_id: "#4661644738712043522-17-1775051427",
@@ -5885,7 +5885,7 @@ expression: hands
                 },
             ),
         ),
-        parser_version: "0.0.1",
+        parser_version: "1.0.0",
     },
     HandRecord {
         room_hand_id: "#4661644738712043522-18-1775051447",
@@ -6460,7 +6460,7 @@ expression: hands
                 },
             ),
         ),
-        parser_version: "0.0.1",
+        parser_version: "1.0.0",
     },
     HandRecord {
         room_hand_id: "#4661644738712043522-19-1775051482",
@@ -6755,7 +6755,7 @@ expression: hands
                 },
             ),
         ),
-        parser_version: "0.0.1",
+        parser_version: "1.0.0",
     },
     HandRecord {
         room_hand_id: "#4661644738712043522-20-1775051507",
@@ -7142,7 +7142,7 @@ expression: hands
                 },
             ),
         ),
-        parser_version: "0.0.1",
+        parser_version: "1.0.0",
     },
     HandRecord {
         room_hand_id: "#4661644738712043522-21-1775051548",
@@ -7583,7 +7583,7 @@ expression: hands
                 },
             ),
         ),
-        parser_version: "0.0.1",
+        parser_version: "1.0.0",
     },
     HandRecord {
         room_hand_id: "#4661644738712043522-22-1775051580",
@@ -7906,7 +7906,7 @@ expression: hands
                 },
             ),
         ),
-        parser_version: "0.0.1",
+        parser_version: "1.0.0",
     },
     HandRecord {
         room_hand_id: "#4661644738712043522-23-1775051605",
@@ -8236,7 +8236,7 @@ expression: hands
                 },
             ),
         ),
-        parser_version: "0.0.1",
+        parser_version: "1.0.0",
     },
     HandRecord {
         room_hand_id: "#4661644738712043527-1-1775051644",
@@ -8451,7 +8451,7 @@ expression: hands
                 },
             ),
         ),
-        parser_version: "0.0.1",
+        parser_version: "1.0.0",
     },
     HandRecord {
         room_hand_id: "#4661644738712043527-2-1775051651",
@@ -8841,7 +8841,7 @@ expression: hands
                 },
             ),
         ),
-        parser_version: "0.0.1",
+        parser_version: "1.0.0",
     },
     HandRecord {
         room_hand_id: "#4661644738712043527-3-1775051699",
@@ -9363,7 +9363,7 @@ expression: hands
                 },
             ),
         ),
-        parser_version: "0.0.1",
+        parser_version: "1.0.0",
     },
     HandRecord {
         room_hand_id: "#4661644738712043527-4-1775052060",
@@ -9789,7 +9789,7 @@ expression: hands
                 },
             ),
         ),
-        parser_version: "0.0.1",
+        parser_version: "1.0.0",
     },
     HandRecord {
         room_hand_id: "#4661644738712043527-5-1775052177",
@@ -10175,7 +10175,7 @@ expression: hands
                 },
             ),
         ),
-        parser_version: "0.0.1",
+        parser_version: "1.0.0",
     },
     HandRecord {
         room_hand_id: "#4661644738712043527-6-1775052288",
@@ -10470,7 +10470,7 @@ expression: hands
                 },
             ),
         ),
-        parser_version: "0.0.1",
+        parser_version: "1.0.0",
     },
     HandRecord {
         room_hand_id: "#4661644738712043527-7-1775052315",
@@ -10934,7 +10934,7 @@ expression: hands
                 },
             ),
         ),
-        parser_version: "0.0.1",
+        parser_version: "1.0.0",
     },
     HandRecord {
         room_hand_id: "#4661644738712043527-8-1775052363",
@@ -11357,7 +11357,7 @@ expression: hands
                 },
             ),
         ),
-        parser_version: "0.0.1",
+        parser_version: "1.0.0",
     },
     HandRecord {
         room_hand_id: "#4661644738712043527-9-1775052388",
@@ -11790,7 +11790,7 @@ expression: hands
                 },
             ),
         ),
-        parser_version: "0.0.1",
+        parser_version: "1.0.0",
     },
     HandRecord {
         room_hand_id: "#4661644738712043527-10-1775052422",
@@ -12085,7 +12085,7 @@ expression: hands
                 },
             ),
         ),
-        parser_version: "0.0.1",
+        parser_version: "1.0.0",
     },
     HandRecord {
         room_hand_id: "#4661644738712043527-11-1775052436",
@@ -12434,7 +12434,7 @@ expression: hands
                 },
             ),
         ),
-        parser_version: "0.0.1",
+        parser_version: "1.0.0",
     },
     HandRecord {
         room_hand_id: "#4661644738712043527-12-1775052449",
@@ -12806,7 +12806,7 @@ expression: hands
                 },
             ),
         ),
-        parser_version: "0.0.1",
+        parser_version: "1.0.0",
     },
     HandRecord {
         room_hand_id: "#4661644738712043527-13-1775052482",
@@ -13219,7 +13219,7 @@ expression: hands
                 },
             ),
         ),
-        parser_version: "0.0.1",
+        parser_version: "1.0.0",
     },
     HandRecord {
         room_hand_id: "#4661644738712043527-14-1775052525",
@@ -13760,7 +13760,7 @@ expression: hands
                 },
             ),
         ),
-        parser_version: "0.0.1",
+        parser_version: "1.0.0",
     },
     HandRecord {
         room_hand_id: "#4661644738712043527-15-1775052575",
@@ -14090,7 +14090,7 @@ expression: hands
                 },
             ),
         ),
-        parser_version: "0.0.1",
+        parser_version: "1.0.0",
     },
     HandRecord {
         room_hand_id: "#4661644738712043527-16-1775052593",
@@ -14566,7 +14566,7 @@ expression: hands
                 },
             ),
         ),
-        parser_version: "0.0.1",
+        parser_version: "1.0.0",
     },
     HandRecord {
         room_hand_id: "#4661644738712043527-17-1775052637",
@@ -15110,7 +15110,7 @@ expression: hands
                 },
             ),
         ),
-        parser_version: "0.0.1",
+        parser_version: "1.0.0",
     },
     HandRecord {
         room_hand_id: "#4661644738712043527-18-1775052701",
@@ -15543,7 +15543,7 @@ expression: hands
                 },
             ),
         ),
-        parser_version: "0.0.1",
+        parser_version: "1.0.0",
     },
     HandRecord {
         room_hand_id: "#4661644738712043527-19-1775052754",
@@ -16019,7 +16019,7 @@ expression: hands
                 },
             ),
         ),
-        parser_version: "0.0.1",
+        parser_version: "1.0.0",
     },
     HandRecord {
         room_hand_id: "#4661644738712043527-20-1775052869",
@@ -16530,7 +16530,7 @@ expression: hands
                 },
             ),
         ),
-        parser_version: "0.0.1",
+        parser_version: "1.0.0",
     },
     HandRecord {
         room_hand_id: "#4661644738712043527-21-1775052925",
@@ -17053,7 +17053,7 @@ expression: hands
                 },
             ),
         ),
-        parser_version: "0.0.1",
+        parser_version: "1.0.0",
     },
     HandRecord {
         room_hand_id: "#4661644738712043527-22-1775053005",
@@ -17656,7 +17656,7 @@ expression: hands
                 },
             ),
         ),
-        parser_version: "0.0.1",
+        parser_version: "1.0.0",
     },
     HandRecord {
         room_hand_id: "#4661644738712043527-23-1775053092",
@@ -17951,7 +17951,7 @@ expression: hands
                 },
             ),
         ),
-        parser_version: "0.0.1",
+        parser_version: "1.0.0",
     },
     HandRecord {
         room_hand_id: "#4661644738712043527-24-1775053123",
@@ -18453,7 +18453,7 @@ expression: hands
                 },
             ),
         ),
-        parser_version: "0.0.1",
+        parser_version: "1.0.0",
     },
     HandRecord {
         room_hand_id: "#4661644738712043527-25-1775053171",
@@ -18840,7 +18840,7 @@ expression: hands
                 },
             ),
         ),
-        parser_version: "0.0.1",
+        parser_version: "1.0.0",
     },
     HandRecord {
         room_hand_id: "#4661644738712043527-26-1775053226",
@@ -19178,7 +19178,7 @@ expression: hands
                 },
             ),
         ),
-        parser_version: "0.0.1",
+        parser_version: "1.0.0",
     },
     HandRecord {
         room_hand_id: "#4661644738712043527-27-1775053241",
@@ -19503,7 +19503,7 @@ expression: hands
                 },
             ),
         ),
-        parser_version: "0.0.1",
+        parser_version: "1.0.0",
     },
     HandRecord {
         room_hand_id: "#4661644738712043527-28-1775053273",
@@ -19960,7 +19960,7 @@ expression: hands
                 },
             ),
         ),
-        parser_version: "0.0.1",
+        parser_version: "1.0.0",
     },
     HandRecord {
         room_hand_id: "#4661644738712043527-29-1775053334",
@@ -20270,7 +20270,7 @@ expression: hands
                 },
             ),
         ),
-        parser_version: "0.0.1",
+        parser_version: "1.0.0",
     },
     HandRecord {
         room_hand_id: "#4661644738712043527-30-1775053366",
@@ -20705,7 +20705,7 @@ expression: hands
                 },
             ),
         ),
-        parser_version: "0.0.1",
+        parser_version: "1.0.0",
     },
     HandRecord {
         room_hand_id: "#4661644738712043527-31-1775053385",
@@ -21075,7 +21075,7 @@ expression: hands
                 },
             ),
         ),
-        parser_version: "0.0.1",
+        parser_version: "1.0.0",
     },
     HandRecord {
         room_hand_id: "#4661644738712043527-32-1775053426",
@@ -21344,7 +21344,7 @@ expression: hands
                 },
             ),
         ),
-        parser_version: "0.0.1",
+        parser_version: "1.0.0",
     },
     HandRecord {
         room_hand_id: "#4661644738712043527-33-1775053436",
@@ -21731,7 +21731,7 @@ expression: hands
                 },
             ),
         ),
-        parser_version: "0.0.1",
+        parser_version: "1.0.0",
     },
     HandRecord {
         room_hand_id: "#4661644738712043527-34-1775053466",
@@ -22099,7 +22099,7 @@ expression: hands
                 },
             ),
         ),
-        parser_version: "0.0.1",
+        parser_version: "1.0.0",
     },
     HandRecord {
         room_hand_id: "#4661644738712043527-35-1775053483",
@@ -22499,7 +22499,7 @@ expression: hands
                 },
             ),
         ),
-        parser_version: "0.0.1",
+        parser_version: "1.0.0",
     },
     HandRecord {
         room_hand_id: "#4661644738712043527-36-1775053507",
@@ -22860,7 +22860,7 @@ expression: hands
                 },
             ),
         ),
-        parser_version: "0.0.1",
+        parser_version: "1.0.0",
     },
     HandRecord {
         room_hand_id: "#4661644738712043522-58-1775053584",
@@ -23364,7 +23364,7 @@ expression: hands
                 },
             ),
         ),
-        parser_version: "0.0.1",
+        parser_version: "1.0.0",
     },
     HandRecord {
         room_hand_id: "#4661644738712043522-59-1775053633",
@@ -23785,7 +23785,7 @@ expression: hands
                 },
             ),
         ),
-        parser_version: "0.0.1",
+        parser_version: "1.0.0",
     },
     HandRecord {
         room_hand_id: "#4661644738712043522-60-1775053677",
@@ -24080,7 +24080,7 @@ expression: hands
                 },
             ),
         ),
-        parser_version: "0.0.1",
+        parser_version: "1.0.0",
     },
     HandRecord {
         room_hand_id: "#4661644738712043522-61-1775053695",
@@ -24550,7 +24550,7 @@ expression: hands
                 },
             ),
         ),
-        parser_version: "0.0.1",
+        parser_version: "1.0.0",
     },
     HandRecord {
         room_hand_id: "#4661644738712043522-62-1775053732",
@@ -24860,7 +24860,7 @@ expression: hands
                 },
             ),
         ),
-        parser_version: "0.0.1",
+        parser_version: "1.0.0",
     },
     HandRecord {
         room_hand_id: "#4661644738712043522-63-1775053746",
@@ -25155,7 +25155,7 @@ expression: hands
                 },
             ),
         ),
-        parser_version: "0.0.1",
+        parser_version: "1.0.0",
     },
     HandRecord {
         room_hand_id: "#4661644738712043522-64-1775053784",
@@ -25605,7 +25605,7 @@ expression: hands
                 },
             ),
         ),
-        parser_version: "0.0.1",
+        parser_version: "1.0.0",
     },
     HandRecord {
         room_hand_id: "#4661644738712043522-65-1775053851",
@@ -25987,7 +25987,7 @@ expression: hands
                 },
             ),
         ),
-        parser_version: "0.0.1",
+        parser_version: "1.0.0",
     },
     HandRecord {
         room_hand_id: "#4661644738712043522-66-1775053928",
@@ -26439,7 +26439,7 @@ expression: hands
                 },
             ),
         ),
-        parser_version: "0.0.1",
+        parser_version: "1.0.0",
     },
     HandRecord {
         room_hand_id: "#4661644738712043522-67-1775053994",
@@ -26874,7 +26874,7 @@ expression: hands
                 },
             ),
         ),
-        parser_version: "0.0.1",
+        parser_version: "1.0.0",
     },
     HandRecord {
         room_hand_id: "#4661644738712043522-68-1775054061",
@@ -27223,7 +27223,7 @@ expression: hands
                 },
             ),
         ),
-        parser_version: "0.0.1",
+        parser_version: "1.0.0",
     },
     HandRecord {
         room_hand_id: "#4661644738712043522-69-1775054082",
@@ -27568,7 +27568,7 @@ expression: hands
                 },
             ),
         ),
-        parser_version: "0.0.1",
+        parser_version: "1.0.0",
     },
     HandRecord {
         room_hand_id: "#4661644738712043522-70-1775054124",
@@ -27844,7 +27844,7 @@ expression: hands
                 },
             ),
         ),
-        parser_version: "0.0.1",
+        parser_version: "1.0.0",
     },
     HandRecord {
         room_hand_id: "#4661644738712043522-71-1775054147",
@@ -28264,7 +28264,7 @@ expression: hands
                 },
             ),
         ),
-        parser_version: "0.0.1",
+        parser_version: "1.0.0",
     },
     HandRecord {
         room_hand_id: "#4661644738712043522-72-1775054209",
@@ -28559,7 +28559,7 @@ expression: hands
                 },
             ),
         ),
-        parser_version: "0.0.1",
+        parser_version: "1.0.0",
     },
     HandRecord {
         room_hand_id: "#4661644738712043522-73-1775054223",
@@ -28990,7 +28990,7 @@ expression: hands
                 },
             ),
         ),
-        parser_version: "0.0.1",
+        parser_version: "1.0.0",
     },
     HandRecord {
         room_hand_id: "#4661644738712043522-74-1775054294",
@@ -29320,7 +29320,7 @@ expression: hands
                 },
             ),
         ),
-        parser_version: "0.0.1",
+        parser_version: "1.0.0",
     },
     HandRecord {
         room_hand_id: "#4661644738712043522-75-1775054333",
@@ -29650,7 +29650,7 @@ expression: hands
                 },
             ),
         ),
-        parser_version: "0.0.1",
+        parser_version: "1.0.0",
     },
     HandRecord {
         room_hand_id: "#4661644738712043522-76-1775054364",
@@ -30088,7 +30088,7 @@ expression: hands
                 },
             ),
         ),
-        parser_version: "0.0.1",
+        parser_version: "1.0.0",
     },
     HandRecord {
         room_hand_id: "#4661644738712043522-77-1775054422",
@@ -30418,7 +30418,7 @@ expression: hands
                 },
             ),
         ),
-        parser_version: "0.0.1",
+        parser_version: "1.0.0",
     },
     HandRecord {
         room_hand_id: "#4661644738712043522-78-1775054449",
@@ -30786,7 +30786,7 @@ expression: hands
                 },
             ),
         ),
-        parser_version: "0.0.1",
+        parser_version: "1.0.0",
     },
     HandRecord {
         room_hand_id: "#4661644738712043522-79-1775054478",
@@ -31100,7 +31100,7 @@ expression: hands
                 },
             ),
         ),
-        parser_version: "0.0.1",
+        parser_version: "1.0.0",
     },
     HandRecord {
         room_hand_id: "#4661644738712043522-80-1775054590",
@@ -31414,7 +31414,7 @@ expression: hands
                 },
             ),
         ),
-        parser_version: "0.0.1",
+        parser_version: "1.0.0",
     },
     HandRecord {
         room_hand_id: "#4661644738712043522-81-1775054621",
@@ -31778,7 +31778,7 @@ expression: hands
                 },
             ),
         ),
-        parser_version: "0.0.1",
+        parser_version: "1.0.0",
     },
     HandRecord {
         room_hand_id: "#4661644738712043522-82-1775054680",
@@ -32150,7 +32150,7 @@ expression: hands
                 },
             ),
         ),
-        parser_version: "0.0.1",
+        parser_version: "1.0.0",
     },
     HandRecord {
         room_hand_id: "#4661644738712043522-83-1775054711",
@@ -32445,7 +32445,7 @@ expression: hands
                 },
             ),
         ),
-        parser_version: "0.0.1",
+        parser_version: "1.0.0",
     },
     HandRecord {
         room_hand_id: "#4661644738712043522-84-1775054736",
@@ -32757,7 +32757,7 @@ expression: hands
                 },
             ),
         ),
-        parser_version: "0.0.1",
+        parser_version: "1.0.0",
     },
     HandRecord {
         room_hand_id: "#4661644738712043522-85-1775054765",
@@ -33033,7 +33033,7 @@ expression: hands
                 },
             ),
         ),
-        parser_version: "0.0.1",
+        parser_version: "1.0.0",
     },
     HandRecord {
         room_hand_id: "#4661644738712043522-86-1775054781",
@@ -33328,7 +33328,7 @@ expression: hands
                 },
             ),
         ),
-        parser_version: "0.0.1",
+        parser_version: "1.0.0",
     },
     HandRecord {
         room_hand_id: "#4661644738712043522-87-1775054796",
@@ -33737,7 +33737,7 @@ expression: hands
                 },
             ),
         ),
-        parser_version: "0.0.1",
+        parser_version: "1.0.0",
     },
     HandRecord {
         room_hand_id: "#4661644738712043522-88-1775054848",
@@ -34109,7 +34109,7 @@ expression: hands
                 },
             ),
         ),
-        parser_version: "0.0.1",
+        parser_version: "1.0.0",
     },
     HandRecord {
         room_hand_id: "#4661644738712043522-89-1775054888",
@@ -34512,7 +34512,7 @@ expression: hands
                 },
             ),
         ),
-        parser_version: "0.0.1",
+        parser_version: "1.0.0",
     },
     HandRecord {
         room_hand_id: "#4661644738712043522-90-1775054925",
@@ -34899,6 +34899,6 @@ expression: hands
                 },
             ),
         ),
-        parser_version: "0.0.1",
+        parser_version: "1.0.0",
     },
 ]

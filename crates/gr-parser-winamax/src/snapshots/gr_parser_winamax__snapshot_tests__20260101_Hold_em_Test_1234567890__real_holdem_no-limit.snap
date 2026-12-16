@@ -207,6 +207,6 @@ expression: hands
                 },
             ),
         ),
-        parser_version: "0.0.1",
+        parser_version: "1.0.0",
     },
 ]

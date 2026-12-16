@@ -443,5 +443,26 @@
     "done": "Configuration terminée !",
     "doneSummary": "{hands} mains importées, {tournaments} tournois rattachés.",
     "finish": "Aller à l'accueil"
+  },
+  "logs": {
+    "importErrorsTitle": "Erreurs d'import",
+    "importErrorsIntro": "Mains ou fichiers que Graphite n'a pas pu lire. Les parties Omaha et Expresso, non prises en charge, apparaissent ici : c'est normal. « Reparser » retente la lecture, « Ignorer » retire l'erreur de la liste.",
+    "showAll": "Afficher aussi les erreurs résolues ou ignorées",
+    "empty": "Aucune erreur d'import.",
+    "location": "{file}, ligne {line}",
+    "reparse": "Reparser",
+    "ignore": "Ignorer",
+    "copy": "Copier",
+    "copied": "Copié dans le presse-papiers.",
+    "copyFailed": "Copie impossible.",
+    "reparseResolved": "Main importée : l'erreur est résolue.",
+    "reparseStillFailing": "Toujours en échec : {message}",
+    "status": {
+      "open": "ouverte",
+      "resolved": "résolue",
+      "ignored": "ignorée"
+    },
+    "appLogTitle": "Journal de l'application",
+    "appLogIntro": "Un fichier par jour, conservé 30 jours, dans le dossier suivant :"
   }
 }

@@ -1,6 +1,8 @@
 import { invoke } from '@tauri-apps/api/core'
 import { listen } from '@tauri-apps/api/event'
 import type {
+  ImportErrorPayload,
+  ReparseOutcomePayload,
   AppSettingsPayload,
   MaintenanceInfoPayload,
   BackupPayload,
@@ -78,6 +80,21 @@ export function isImportRunning() {
 
 /** M8-1 : code d'erreur de `import_paths` quand un import tourne deja. */
 export const IMPORT_ALREADY_RUNNING = 'import_already_running'
+
+/** M2-5/M8-6 : erreurs d'import (`status` : `OPEN`, ou toutes si absent). */
+export function listImportErrors(status?: string) {
+  return invoke<ImportErrorPayload[]>('list_import_errors', { status: status ?? null })
+}
+
+/** M2-5/M8-6 : retente le parsing d'une erreur d'import. */
+export function reparseImportError(errorId: number) {
+  return invoke<ReparseOutcomePayload>('reparse_import_error_cmd', { errorId })
+}
+
+/** M2-5/M8-6 : ignore une erreur d'import. */
+export function ignoreImportError(errorId: number) {
+  return invoke<void>('ignore_import_error', { errorId })
+}
 
 /** M8-1 : reglages de l'ecran Parametres. */
 export function getAppSettings() {

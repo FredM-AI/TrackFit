@@ -63,3 +63,5 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           files: graphite-${{ github.ref_name }}-portable.zip
+          # M8-6 : notes de version de docs/release-notes/<tag>.md comme description.
+          body_path: docs/release-notes/${{ github.ref_name }}.md

@@ -19,6 +19,7 @@ use crate::home::{
     HomeSnapshotPayload, ImportStatusPayload, LastSessionPayload, PeriodKpis, ProfitCurvePoint,
 };
 use crate::import::{ImportProgressPayload, ImportSummaryPayload};
+use crate::import_errors::{ImportErrorPayload, ReparseOutcomePayload};
 use crate::maintenance::MaintenanceInfoPayload;
 use crate::replayer::{
     HandReplayPayload, ReplayAllInPayload, ReplayAllInPlayerPayload, ReplayPotPayload,
@@ -45,6 +46,8 @@ fn generate_ui_bindings() {
         BackupPayload::decl(),
         AppSettingsPayload::decl(),
         MaintenanceInfoPayload::decl(),
+        ImportErrorPayload::decl(),
+        ReparseOutcomePayload::decl(),
         ImportProgressPayload::decl(),
         ImportSummaryPayload::decl(),
         HandsNewPayload::decl(),

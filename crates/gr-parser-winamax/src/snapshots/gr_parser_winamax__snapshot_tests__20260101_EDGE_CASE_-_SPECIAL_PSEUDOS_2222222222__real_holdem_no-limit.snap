@@ -194,6 +194,6 @@ expression: hands
         ),
         hero_pseudo: None,
         hero_cards: None,
-        parser_version: "0.0.1",
+        parser_version: "1.0.0",
     },
 ]

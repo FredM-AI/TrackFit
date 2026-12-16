@@ -1706,7 +1706,7 @@ dependencies = [
 
 [[package]]
 name = "gr-analytics"
-version = "0.0.1"
+version = "1.0.0"
 dependencies = [
  "duckdb",
  "gr-core",
@@ -1719,7 +1719,7 @@ dependencies = [
 
 [[package]]
 name = "gr-core"
-version = "0.0.1"
+version = "1.0.0"
 dependencies = [
  "serde",
  "serde_json",
@@ -1728,7 +1728,7 @@ dependencies = [
 
 [[package]]
 name = "gr-equity"
-version = "0.0.1"
+version = "1.0.0"
 dependencies = [
  "gr-core",
  "rand 0.10.3",
@@ -1738,7 +1738,7 @@ dependencies = [
 
 [[package]]
 name = "gr-ingest"
-version = "0.0.1"
+version = "1.0.0"
 dependencies = [
  "gr-core",
  "gr-parser-api",
@@ -1752,7 +1752,7 @@ dependencies = [
 
 [[package]]
 name = "gr-parser-api"
-version = "0.0.1"
+version = "1.0.0"
 dependencies = [
  "gr-core",
  "thiserror 1.0.69",
@@ -1760,7 +1760,7 @@ dependencies = [
 
 [[package]]
 name = "gr-parser-winamax"
-version = "0.0.1"
+version = "1.0.0"
 dependencies = [
  "criterion",
  "gr-core",
@@ -1771,7 +1771,7 @@ dependencies = [
 
 [[package]]
 name = "gr-stats"
-version = "0.0.1"
+version = "1.0.0"
 dependencies = [
  "gr-core",
  "gr-parser-winamax",
@@ -1779,7 +1779,7 @@ dependencies = [
 
 [[package]]
 name = "gr-store"
-version = "0.0.1"
+version = "1.0.0"
 dependencies = [
  "gr-core",
  "gr-equity",
@@ -1797,7 +1797,7 @@ dependencies = [
 
 [[package]]
 name = "gr-synth"
-version = "0.0.1"
+version = "1.0.0"
 dependencies = [
  "gr-parser-winamax",
  "tempfile",
@@ -1805,11 +1805,11 @@ dependencies = [
 
 [[package]]
 name = "gr-winmon"
-version = "0.0.1"
+version = "1.0.0"
 
 [[package]]
 name = "graphite"
-version = "0.0.1"
+version = "1.0.0"
 dependencies = [
  "gr-analytics",
  "gr-core",

@@ -24,7 +24,7 @@ Le calendrier est serré. En cas de retard, les stories **C** glissent d'abord e
 
 - **Fait :** M0 à M7 (certaines stories en périmètre réduit ou différées en V2, voir `docs/V2.md` et PRD 1.1) ; M4-8 et M5-5 ; M8-0, M8-2, M8-3, M8-7, M8-8, M8-9, M8-10, M8-11, M8-12 ; M8-1 (périmètre v1.0). Dernières PR fusionnées : #64 à #74.
 - **Reste pour la v1.0 :**
-  - **M8-6** : README utilisateur et release v1.0.0.
+  - **M8-6** : README, notes de version et écran Logs prêts ; reste le tag `v1.0.0` et le test du zip sur deux PC.
   - M8-4 (campagne de performance) et M8-5 (spike `gr-winmon`, C) : glissent en V1.1 si le temps manque.
 - **À vérifier par Frédéric via `just dev` :** annulation d'un import (Paramètres › Dossiers), restauration d'une sauvegarde (redémarrage), passage en anglais (le choix doit survivre à un redémarrage).
 - **Décision en attente :** nommage « CO » des tables à 4 joueurs (voir « Idées / à trier », M4-8).
@@ -220,7 +220,7 @@ Générateur de tournois cohérents au format Winamax, basé **exclusivement** s
 
 Conception : PRNG interne déterministe (SplitMix64, pas de nouvelle dépendance) ; motif de main généré = un tour préflop où tous les joueurs se couchent sauf la grosse blinde (`P folds` puis `P collected N from pot`), littéralement observé dans le corpus réel (docs/formats/winamax.md §4.5/§4.6) et suffisant pour PAR-4 à PAR-11 (le parser ignore les lignes `Board:`/`Seat N: … won` du `*** SUMMARY ***`, non requises). Tailles de table (3/6/7-max), structures de blindes de niveau 1 (`3/10/20`, `25/100/200`, `40/175/350`) et tapis de départ (500, 20000) tirés exclusivement parmi des valeurs déjà documentées ou déjà utilisées comme fixture de test (R-FORMAT). Heads-up (bouton = petite blinde) généré et vérifié explicitement. Un tournoi = un fichier, une seule table, pas de re-entry ni de summary (hors périmètre de cette story).
 
-### M2-5 · Logs et erreurs d'import · M · `DONE` (backend ; écran différé, voir note)
+### M2-5 · Logs et erreurs d'import · M · `DONE` (backend ; écran réalisé en M8-6 le 16/12)
 `tracing` + rotation quotidienne, rétention 30 jours ; table `import_errors` ; écran Logs (visionneuse + onglet Erreurs d'import, avec les actions Reparser / Ignorer / Copier).
 
 **Décision de périmètre (Frédéric, 28/09) :** backend complet et testé (`tracing`/rotation/rétention, `import_files`/`import_errors`, logique Reparser/Ignorer, commandes Tauri prêtes) ; l'écran React réel (visionneuse + onglet, boutons) est **différé à M6** (écrans), comme le reste des écrans — aucun outillage IPC (`specta`/`ts-rs`, `ui/src/lib/api.ts`) n'existe encore côté frontend, et sa mise en place mérite sa propre story plutôt que d'être improvisée ici. Les CA ci-dessous sont donc validés au niveau données/IPC (tests bout en bout Rust), pas visuellement dans l'écran (toujours un placeholder).
@@ -765,10 +765,17 @@ Trouvé le 16/12 pendant M8-1 : `gr-ingest::watch::scan_once` ne découvre que l
 
 **CA :** outil de diagnostic (Paramètres > Maintenance) qui liste les tables ouvertes et leur tournoi associé.
 
-### M8-6 · README utilisateur + release v1.0.0 · M · `TODO`
+### M8-6 · README utilisateur + release v1.0.0 · M · `DOING` — préparée le 16/12, tag en attente de Frédéric
 Guide d'installation portable (dézipper, lancer, assistant), FAQ (langue du client, dossier History, WebView2), notes de version.
 
 **CA :** tag `v1.0.0` → zip portable testé sur le PC de Frédéric et sur le PC d'un ami.
+
+**Préparé (16/12) :**
+- `README.md` réécrit pour les utilisateurs (il est copié dans le zip) : installation portable, SmartScreen, WebView2, emplacement des données et mode portable, écrans, sauvegardes, FAQ (langue du client, dossier History, mains absentes, Omaha/Expresso, fenêtre blanche, anglais, désinstallation), limites de la v1.0, résumé en anglais ; liens développeurs en fin de fichier.
+- Notes de version `docs/release-notes/v1.0.0.md`, utilisées comme description de la release (`release.yml`, `body_path`).
+- Version 1.0.0 : workspace Cargo, `tauri.conf.json`, `ui/package.json` ; CHANGELOG daté.
+- **Écran Logs réalisé** (décision de Frédéric le 16/12, différé depuis M2-5) : erreurs d'import ouvertes (ou toutes), Reparser / Ignorer / Copier, emplacement du journal ; 2 tests UI.
+- **Reste :** tag `v1.0.0` (sur confirmation de Frédéric), puis test du zip sur son PC et sur celui d'un ami.
 
 ### M8-7 · Correctif : les journaux applicatifs restent vides · M · `DONE` — le 16/12 (D32, §13.10)
 Revue du 16/12 : `logs::init` installe un subscriber `tracing` vers le fichier tournant, mais tout le code journalise avec les macros `log::` (`log::info!`/`log::warn!` dans `src-tauri/src/lib.rs` et `analytics_duckdb.rs`), sans pont `log` → `tracing`. `tauri_plugin_log` n'est branché qu'en debug et n'écrit pas dans ce fichier. Résultat : `graphite.log.2026-12-16` fait 0 octet après démarrage ; en release, aucun avertissement ni erreur ne serait jamais enregistré. `gr-store`/`gr-ingest` ne journalisent rien.

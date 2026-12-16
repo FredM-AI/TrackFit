@@ -443,5 +443,26 @@
     "done": "Setup complete!",
     "doneSummary": "{hands} hands imported, {tournaments} tournaments attached.",
     "finish": "Go to Home"
+  },
+  "logs": {
+    "importErrorsTitle": "Import errors",
+    "importErrorsIntro": "Hands or files Graphite could not read. Omaha and Expresso games, which are not supported, show up here: this is expected. \"Reparse\" retries reading, \"Ignore\" removes the error from the list.",
+    "showAll": "Also show resolved or ignored errors",
+    "empty": "No import errors.",
+    "location": "{file}, line {line}",
+    "reparse": "Reparse",
+    "ignore": "Ignore",
+    "copy": "Copy",
+    "copied": "Copied to the clipboard.",
+    "copyFailed": "Copy failed.",
+    "reparseResolved": "Hand imported: the error is resolved.",
+    "reparseStillFailing": "Still failing: {message}",
+    "status": {
+      "open": "open",
+      "resolved": "resolved",
+      "ignored": "ignored"
+    },
+    "appLogTitle": "Application log",
+    "appLogIntro": "One file per day, kept for 30 days, in this folder:"
   }
 }

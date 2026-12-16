@@ -10,6 +10,8 @@ use crate::import::ImportState;
 #[derive(Debug, Clone, Serialize, TS)]
 pub struct MaintenanceInfoPayload {
     pub data_dir: String,
+    /// Dossier des journaux (`<data_dir>/logs`, M2-5/M8-7).
+    pub logs_dir: String,
     #[ts(type = "number")]
     pub database_size_bytes: u64,
 }
@@ -19,6 +21,9 @@ pub struct MaintenanceInfoPayload {
 pub fn get_maintenance_info(state: State<'_, ImportState>) -> MaintenanceInfoPayload {
     MaintenanceInfoPayload {
         data_dir: state.store.data_dir().to_string_lossy().into_owned(),
+        logs_dir: crate::logs::log_dir(state.store.data_dir())
+            .to_string_lossy()
+            .into_owned(),
         database_size_bytes: state.store.database_size_bytes(),
     }
 }
@@ -35,6 +40,9 @@ pub fn vacuum_database(state: State<'_, ImportState>) -> Result<MaintenanceInfoP
     tracing::info!(before, after, "base compactee");
     Ok(MaintenanceInfoPayload {
         data_dir: state.store.data_dir().to_string_lossy().into_owned(),
+        logs_dir: crate::logs::log_dir(state.store.data_dir())
+            .to_string_lossy()
+            .into_owned(),
         database_size_bytes: after,
     })
 }
