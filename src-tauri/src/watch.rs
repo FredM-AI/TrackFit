@@ -93,6 +93,13 @@ pub(crate) fn read_watched_roots(store: &Store) -> Vec<PathBuf> {
 fn respawn(app: &AppHandle, store: Arc<Store>, roots: Vec<PathBuf>, watcher_state: &WatcherState) {
     let app_handle = app.clone();
     let handle = gr_ingest::spawn_watcher(store, roots, move |tick| {
+        // M8-7 : nombres seulement, jamais le contenu des mains (R-PRIVACY).
+        if tick.hands_failed > 0 {
+            tracing::warn!(
+                hands_failed = tick.hands_failed,
+                "mains en erreur pendant l'import temps reel (voir l'onglet Erreurs d'import)"
+            );
+        }
         // M8-12 : un summary rattache change aussi les resultats affiches.
         if tick.hands_inserted > 0 || tick.summaries_attached > 0 {
             let _ = app_handle.emit(

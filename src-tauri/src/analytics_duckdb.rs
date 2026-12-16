@@ -65,7 +65,7 @@ mod enabled {
         let duck = match gr_analytics::open_duckdb(&db_path) {
             Ok(conn) => conn,
             Err(e) => {
-                log::warn!("ouverture de analytics.duckdb echouee : {e}");
+                tracing::warn!("ouverture de analytics.duckdb echouee : {e}");
                 return None;
             }
         };
@@ -102,7 +102,7 @@ mod enabled {
             if let Some(reply) = rebuild_reply {
                 let _ = reply.send(result);
             } else if let Err(e) = result {
-                log::warn!("echec de synchronisation DuckDB: {e}");
+                tracing::warn!("echec de synchronisation DuckDB: {e}");
             }
         }
     }

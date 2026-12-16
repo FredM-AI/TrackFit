@@ -111,7 +111,24 @@ pub fn import_paths(
     let summary = run_import(&state.store, &paths, &state.cancel, |progress| {
         let _ = app.emit("import://progress", ImportProgressPayload::from(progress));
     })
-    .map_err(|e| e.to_string())?;
+    .map_err(|e| {
+        tracing::error!("echec de l'import : {e}");
+        e.to_string()
+    })?;
+    // M8-7 : nombres seulement, jamais le contenu des mains (R-PRIVACY).
+    if summary.hands_failed > 0 || summary.summaries_failed > 0 {
+        tracing::warn!(
+            hands_failed = summary.hands_failed,
+            summaries_failed = summary.summaries_failed,
+            "import termine avec des erreurs (voir l'onglet Erreurs d'import)"
+        );
+    }
+    tracing::info!(
+        files = summary.files_imported,
+        hands_inserted = summary.hands_inserted,
+        cancelled = summary.cancelled,
+        "import termine"
+    );
     if summary.hands_inserted > 0 {
         // M7-6 : signale la synchronisation DuckDB (debattue 5 s, no-op
         // sans la feature analytics-duckdb).

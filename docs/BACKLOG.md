@@ -24,7 +24,7 @@ Le calendrier est serré. En cas de retard, les stories **C** glissent d'abord e
 
 - **Fait :** M0 à M7 (certaines stories en périmètre réduit ou différées en V2, voir `docs/V2.md`). `main` à jour (dernier merge : PR #63).
 - **En attente de validation par Frédéric (`just dev`) :** correctif PR #63 — colonne « Position » remplie sur l'écran Mains, données visibles dans les rapports et la grille 13×13 (rattrapage en tâche de fond au démarrage).
-- **Restant :** M4-8 et M5-5 (vérifications), puis M8-1 à M8-12 (M8-0, M8-12 et la partie « Dossiers » de M8-1 faits le 16/12, prochaine story : **M8-7**, journaux vides). Ordre recommandé en tête du jalon M8.
+- **Restant :** M4-8 et M5-5 (vérifications), puis M8-1 à M8-12 (M8-0, M8-12, M8-7 et la partie « Dossiers » de M8-1 faits le 16/12, prochaine story : **M8-8**, DuckDB dans la release). Ordre recommandé en tête du jalon M8.
 - **Revue complète du 16/12 (specs, code, architecture) :** constats répartis en stories M8-0 (élargie), M8-7 à M8-11 et en entrées « Revue du 16/12 » dans « Idées / à trier ». Points forts confirmés : règles R-NOPANIC, R-MONEY, R-I18N, R-NET respectées ; stats préflop et KPIs bien testés.
 - **Noté pour la V1.1 :** détail d'un tournoi inaccessible, double barre de défilement (Tournois, Mains), périodes en liste déroulante (voir « Idées / à trier »).
 - **Hors git :** `images/` (cartes à jouer pour la V2), volontairement non versionné.
@@ -735,12 +735,18 @@ Guide d'installation portable (dézipper, lancer, assistant), FAQ (langue du cli
 
 **CA :** tag `v1.0.0` → zip portable testé sur le PC de Frédéric et sur le PC d'un ami.
 
-### M8-7 · Correctif : les journaux applicatifs restent vides · M · `TODO` (D32, §13.10)
+### M8-7 · Correctif : les journaux applicatifs restent vides · M · `DONE` — le 16/12 (D32, §13.10)
 Revue du 16/12 : `logs::init` installe un subscriber `tracing` vers le fichier tournant, mais tout le code journalise avec les macros `log::` (`log::info!`/`log::warn!` dans `src-tauri/src/lib.rs` et `analytics_duckdb.rs`), sans pont `log` → `tracing`. `tauri_plugin_log` n'est branché qu'en debug et n'écrit pas dans ce fichier. Résultat : `graphite.log.2026-12-16` fait 0 octet après démarrage ; en release, aucun avertissement ni erreur ne serait jamais enregistré. `gr-store`/`gr-ingest` ne journalisent rien.
 **CA :**
 - Un seul système de journalisation (`tracing` partout, ou pont `tracing-log`), plus de double `log`/`tauri_plugin_log`.
 - Au démarrage, une ligne INFO (version, dossier de données) apparaît dans le fichier du jour, en debug comme en release (test).
 - Les erreurs d'import, de rattrapage et de synchronisation DuckDB sont journalisées en WARN/ERROR, sans contenu de main au niveau INFO (R-PRIVACY).
+
+**Réalisé (16/12) :**
+- `tracing` partout dans `src-tauri` ; `tauri_plugin_log` et la dépendance directe `log` retirés ; pont `tracing-log` (`LogTracer`, niveau INFO) pour les macros `log::` de Tauri et des dépendances.
+- Fichier tournant quotidien au niveau INFO, plus la console en debug (`just dev`).
+- Ligne INFO au démarrage (version, dossier de données) ; WARN/ERROR pour les imports en échec (nombres seulement), les mains en erreur du watcher, les rattrapages (M8-0) et la synchronisation DuckDB.
+- Test `info_events_and_log_records_reach_the_daily_file` : un événement `tracing` et une macro `log::` arrivent dans le fichier, le DEBUG est filtré.
 
 ### M8-8 · DuckDB dans la release et dans la CI · M · `TODO` (ADR-002, R-NET)
 Revue du 16/12 : M7-6 a mesuré ×44,3 sur 2 M mains (porte de décision ADR-002 : ×3), mais `release.yml` porte encore `TODO(M7-6): add --features analytics-duckdb` : la v1.0 sortirait sans DuckDB. La CI ne compile ni ne teste jamais la feature `analytics-duckdb` (les 4 tests d'équivalence SQLite/DuckDB ne tournent jamais). `duckdb_backend::open` ne désactive pas explicitement le chargement automatique d'extensions (non vérifié : risque R-NET).
