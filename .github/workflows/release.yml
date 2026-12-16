@@ -39,8 +39,15 @@ jobs:
         run: cargo install tauri-cli --version "^2" --locked
 
       - name: Build portable exe
-        # TODO(M7-6): add --features analytics-duckdb once gr-analytics implements it (ADR-002).
-        run: cargo tauri build --no-bundle
+        # ADR-002 / M8-8 : DuckDB inclus en release (x44 mesure en M7-6 sur 2 M mains,
+        # porte de decision x3). `just dev` reste sans DuckDB (--no-default-features).
+        run: cargo tauri build --no-bundle --features analytics-duckdb
+
+      - name: Report exe size
+        shell: pwsh
+        run: |
+          $size = (Get-Item "target/release/graphite.exe").Length
+          "graphite.exe : {0:N1} Mo" -f ($size / 1MB) | Tee-Object -Append -FilePath $env:GITHUB_STEP_SUMMARY
 
       - name: Package portable zip
         shell: pwsh

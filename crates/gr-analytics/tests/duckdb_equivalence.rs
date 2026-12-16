@@ -271,3 +271,19 @@ fn rebuild_reproduces_the_same_data_as_an_incremental_sync() {
         "une reconstruction ne doit rien changer au resultat"
     );
 }
+
+/// M8-8 (R-NET) : aucune extension ne doit pouvoir etre telechargee ni
+/// chargee automatiquement.
+#[test]
+fn extension_autoinstall_and_autoload_are_disabled() {
+    let dir = tempfile::tempdir().expect("temp dir");
+    let duck = open_duckdb(&dir.path().join("analytics.duckdb")).expect("duckdb should open");
+    for setting in ["autoinstall_known_extensions", "autoload_known_extensions"] {
+        let value: bool = duck
+            .query_row(&format!("SELECT current_setting('{setting}')"), [], |row| {
+                row.get(0)
+            })
+            .expect("setting should be readable");
+        assert!(!value, "{setting} devrait valoir false");
+    }
+}

@@ -67,8 +67,16 @@ jobs:
       - name: cargo clippy (workspace)
         run: cargo clippy --workspace -- -D warnings
 
+      # M8-8 : le backend DuckDB (feature `analytics-duckdb`) est livre en release
+      # mais n'etait jamais compile ni teste en CI.
+      - name: cargo clippy (analytics-duckdb)
+        run: cargo clippy -p graphite -p gr-analytics --features analytics-duckdb --tests -- -D warnings
+
+      - name: cargo test (analytics-duckdb equivalence)
+        run: cargo test -p gr-analytics --features analytics-duckdb --test duckdb_equivalence
+
       - name: Install tauri-cli
         run: cargo install tauri-cli --version "^2" --locked
 
-      - name: Build Tauri (no bundle)
-        run: cargo tauri build --no-bundle
+      - name: Build Tauri (no bundle, same features as the release)
+        run: cargo tauri build --no-bundle --features analytics-duckdb
