@@ -28,7 +28,7 @@ const FILTER_PRESETS_KEY: &str = "filter_presets";
 /// Etat de filtre persiste pour `screen` (JSON brut, `None` si jamais
 /// enregistre). `screen` est un identifiant libre cote UI (`"home"`,
 /// `"results"`, `"tournaments"`, `"hands"`), pas verifie ici.
-#[tauri::command]
+#[tauri::command(async)]
 pub fn get_filter_state(
     screen: String,
     state: State<'_, ImportState>,
@@ -41,7 +41,7 @@ pub fn get_filter_state(
 
 /// Enregistre l'etat de filtre de `screen` (JSON brut, deja serialise cote
 /// UI).
-#[tauri::command]
+#[tauri::command(async)]
 pub fn set_filter_state(
     screen: String,
     json: String,
@@ -56,7 +56,7 @@ pub fn set_filter_state(
 /// Presets de dates nommes (JSON brut, un tableau cote UI), partages entre
 /// tous les ecrans (PRD §11 : "les combinaisons de filtres peuvent etre
 /// sauvegardees en presets nommes").
-#[tauri::command]
+#[tauri::command(async)]
 pub fn get_filter_presets(state: State<'_, ImportState>) -> Result<Option<String>, String> {
     state
         .store
@@ -64,7 +64,7 @@ pub fn get_filter_presets(state: State<'_, ImportState>) -> Result<Option<String
         .map_err(|e| e.to_string())
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn set_filter_presets(json: String, state: State<'_, ImportState>) -> Result<(), String> {
     state
         .store

@@ -51,46 +51,15 @@ pub fn run() {
             // nouvelle main depuis 24h passe INCOMPLETE, a chaque demarrage.
             store.mark_stale_provisional_tournaments_incomplete(now_ms(), 24)?;
 
-            // M6-3 : rattrapage de hand_players.net_chips/net_bb pour les
-            // mains importees avant que ce calcul n'existe (M2-1, jamais
-            // fait jusqu'ici). En thread separe (pas dans .setup(), qui
-            // bloquerait le demarrage) : ce reparse peut prendre plusieurs
-            // dizaines de secondes sur un gros corpus deja importe ; sans
-            // effet (quasi instantane) une fois le rattrapage initial fait.
+            // Rattrapages des colonnes hand_players calculees apres l'import
+            // initial des mains reelles (net_chips M6-3, hand_class M7-7,
+            // stats de siege M4-3/M4-4/M5-4 trouvees le 30/09). M8-0 : un
+            // seul thread de fond, l'un apres l'autre, par lots qui ne
+            // tiennent le mutex du writer que le temps d'ecrire (la fenetre
+            // ne gele plus) ; sans effet une fois chaque passe terminee.
             {
                 let store = Arc::clone(&store);
-                std::thread::spawn(move || match store.backfill_net_chips() {
-                    Ok(0) => {}
-                    Ok(n) => log::info!("net_chips retro-rempli pour {n} main(s)"),
-                    Err(e) => log::warn!("echec du retro-remplissage net_chips : {e}"),
-                });
-            }
-
-            // M7-7 : meme rattrapage que ci-dessus pour hand_players.hand_class
-            // (grille 13×13, PRD §13.5), colonne prevue depuis M2-1 mais
-            // calculee seulement a partir de cette story. Thread separe pour
-            // la meme raison (pas de blocage du demarrage).
-            {
-                let store = Arc::clone(&store);
-                std::thread::spawn(move || match store.backfill_hand_class() {
-                    Ok(0) => {}
-                    Ok(n) => log::info!("hand_class retro-rempli pour {n} main(s)"),
-                    Err(e) => log::warn!("echec du retro-remplissage hand_class : {e}"),
-                });
-            }
-
-            // Trouve le 30/09 (retour de Frederic via just dev) : meme
-            // rattrapage que ci-dessus pour position/profondeur/flags
-            // preflop-postflop/EV all-in (M4-3/M4-4/M5-4), jamais calcules
-            // pour les mains reelles importees le 28/09, la veille de ces
-            // stories. Thread separe pour la meme raison.
-            {
-                let store = Arc::clone(&store);
-                std::thread::spawn(move || match store.backfill_seat_stats() {
-                    Ok(0) => {}
-                    Ok(n) => log::info!("stats de siege retro-remplies pour {n} main(s)"),
-                    Err(e) => log::warn!("echec du retro-remplissage des stats de siege : {e}"),
-                });
+                std::thread::spawn(move || run_startup_backfills(&store));
             }
 
             app.manage(ImportState {
@@ -158,10 +127,77 @@ pub fn run() {
         .expect("error while running tauri application");
 }
 
+/// Rattrapages de demarrage (M8-0), l'un apres l'autre dans le thread
+/// appelant. Les mains non retraitables sont journalisees en nombre
+/// seulement, jamais leur contenu (R-PRIVACY).
+fn run_startup_backfills(store: &gr_store::Store) {
+    type Backfill = fn(&gr_store::Store) -> Result<gr_store::BackfillReport, gr_store::StoreError>;
+    let backfills: [(&str, Backfill); 3] = [
+        ("net_chips", gr_store::Store::backfill_net_chips),
+        ("hand_class", gr_store::Store::backfill_hand_class),
+        ("seat_stats", gr_store::Store::backfill_seat_stats),
+    ];
+    for (name, backfill) in backfills {
+        match backfill(store) {
+            Ok(report) => {
+                if report.processed > 0 {
+                    log::info!(
+                        "rattrapage {name} : {} main(s) recalculee(s)",
+                        report.processed
+                    );
+                }
+                if report.skipped > 0 {
+                    log::warn!(
+                        "rattrapage {name} : {} main(s) non retraitable(s)",
+                        report.skipped
+                    );
+                }
+            }
+            Err(e) => log::warn!("echec du rattrapage {name} : {e}"),
+        }
+    }
+}
+
 fn now_ms() -> i64 {
     std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
         .ok()
         .and_then(|d| i64::try_from(d.as_millis()).ok())
         .unwrap_or(0)
+}
+
+#[cfg(test)]
+mod command_threading_tests {
+    /// M8-0 (16/12) : une commande Tauri synchrone s'execute sur le thread
+    /// de la fenetre ; une attente de verrou ou un calcul long (import en
+    /// masse, rapport, rattrapage) y fige toute l'interface et empeche
+    /// meme `cancel_import` de s'executer. Toute commande doit donc etre
+    /// `#[tauri::command(async)]` (ou une `async fn`).
+    #[test]
+    fn no_tauri_command_runs_on_the_window_thread() {
+        let src_dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("src");
+        let mut offenders = Vec::new();
+        for entry in std::fs::read_dir(&src_dir).expect("src dir should be readable") {
+            let path = entry.expect("dir entry").path();
+            if path.extension().is_none_or(|e| e != "rs") {
+                continue;
+            }
+            let text = std::fs::read_to_string(&path).expect("source should be readable");
+            let lines: Vec<&str> = text.lines().collect();
+            for (i, line) in lines.iter().enumerate() {
+                let attr = line.trim();
+                if !attr.starts_with("#[tauri::command") || attr == "#[tauri::command(async)]" {
+                    continue;
+                }
+                let next_is_async_fn = lines.get(i + 1).is_some_and(|l| l.contains("async fn "));
+                if !next_is_async_fn {
+                    offenders.push(format!("{}:{}", path.display(), i + 1));
+                }
+            }
+        }
+        assert!(
+            offenders.is_empty(),
+            "commandes Tauri synchrones (thread de la fenetre) : {offenders:?}"
+        );
+    }
 }

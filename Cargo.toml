@@ -31,3 +31,17 @@ opt-level = 1
 # explicitement (les membres du workspace ne sont pas couverts par "*").
 [profile.dev.package.gr-equity]
 opt-level = 2
+
+# M8-0 (16/12) : a opt-level 0, le rattrapage de demarrage reparsait les
+# 61 966 mains reelles de Frederic pendant plus de 12 minutes sous
+# `just dev`. Le parser, les stats et le store sont le chemin chaud de
+# l'import et des rattrapages ; opt-level 1 garde une compilation
+# incrementale raisonnable sur le Celeron (ADR-004).
+[profile.dev.package.gr-parser-winamax]
+opt-level = 1
+
+[profile.dev.package.gr-stats]
+opt-level = 1
+
+[profile.dev.package.gr-store]
+opt-level = 1

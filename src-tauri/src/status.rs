@@ -27,7 +27,7 @@ pub struct StatusSnapshotPayload {
 /// `since_ms` (minuit local, calcule cote UI en JS) delimite "aujourd'hui" :
 /// le backend ne connait que l'UTC (R-MONEY) et ignore le fuseau horaire de
 /// l'utilisateur.
-#[tauri::command]
+#[tauri::command(async)]
 pub fn get_status_snapshot(
     state: State<'_, ImportState>,
     watcher_state: State<'_, WatcherState>,

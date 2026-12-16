@@ -90,7 +90,7 @@ fn run(
 /// « Preflop par position » (PRD §13.5) : VPIP, PFR, RFI, LIMP, OSHOVE,
 /// 3-bet, fold-to-3-bet, 4-bet, ATS, par groupe de position (EP/MP/LP/
 /// Blinds, PRD §10.4).
-#[tauri::command]
+#[tauri::command(async)]
 pub fn get_preflop_by_position_report(
     state: State<'_, ImportState>,
 ) -> Result<Vec<ReportRowPayload>, String> {
@@ -113,7 +113,7 @@ pub fn get_preflop_by_position_report(
 
 /// « Open-shove par profondeur × position » (PRD §13.5) : OSHOVE, croise
 /// profondeur effective (PRD §10.3, mode par defaut) et groupe de position.
-#[tauri::command]
+#[tauri::command(async)]
 pub fn get_oshove_by_depth_and_position_report(
     state: State<'_, ImportState>,
 ) -> Result<Vec<ReportRowPayload>, String> {
@@ -126,7 +126,7 @@ pub fn get_oshove_by_depth_and_position_report(
 
 /// « Postflop (c-bet) » (PRD §13.5) : c-bet flop, c-bet turn, fold au c-bet
 /// flop, par groupe de position.
-#[tauri::command]
+#[tauri::command(async)]
 pub fn get_postflop_cbet_report(
     state: State<'_, ImportState>,
 ) -> Result<Vec<ReportRowPayload>, String> {
@@ -142,7 +142,7 @@ pub fn get_postflop_cbet_report(
 /// le groupe "Blinds"), par profondeur effective. Seul des 4 rapports a ne
 /// pas passer par `AnalyticsBackend::run_report` (voir la doc de tete de
 /// module).
-#[tauri::command]
+#[tauri::command(async)]
 pub fn get_bb_defense_by_depth_report(
     state: State<'_, ImportState>,
 ) -> Result<Vec<ReportRowPayload>, String> {
@@ -190,7 +190,7 @@ impl From<HandClassCell> for HandClassCellPayload {
 /// et resultat moyen en bb/main par `hand_class`. Pas un rapport comme les
 /// 4 autres (forme differente, pas de dimensions/mesures) : commande
 /// dediee plutot qu'un passage par `run`.
-#[tauri::command]
+#[tauri::command(async)]
 pub fn get_starting_hands_grid_report(
     state: State<'_, ImportState>,
 ) -> Result<Vec<HandClassCellPayload>, String> {

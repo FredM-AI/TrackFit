@@ -272,7 +272,7 @@ impl From<HandReplay> for HandReplayPayload {
 /// Rejeu complet de la main `hand_id` (M7-3). `None` si la main est
 /// inconnue ou si son texte brut ne reparse plus (jamais observe en
 /// pratique, meme garde que le retro-remplissage `net_chips`, M6-3).
-#[tauri::command]
+#[tauri::command(async)]
 pub fn get_hand_replay(
     hand_id: i64,
     state: State<'_, ImportState>,

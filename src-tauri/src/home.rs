@@ -225,7 +225,7 @@ fn last_session_payload(
 /// bien definie dans ce cas, `previous_period` vaut alors `None`). La
 /// courbe G1 reste volontairement non filtree (vue d'ensemble complete,
 /// meme decision que M6-2/M6-3 pour les courbes de tendance).
-#[tauri::command]
+#[tauri::command(async)]
 pub fn get_home_snapshot(
     state: State<'_, ImportState>,
     since_ms: Option<i64>,

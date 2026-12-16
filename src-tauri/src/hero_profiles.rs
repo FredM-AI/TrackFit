@@ -53,7 +53,7 @@ pub(crate) fn resolve_active_hero_profile_id(
 
 /// Liste tous les profils Hero (M3-5, ecran Parametres), avec leurs pseudos
 /// rattaches.
-#[tauri::command]
+#[tauri::command(async)]
 pub fn list_hero_profiles_cmd(
     state: State<'_, ImportState>,
 ) -> Result<Vec<HeroProfilePayload>, String> {
@@ -80,14 +80,14 @@ pub fn list_hero_profiles_cmd(
 
 /// Id du profil Hero actuellement selectionne, `None` si aucun profil
 /// n'existe encore.
-#[tauri::command]
+#[tauri::command(async)]
 pub fn get_active_hero_profile_id(state: State<'_, ImportState>) -> Result<Option<i64>, String> {
     resolve_active_hero_profile_id(&state.store).map_err(|e| e.to_string())
 }
 
 /// Change le profil Hero actif : toutes les requetes Hero (barre d'etat,
 /// sessions...) filtrent desormais par ses `hero_accounts`.
-#[tauri::command]
+#[tauri::command(async)]
 pub fn set_active_hero_profile_id(
     state: State<'_, ImportState>,
     profile_id: i64,
@@ -102,7 +102,7 @@ pub fn set_active_hero_profile_id(
 /// rattache les pseudos donnes. N'est jamais cree par defaut (`is_default`
 /// reste au premier profil, cree par l'assistant M3-1) ; le selectionner
 /// via `set_active_hero_profile_id` si besoin.
-#[tauri::command]
+#[tauri::command(async)]
 pub fn create_hero_profile_cmd(
     state: State<'_, ImportState>,
     name: String,
@@ -122,7 +122,7 @@ pub fn create_hero_profile_cmd(
 }
 
 /// Renomme un profil Hero (M3-5, "... et modification de profils").
-#[tauri::command]
+#[tauri::command(async)]
 pub fn rename_hero_profile_cmd(
     state: State<'_, ImportState>,
     profile_id: i64,
@@ -135,7 +135,7 @@ pub fn rename_hero_profile_cmd(
 }
 
 /// Rattache un pseudo supplementaire a un profil Hero existant (M3-5).
-#[tauri::command]
+#[tauri::command(async)]
 pub fn add_hero_pseudo_cmd(
     state: State<'_, ImportState>,
     profile_id: i64,
@@ -148,7 +148,7 @@ pub fn add_hero_pseudo_cmd(
 }
 
 /// Detache un pseudo d'un profil Hero (M3-5).
-#[tauri::command]
+#[tauri::command(async)]
 pub fn remove_hero_pseudo_cmd(
     state: State<'_, ImportState>,
     profile_id: i64,

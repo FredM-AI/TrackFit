@@ -35,7 +35,7 @@ impl From<gr_ingest::WinamaxAccount> for WinamaxAccountPayload {
 /// vide (pas une erreur) si `%APPDATA%` est absente ou si le dossier
 /// Winamax n'existe pas encore : l'assistant degrade proprement vers la
 /// selection manuelle plutot que d'afficher une erreur.
-#[tauri::command]
+#[tauri::command(async)]
 pub fn detect_winamax_accounts() -> Vec<WinamaxAccountPayload> {
     let Some(appdata) = std::env::var_os("APPDATA") else {
         return Vec::new();
@@ -52,7 +52,7 @@ pub fn detect_winamax_accounts() -> Vec<WinamaxAccountPayload> {
 
 /// Cree le profil Hero par defaut et y rattache les pseudos choisis
 /// (M3-1/M3-5, D19). Renvoie l'id du profil cree.
-#[tauri::command]
+#[tauri::command(async)]
 pub fn create_hero_profile_and_accounts(
     state: State<'_, ImportState>,
     name: String,
@@ -72,7 +72,7 @@ pub fn create_hero_profile_and_accounts(
 }
 
 /// `true` si l'assistant de premier lancement a deja ete complete.
-#[tauri::command]
+#[tauri::command(async)]
 pub fn is_first_launch_complete(state: State<'_, ImportState>) -> Result<bool, String> {
     state
         .store
@@ -83,7 +83,7 @@ pub fn is_first_launch_complete(state: State<'_, ImportState>) -> Result<bool, S
 
 /// Marque l'assistant de premier lancement comme termine (n'est plus
 /// reaffiche au demarrage suivant).
-#[tauri::command]
+#[tauri::command(async)]
 pub fn mark_first_launch_complete(state: State<'_, ImportState>) -> Result<(), String> {
     state
         .store
