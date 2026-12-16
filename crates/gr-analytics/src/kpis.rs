@@ -59,6 +59,19 @@ impl Bullet {
             None => self.buyin_prize_cents + self.buyin_bounty_cents + self.buyin_fee_cents,
         }
     }
+
+    /// Cout hors frais (PRD §9.1, ROI hors frais), jamais negatif : un
+    /// ticket valorise a 0 (`TicketValuation::Zero`) ne doit pas rendre le
+    /// cout hors frais negatif (M8-10).
+    fn cost_excluding_fees_cents(self, valuation: TicketValuation) -> i64 {
+        (self.cost_cents(valuation) - self.buyin_fee_cents).max(0)
+    }
+
+    fn winnings_cents(self, valuation: TicketValuation) -> i64 {
+        self.prize_won_cents
+            + self.bounty_won_cents
+            + valuation.value(self.ticket_won_face_value_cents)
+    }
 }
 
 /// Un tournoi joué par le Hero (PRD §9.1) : un ou plusieurs bullets
@@ -131,7 +144,8 @@ pub struct ResultsKpis {
     /// Coût moyen par tournoi joué (PRD §9.1/glossaire : "coût moyen par
     /// tournoi (inscription + re-entries)") — divisé par le nombre de
     /// **tournois**, pas d'entrées : une re-entry alourdit le numérateur
-    /// d'un tournoi donné, pas le nombre de tournois au dénominateur.
+    /// d'un tournoi donné, pas le nombre de tournois au dénominateur. Les
+    /// freerolls restent au dénominateur (décision de Frédéric, 16/12, M8-10).
     pub abi_cents: Option<f64>,
 }
 
@@ -159,13 +173,26 @@ pub fn compute_results_kpis(
         prize_pool_winnings_cents + bounty_winnings_cents + tickets_won_value_cents;
     let profit_cents = total_winnings_cents - cost_cents;
 
-    let cost_excluding_fees_cents = cost_cents - fees_cents;
-    let winnings_excluding_fees_cents = total_winnings_cents - cost_excluding_fees_cents;
+    // M8-10 (decision de Frederic, 16/12, PRD §9.1 « freerolls exclus du
+    // ROI ») : les ROI ne portent que sur les tournois payants. Les gains en
+    // freeroll restent dans les gains totaux et le profit, mais pas au
+    // numerateur des ROI (sinon un freeroll gagne gonfle le ROI sans cout).
+    let paid_bullets = || {
+        tournaments
+            .iter()
+            .filter(|t| !t.is_freeroll)
+            .flat_map(|t| &t.bullets)
+    };
+    let paid_cost_cents: i64 = paid_bullets().map(|b| b.cost_cents(valuation)).sum();
+    let paid_winnings_cents: i64 = paid_bullets().map(|b| b.winnings_cents(valuation)).sum();
+    let paid_cost_excluding_fees_cents: i64 = paid_bullets()
+        .map(|b| b.cost_excluding_fees_cents(valuation))
+        .sum();
 
     let ko_cash_bullets = || {
         tournaments
             .iter()
-            .filter(|t| t.is_ko)
+            .filter(|t| t.is_ko && !t.is_freeroll)
             .flat_map(TournamentResult::cash_bullets)
     };
     let prize_part_of_cost_cents: i64 = ko_cash_bullets().map(|b| b.buyin_prize_cents).sum();
@@ -187,8 +214,11 @@ pub fn compute_results_kpis(
         tickets_won_value_cents,
         total_winnings_cents,
         profit_cents,
-        roi: ratio(profit_cents, cost_cents),
-        roi_excluding_fees: ratio(winnings_excluding_fees_cents, cost_excluding_fees_cents),
+        roi: ratio(paid_winnings_cents - paid_cost_cents, paid_cost_cents),
+        roi_excluding_fees: ratio(
+            paid_winnings_cents - paid_cost_excluding_fees_cents,
+            paid_cost_excluding_fees_cents,
+        ),
         prize_pool_roi: ratio(
             prize_winnings_ko_cents - prize_part_of_cost_cents,
             prize_part_of_cost_cents,

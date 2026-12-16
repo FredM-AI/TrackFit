@@ -199,7 +199,7 @@ fn a_freeroll_has_no_cost_and_is_excluded_from_roi_but_counted_in_winnings() {
 }
 
 #[test]
-fn a_freeroll_mixed_with_a_paid_tournament_still_lets_roi_use_the_paid_cost_only() {
+fn a_freeroll_mixed_with_a_paid_tournament_is_excluded_from_roi_but_not_from_abi() {
     let tournaments = [
         TournamentResult {
             bullets: vec![cash_bullet(180, 0, 20, 0, 0)],
@@ -220,7 +220,62 @@ fn a_freeroll_mixed_with_a_paid_tournament_still_lets_roi_use_the_paid_cost_only
     assert_eq!(kpis.cost_cents, 200); // le freeroll n'ajoute rien au cout
     assert_eq!(kpis.total_winnings_cents, 300);
     assert_eq!(kpis.profit_cents, 100);
-    assert!(approx_eq(kpis.roi.expect("cost > 0"), 100.0 / 200.0));
+    // M8-10 (decision de Frederic, 16/12) : les gains en freeroll restent
+    // dans le profit total mais pas dans le ROI, qui ne porte que sur les
+    // tournois payants (ici : -2,00 € sur 2,00 € de cout = -100 %).
+    assert!(approx_eq(kpis.roi.expect("cost > 0"), -200.0 / 200.0));
+    assert!(approx_eq(
+        kpis.roi_excluding_fees.expect("cout hors frais > 0"),
+        -180.0 / 180.0
+    ));
+    // ABI : les freerolls restent au denominateur (decision du 16/12).
+    assert_eq!(kpis.abi_cents, Some(100.0));
     assert_eq!(kpis.itm_count, 1); // seul le freeroll est ITM ici
     assert_eq!(kpis.itm_rate, Some(0.5));
+}
+
+#[test]
+fn a_ko_freeroll_bounty_does_not_inflate_the_bounty_roi() {
+    let tournaments = [
+        TournamentResult {
+            bullets: vec![cash_bullet(80, 100, 20, 0, 100)],
+            is_ko: true,
+            is_freeroll: false,
+        },
+        TournamentResult {
+            bullets: vec![cash_bullet(0, 0, 0, 0, 500)],
+            is_ko: true,
+            is_freeroll: true,
+        },
+    ];
+
+    let kpis = compute_results_kpis(&tournaments, TicketValuation::FaceValue);
+
+    // Seul le tournoi payant compte : 1,00 € de bounties gagnes pour 1,00 €
+    // de part bounty du cout -> 0 %.
+    assert!(approx_eq(kpis.bounty_roi.expect("tournoi KO payant"), 0.0));
+    assert_eq!(kpis.bounty_winnings_cents, 600); // total inchange
+}
+
+#[test]
+fn a_ticket_valued_at_zero_never_makes_the_cost_excluding_fees_negative() {
+    let tournaments = [TournamentResult {
+        bullets: vec![Bullet {
+            buyin_prize_cents: 550,
+            buyin_bounty_cents: 0,
+            buyin_fee_cents: 50,
+            paid_with_ticket_face_value_cents: Some(500),
+            prize_won_cents: 0,
+            bounty_won_cents: 0,
+            ticket_won_face_value_cents: None,
+        }],
+        is_ko: false,
+        is_freeroll: false,
+    }];
+
+    let zero = compute_results_kpis(&tournaments, TicketValuation::Zero);
+
+    assert_eq!(zero.cost_cents, 0);
+    // Cout hors frais nul (et non -0,50 €) : pas de ROI hors frais calculable.
+    assert_eq!(zero.roi_excluding_fees, None);
 }
