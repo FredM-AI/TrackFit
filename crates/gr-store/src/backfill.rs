@@ -210,6 +210,14 @@ pub(crate) fn backfill_net_chips(store: &Store) -> Result<BackfillReport, StoreE
     )
 }
 
+/// Mise a jour de la `hand_class` Hero d'une main. Le `+` devant `is_hero`
+/// est volontaire (M8-0, 16/12) : sans lui, SQLite choisit l'index
+/// `ix_hp_hero (is_hero, player_id)` et parcourt **toutes** les lignes Hero
+/// a chaque main (cout quadratique : 12 mains/s sur les 61 966 mains reelles
+/// de Frederic) au lieu de chercher par `hand_id` dans la cle primaire.
+const UPDATE_HERO_HAND_CLASS_SQL: &str =
+    "UPDATE hand_players SET hand_class = ?1 WHERE hand_id = ?2 AND +is_hero = 1";
+
 /// Calcule `hand_players.hand_class` (PRD §13.5, ex. `'AKs'`, `'TT'`,
 /// `'Q9o'`) pour les mains dont la ligne Hero ne l'a pas encore
 /// (`hand_class IS NULL AND is_hero = 1`, marqueur des mains importees
@@ -232,10 +240,7 @@ pub(crate) fn backfill_hand_class(store: &Store) -> Result<BackfillReport, Store
                 .map(|(a, b)| gr_stats::compute_hand_class(a, b)))
         },
         |tx, hand_id, hand_class| {
-            tx.execute(
-                "UPDATE hand_players SET hand_class = ?1 WHERE hand_id = ?2 AND is_hero = 1",
-                params![hand_class, hand_id],
-            )?;
+            tx.execute(UPDATE_HERO_HAND_CLASS_SQL, params![hand_class, hand_id])?;
             Ok(())
         },
     )
@@ -809,6 +814,29 @@ mod tests {
         let report = backfill_net_chips(&store).expect("backfill should succeed");
         assert_eq!(report.skipped, 1);
         assert_eq!(report.processed, hands.len() - 1);
+    }
+
+    /// M8-0 (16/12) : la mise a jour de `hand_class` doit chercher par
+    /// `hand_id` (cle primaire), pas parcourir l'index `ix_hp_hero`.
+    #[test]
+    fn hand_class_update_searches_by_hand_id_not_by_the_hero_index() {
+        let (_dir, store) = open_store();
+        let writer = store.writer();
+        let plan: Vec<String> = writer
+            .prepare(&format!("EXPLAIN QUERY PLAN {UPDATE_HERO_HAND_CLASS_SQL}"))
+            .unwrap()
+            .query_map(params![None::<String>, 1], |row| row.get::<_, String>(3))
+            .unwrap()
+            .collect::<rusqlite::Result<Vec<_>>>()
+            .unwrap();
+        assert!(
+            plan.iter().any(|step| step.contains("hand_id=?")),
+            "plan inattendu : {plan:?}"
+        );
+        assert!(
+            !plan.iter().any(|step| step.contains("ix_hp_hero")),
+            "plan inattendu : {plan:?}"
+        );
     }
 
     /// Toutes les mains du corpus commite (`fixtures/winamax/**`, summaries
