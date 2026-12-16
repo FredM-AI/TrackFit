@@ -9,6 +9,7 @@ use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent}
 use tauri::{AppHandle, Emitter, Manager, State, WindowEvent, Wry};
 
 use crate::import::ImportState;
+use crate::ui_language::{self, UiLanguage};
 use crate::watch::{self, WatcherRunState, WatcherState};
 
 const CLOSE_TO_TRAY_SETTING_KEY: &str = "close_to_tray";
@@ -53,16 +54,49 @@ pub fn mark_tray_notice_shown(state: State<'_, ImportState>) -> Result<(), Strin
         .map_err(|e| e.to_string())
 }
 
+/// Libelles du menu natif de la zone de notification (M8-3 : hors i18next,
+/// donc traduits ici, dans la langue choisie par l'utilisateur).
+struct TrayLabels {
+    open: &'static str,
+    pause_import: &'static str,
+    resume_import: &'static str,
+    import_idle: &'static str,
+    close_to_tray: &'static str,
+    quit: &'static str,
+}
+
+fn tray_labels(language: UiLanguage) -> TrayLabels {
+    match language {
+        UiLanguage::Fr => TrayLabels {
+            open: "Ouvrir",
+            pause_import: "Mettre l'import en pause",
+            resume_import: "Reprendre l'import",
+            import_idle: "Import inactif",
+            close_to_tray: "Garder actif en arrière-plan à la fermeture",
+            quit: "Quitter",
+        },
+        UiLanguage::En => TrayLabels {
+            open: "Open",
+            pause_import: "Pause import",
+            resume_import: "Resume import",
+            import_idle: "Import idle",
+            close_to_tray: "Keep running in the background when closed",
+            quit: "Quit",
+        },
+    }
+}
+
 fn build_menu(
     app: &AppHandle,
     run_state: WatcherRunState,
     close_to_tray: bool,
 ) -> tauri::Result<Menu<Wry>> {
-    let open = MenuItem::with_id(app, OPEN_ID, "Ouvrir", true, None::<&str>)?;
+    let labels = tray_labels(ui_language::current(&app.state::<ImportState>().store));
+    let open = MenuItem::with_id(app, OPEN_ID, labels.open, true, None::<&str>)?;
     let (toggle_label, toggle_enabled) = match run_state {
-        WatcherRunState::Active => ("Mettre l'import en pause", true),
-        WatcherRunState::Paused => ("Reprendre l'import", true),
-        WatcherRunState::Idle => ("Import inactif", false),
+        WatcherRunState::Active => (labels.pause_import, true),
+        WatcherRunState::Paused => (labels.resume_import, true),
+        WatcherRunState::Idle => (labels.import_idle, false),
     };
     let toggle_import = MenuItem::with_id(
         app,
@@ -74,12 +108,12 @@ fn build_menu(
     let close_to_tray_item = CheckMenuItem::with_id(
         app,
         CLOSE_TO_TRAY_ID,
-        "Garder actif en arriere-plan a la fermeture",
+        labels.close_to_tray,
         true,
         close_to_tray,
         None::<&str>,
     )?;
-    let quit = MenuItem::with_id(app, QUIT_ID, "Quitter", true, None::<&str>)?;
+    let quit = MenuItem::with_id(app, QUIT_ID, labels.quit, true, None::<&str>)?;
 
     Menu::with_items(
         app,
@@ -182,7 +216,7 @@ fn handle_toggle_close_to_tray(app: &AppHandle) {
     refresh_menu(app);
 }
 
-fn refresh_menu(app: &AppHandle) {
+pub(crate) fn refresh_menu(app: &AppHandle) {
     let watcher_state = app.state::<WatcherState>();
     let import_state = app.state::<ImportState>();
     let close_to_tray = is_close_to_tray_enabled(&import_state.store);
@@ -191,5 +225,27 @@ fn refresh_menu(app: &AppHandle) {
     };
     if let Some(tray) = app.tray_by_id(TRAY_ID) {
         let _ = tray.set_menu(Some(menu));
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_tray_menu_is_translated_in_both_languages() {
+        let fr = tray_labels(UiLanguage::Fr);
+        let en = tray_labels(UiLanguage::En);
+        assert_eq!(fr.quit, "Quitter");
+        assert_eq!(en.quit, "Quit");
+        for (fr_label, en_label) in [
+            (fr.open, en.open),
+            (fr.pause_import, en.pause_import),
+            (fr.resume_import, en.resume_import),
+            (fr.import_idle, en.import_idle),
+            (fr.close_to_tray, en.close_to_tray),
+        ] {
+            assert_ne!(fr_label, en_label);
+        }
     }
 }

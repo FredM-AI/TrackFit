@@ -18,4 +18,12 @@ void i18next
     interpolation: { escapeValue: false },
   })
 
+// M8-3 : l'attribut `lang` du document suit la langue choisie (lecteurs
+// d'ecran, cesure, formats natifs).
+i18next.on('languageChanged', (lng) => {
+  if (typeof document !== 'undefined') {
+    document.documentElement.lang = lng
+  }
+})
+
 export default i18next

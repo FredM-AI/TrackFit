@@ -50,7 +50,7 @@ export function HandClassGrid({ cells }: HandClassGridProps) {
           const tooltip = cell
             ? t('reports.startingHands.tooltip', {
                 handClass,
-                hands: formatCount(cell.hands_played),
+                count: cell.hands_played,
                 vpip: formatPercent(cell.vpip.percentage),
                 pfr: formatPercent(cell.pfr.percentage),
                 bb: formatBb(cell.avg_net_bb),

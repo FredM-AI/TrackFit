@@ -108,10 +108,10 @@
     },
     "analytics": {
       "title": "Analytics",
-      "intro": "The DuckDB analytics index (reports, M7-6) can be rebuilt at any time — useful if a report looks out of sync, or if this build wasn't compiled with that backend (the button then fails cleanly).",
+      "intro": "The analytics index used by reports can be rebuilt at any time, for example if a report looks out of sync. If this build of Graphite was compiled without it, the button shows an error.",
       "rebuild": "Rebuild the analytics index",
       "rebuilding": "Rebuilding…",
-      "rebuildDone": "{count} row(s) resynced."
+      "rebuildDone": "{count, plural, one {# row resynced.} other {# rows resynced.}}"
     }
   },
   "home": {
@@ -123,7 +123,7 @@
       "tournamentsCount": "Tournaments",
       "fees": "Fees paid",
       "allinEvDiff": "All-in EV diff",
-      "dollarsPerHour": "$/h"
+      "dollarsPerHour": "€/h"
     },
     "previousPeriod": "Previous period: {value}",
     "profitCurve": {
@@ -135,8 +135,8 @@
     "lastSession": {
       "title": "Last session",
       "duration": "Duration: {value}",
-      "tournamentsCount": "{count} tournament(s)",
-      "handsCount": "{count} hand(s)",
+      "tournamentsCount": "{count, plural, one {# tournament} other {# tournaments}}",
+      "handsCount": "{count, plural, one {# hand} other {# hands}}",
       "profit": "Profit: {value}",
       "best": "Best: {name} ({value})",
       "worst": "Worst: {name} ({value})",
@@ -144,9 +144,9 @@
     },
     "importStatus": {
       "title": "Import status",
-      "watchedRoots": "{count} watched folder(s)",
-      "totalHands": "{count} imported hand(s)",
-      "unresolvedErrors": "{count} unresolved error(s)"
+      "watchedRoots": "{count, plural, one {# watched folder} other {# watched folders}}",
+      "totalHands": "{count, plural, one {# imported hand} other {# imported hands}}",
+      "unresolvedErrors": "{count, plural, one {# unresolved error} other {# unresolved errors}}"
     }
   },
   "results": {
@@ -396,7 +396,7 @@
       "fcbf": "Fold to c-bet flop"
     },
     "startingHands": {
-      "tooltip": "{handClass} — {hands} hand(s), VPIP {vpip}, PFR {pfr}, average result {bb}",
+      "tooltip": "{handClass} — {count, plural, one {# hand} other {# hands}}, VPIP {vpip}, PFR {pfr}, average result {bb}",
       "tooltipEmpty": "{handClass} — no hand"
     }
   },
@@ -405,7 +405,7 @@
     "intro": "Let's set up your Hero profile and import your existing hands.",
     "detecting": "Looking for Winamax accounts…",
     "accountsFound": "Winamax accounts found",
-    "handFileCount": "{count} hand file(s)",
+    "handFileCount": "{count, plural, one {# hand file} other {# hand files}}",
     "noAccountsFound": "No Winamax account found under %APPDATA%\\winamax\\documents\\accounts\\. You can continue by entering your pseudo; import can be done later.",
     "manualPseudo": "Your Winamax pseudo",
     "profileName": "Hero profile name",

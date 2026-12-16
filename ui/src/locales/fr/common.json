@@ -108,10 +108,10 @@
     },
     "analytics": {
       "title": "Analytique",
-      "intro": "L'index analytique DuckDB (rapports, M7-6) est reconstructible à tout moment — utile si un rapport semble désynchronisé, ou si l'app n'a pas été compilée avec ce backend (le bouton échoue alors proprement).",
+      "intro": "L'index analytique utilisé par les rapports peut être reconstruit à tout moment, par exemple si un rapport semble désynchronisé. Si cette version de Graphite a été compilée sans lui, le bouton affiche une erreur.",
       "rebuild": "Reconstruire l'index analytique",
       "rebuilding": "Reconstruction…",
-      "rebuildDone": "{count} ligne(s) resynchronisée(s)."
+      "rebuildDone": "{count, plural, one {# ligne resynchronisée.} other {# lignes resynchronisées.}}"
     }
   },
   "home": {
@@ -123,7 +123,7 @@
       "tournamentsCount": "Tournois",
       "fees": "Frais payés",
       "allinEvDiff": "Écart EV all-in",
-      "dollarsPerHour": "$/h"
+      "dollarsPerHour": "€/h"
     },
     "previousPeriod": "Période précédente : {value}",
     "profitCurve": {
@@ -135,8 +135,8 @@
     "lastSession": {
       "title": "Dernière session",
       "duration": "Durée : {value}",
-      "tournamentsCount": "{count} tournoi(s)",
-      "handsCount": "{count} main(s)",
+      "tournamentsCount": "{count, plural, one {# tournoi} other {# tournois}}",
+      "handsCount": "{count, plural, one {# main} other {# mains}}",
       "profit": "Profit : {value}",
       "best": "Meilleur : {name} ({value})",
       "worst": "Pire : {name} ({value})",
@@ -144,9 +144,9 @@
     },
     "importStatus": {
       "title": "État de l'import",
-      "watchedRoots": "{count} dossier(s) surveillé(s)",
-      "totalHands": "{count} main(s) importée(s)",
-      "unresolvedErrors": "{count} erreur(s) non résolue(s)"
+      "watchedRoots": "{count, plural, one {# dossier surveillé} other {# dossiers surveillés}}",
+      "totalHands": "{count, plural, one {# main importée} other {# mains importées}}",
+      "unresolvedErrors": "{count, plural, one {# erreur non résolue} other {# erreurs non résolues}}"
     }
   },
   "results": {
@@ -283,7 +283,7 @@
   },
   "hands": {
     "empty": "Aucune main importée pour l'instant.",
-    "selectedCount": "{count} sélectionnée(s)",
+    "selectedCount": "{count, plural, one {# sélectionnée} other {# sélectionnées}}",
     "loadingRow": "Chargement…",
     "columns": {
       "date": "Date",
@@ -396,7 +396,7 @@
       "fcbf": "Fold au c-bet flop"
     },
     "startingHands": {
-      "tooltip": "{handClass} — {hands} main(s), VPIP {vpip}, PFR {pfr}, résultat moyen {bb}",
+      "tooltip": "{handClass} — {count, plural, one {# main} other {# mains}}, VPIP {vpip}, PFR {pfr}, résultat moyen {bb}",
       "tooltipEmpty": "{handClass} — aucune main"
     }
   },
@@ -405,7 +405,7 @@
     "intro": "Configurons votre profil Hero et importons vos mains existantes.",
     "detecting": "Recherche des comptes Winamax…",
     "accountsFound": "Comptes Winamax détectés",
-    "handFileCount": "{count} fichier(s) de mains",
+    "handFileCount": "{count, plural, one {# fichier de mains} other {# fichiers de mains}}",
     "noAccountsFound": "Aucun compte Winamax détecté sous %APPDATA%\\winamax\\documents\\accounts\\. Vous pouvez continuer en saisissant votre pseudo ; l'import se fera plus tard.",
     "manualPseudo": "Votre pseudo Winamax",
     "profileName": "Nom du profil Hero",

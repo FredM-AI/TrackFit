@@ -47,3 +47,20 @@ describe('i18n interpolation (ICU)', () => {
     expect(text).not.toContain('{')
   })
 })
+
+// M8-3 : les anciens « (s) » sont devenus de vrais pluriels ICU.
+describe('ICU plurals (M8-3)', () => {
+  it('uses the singular for 0 and 1 and the plural above in French', async () => {
+    await i18next.changeLanguage('fr')
+    expect(i18next.t('home.lastSession.tournamentsCount', { count: 1 })).toBe('1 tournoi')
+    expect(i18next.t('home.lastSession.tournamentsCount', { count: 0 })).toBe('0 tournoi')
+    expect(i18next.t('home.lastSession.tournamentsCount', { count: 3 })).toBe('3 tournois')
+  })
+
+  it('pluralizes in English', async () => {
+    await i18next.changeLanguage('en')
+    expect(i18next.t('home.lastSession.handsCount', { count: 1 })).toBe('1 hand')
+    expect(i18next.t('home.lastSession.handsCount', { count: 2 })).toBe('2 hands')
+    await i18next.changeLanguage('fr')
+  })
+})

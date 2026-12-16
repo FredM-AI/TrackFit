@@ -67,3 +67,4 @@
 - docs: PRD 1.1 (périmètre V1 recalé : phases, leaks, tags, classification en V2 ; filtres restants en V1.1 avec refonte UX), ADR extraites dans `docs/adr/` avec leurs écarts constatés, écran Leaks retiré du menu (M8-11).
 - feat(store,app,ui): sauvegardes (M8-2) — hebdomadaire le dimanche 12:00 heure de Paris ou au lancement suivant, avant chaque migration et à la demande ; API de backup SQLite, `integrity_check`, zstd, rétention de 8 ; restauration avec confirmation et redémarrage, ancienne base conservée. M5-5 validé par Frédéric.
 - change(backup): sauvegarde automatique mensuelle (le 1er à 12:00 heure de Paris) et rétention de 4, sur décision de Frédéric (PRD D33/§17.2 révisés) ; la copie temporaire ne laisse plus de fichiers `-wal`/`-shm`.
+- feat(i18n): la langue choisie est enregistrée et rechargée, les formats suivent la langue de l'app (fr-FR/en-GB), menu de la zone de notification traduit, pluriels ICU, « €/h » (M8-3).
