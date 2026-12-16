@@ -33,7 +33,7 @@
 
 use std::path::Path;
 
-use duckdb::Connection;
+use duckdb::{Config, Connection};
 
 use crate::error::AnalyticsError;
 use crate::{AnalyticsBackend, ReportRequest, ReportRow, StatCell};
@@ -75,10 +75,18 @@ const STAT_COLUMNS: [&str; 28] = [
 
 /// Ouvre (ou cree) `analytics.duckdb` et applique le DDL idempotent.
 ///
+/// M8-8 (R-NET) : `DuckDB` sait telecharger et charger automatiquement des
+/// extensions « connues » quand une requete en a besoin. Les deux
+/// mecanismes sont coupes explicitement a l'ouverture, plutot que de
+/// dependre des valeurs par defaut de la build embarquee.
+///
 /// # Errors
 /// Renvoie une [`AnalyticsError`] si l'ouverture ou le DDL echoue.
 pub fn open(path: &Path) -> Result<Connection, AnalyticsError> {
-    let conn = Connection::open(path)?;
+    let config = Config::default()
+        .enable_autoload_extension(false)?
+        .with("autoinstall_known_extensions", "false")?;
+    let conn = Connection::open_with_flags(path, config)?;
     let stat_columns_ddl: String = STAT_COLUMNS
         .iter()
         .map(|c| format!("{c} BIGINT"))
