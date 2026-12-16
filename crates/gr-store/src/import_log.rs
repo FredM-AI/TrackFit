@@ -32,6 +32,26 @@ pub(crate) fn upsert_import_file(
     )?)
 }
 
+/// Taille et date de modification enregistrees pour `path` lors de son
+/// dernier traitement, si son type (`kind`) correspond (M8-12 : le watcher
+/// ne rattache un summary que s'il est nouveau ou a change depuis).
+///
+/// # Errors
+/// Renvoie une [`StoreError`] si la lecture SQLite echoue.
+pub(crate) fn get_import_file_signature(
+    conn: &Connection,
+    path: &str,
+    kind: &str,
+) -> Result<Option<(i64, i64)>, StoreError> {
+    conn.query_row(
+        "SELECT size, mtime FROM import_files WHERE path = ?1 AND kind = ?2",
+        params![path, kind],
+        |row| Ok((row.get(0)?, row.get(1)?)),
+    )
+    .optional()
+    .map_err(StoreError::from)
+}
+
 /// Etat de suivi d'un fichier de mains deja connu (M3-2, lecture incrementale).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct ImportFileProgress {

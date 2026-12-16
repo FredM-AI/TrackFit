@@ -4,7 +4,8 @@
 //! `notify`, ex. montages reseau, ou evenements rates). Les deux mecanismes
 //! declenchent le meme passage : une redecouverte des fichiers de mains
 //! sous `roots`, suivie d'une lecture incrementale par fichier
-//! (`import_incremental_file`, M3-2).
+//! (`import_incremental_file`, M3-2), puis le rattachement des summaries
+//! nouveaux ou modifies (M8-12).
 
 use std::collections::HashSet;
 use std::path::PathBuf;
@@ -21,6 +22,7 @@ use gr_store::Store;
 use crate::import::now_ms;
 use crate::incremental::import_incremental_file;
 use crate::scan::discover_hand_files;
+use crate::summary::import_new_or_changed_summaries;
 
 const POLL_INTERVAL: Duration = Duration::from_secs(2);
 
@@ -31,6 +33,8 @@ pub struct WatchTick {
     pub hands_inserted: usize,
     pub hands_duplicate: usize,
     pub hands_failed: usize,
+    /// Summaries nouveaux ou modifies rattaches a leur tournoi (M8-12).
+    pub summaries_attached: usize,
 }
 
 /// Poignee du watcher : l'arreter (`stop`) ou la laisser sortir de portee
@@ -136,6 +140,10 @@ fn scan_once(store: &Store, roots: &[PathBuf]) -> WatchTick {
         // `import_incremental_file` sans faire remonter d'Err) ; le passage
         // suivant reessaiera naturellement.
     }
+
+    // M8-12 : summaries nouveaux ou modifies (resultats des tournois joues
+    // pendant que Graphite tourne), apres les mains du meme passage.
+    tick.summaries_attached = import_new_or_changed_summaries(store, roots).files_attached;
 
     if tick.hands_inserted > 0 {
         // M3-4 : recalcul integral des sessions apres chaque passage ayant
@@ -250,6 +258,64 @@ mod tests {
         assert!(
             seen,
             "the appended hand should be detected by notify or the 2s poll fallback"
+        );
+    }
+
+    /// M8-12 (16/12) : un summary ecrit par Winamax pendant que Graphite
+    /// tourne doit etre rattache par le watcher (avant : seul l'import en
+    /// masse le faisait, le tournoi restait `PROVISIONAL` puis `INCOMPLETE`).
+    #[test]
+    fn a_summary_written_while_the_watcher_runs_completes_its_tournament() {
+        let (dir, store) = open_store();
+        let fixtures = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../../fixtures/winamax/mtt/space-ko-3max-itm-reentry");
+        let stem = "20260923_OBELISK - TRIDENT SPACE KO(1173012730)_real_holdem_no-limit";
+        std::fs::copy(
+            fixtures.join(format!("{stem}.txt")),
+            dir.path().join(format!("{stem}.txt")),
+        )
+        .unwrap();
+
+        let attached = Arc::new(std::sync::atomic::AtomicUsize::new(0));
+        let attached_clone = Arc::clone(&attached);
+        let mut handle = spawn_watcher(
+            Arc::clone(&store),
+            vec![dir.path().to_path_buf()],
+            move |tick| {
+                attached_clone.fetch_add(tick.summaries_attached, Ordering::Relaxed);
+            },
+        );
+        std::thread::sleep(Duration::from_millis(200));
+        std::fs::copy(
+            fixtures.join(format!("{stem}_summary.txt")),
+            dir.path().join(format!("{stem}_summary.txt")),
+        )
+        .unwrap();
+
+        let status = || -> Option<String> {
+            store
+                .writer()
+                .query_row(
+                    "SELECT status FROM tournaments WHERE room_tournament_id = '1173012730'",
+                    [],
+                    |row| row.get(0),
+                )
+                .ok()
+        };
+        let completed = wait_until(Duration::from_secs(10), || {
+            status().as_deref() == Some("COMPLETE")
+        });
+        handle.stop();
+
+        assert!(
+            completed,
+            "le tournoi devrait passer COMPLETE, statut : {:?}",
+            status()
+        );
+        assert_eq!(
+            attached.load(Ordering::Relaxed),
+            1,
+            "un seul rattachement attendu"
         );
     }
 

@@ -62,6 +62,8 @@ impl WatcherState {
 #[derive(Debug, Clone, Serialize, TS)]
 pub struct HandsNewPayload {
     pub hands_inserted: usize,
+    /// Resultats de tournois rattaches pendant ce passage (M8-12).
+    pub summaries_attached: usize,
 }
 
 /// Relit `settings.watched_roots` (vide si jamais ecrit) et demarre le
@@ -91,11 +93,13 @@ pub(crate) fn read_watched_roots(store: &Store) -> Vec<PathBuf> {
 fn respawn(app: &AppHandle, store: Arc<Store>, roots: Vec<PathBuf>, watcher_state: &WatcherState) {
     let app_handle = app.clone();
     let handle = gr_ingest::spawn_watcher(store, roots, move |tick| {
-        if tick.hands_inserted > 0 {
+        // M8-12 : un summary rattache change aussi les resultats affiches.
+        if tick.hands_inserted > 0 || tick.summaries_attached > 0 {
             let _ = app_handle.emit(
                 "hands://new",
                 HandsNewPayload {
                     hands_inserted: tick.hands_inserted,
+                    summaries_attached: tick.summaries_attached,
                 },
             );
             // M7-6 : signale la synchronisation DuckDB (debattue 5 s cote

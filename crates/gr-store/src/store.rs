@@ -143,6 +143,21 @@ impl Store {
         import_log::set_import_error_status(&self.writer(), id, status)
     }
 
+    /// Taille et date de modification enregistrees pour un fichier deja
+    /// traite de type `kind` (`"HANDS"`/`"SUMMARY"`) ; `None` si jamais vu
+    /// sous ce type (M8-12).
+    ///
+    /// # Errors
+    /// Renvoie une [`StoreError`] si la lecture SQLite echoue.
+    pub fn get_import_file_signature(
+        &self,
+        path: &str,
+        kind: &str,
+    ) -> Result<Option<(i64, i64)>, StoreError> {
+        let reader = self.reader()?;
+        import_log::get_import_file_signature(&reader, path, kind)
+    }
+
     /// Lit le progres de lecture connu d'un fichier de mains (M3-2, lecture
     /// incrementale) ; `None` si le fichier n'a jamais ete vu.
     ///
