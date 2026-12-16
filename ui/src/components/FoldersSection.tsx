@@ -14,7 +14,7 @@ import {
   setWatchedRoots,
 } from '@/lib/api'
 
-export const WATCHED_ROOTS_QUERY_KEY = ['watched-roots']
+const WATCHED_ROOTS_QUERY_KEY = ['watched-roots']
 const ACCOUNTS_QUERY_KEY = ['winamax-accounts']
 
 function samePath(a: string, b: string) {
