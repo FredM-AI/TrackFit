@@ -18,5 +18,7 @@ describe('AppShell', () => {
     expect(await screen.findAllByText('Graphite')).not.toHaveLength(0)
     expect(await screen.findByText('Résultats')).toBeInTheDocument()
     expect(await screen.findByText('Replayer')).toBeInTheDocument()
+    // M8-11 : l'ecran Leaks (V2) n'est pas propose dans le menu de la v1.0.
+    expect(screen.queryByText('Leaks')).not.toBeInTheDocument()
   })
 })
