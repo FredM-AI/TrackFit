@@ -131,9 +131,39 @@ pub fn resume(app: &AppHandle, store: &Arc<Store>, watcher_state: &WatcherState)
     }
 }
 
-/// Persiste les dossiers a surveiller en temps reel (M3-1, fin de
-/// l'assistant : les dossiers choisis pour l'import initial) et (re)demarre
-/// le watcher dessus immediatement, sans attendre un redemarrage de l'app.
+/// Dossiers surveilles actuellement persistes (M8-1, section Dossiers des
+/// Parametres).
+#[tauri::command(async)]
+pub fn get_watched_roots(state: State<'_, ImportState>) -> Vec<String> {
+    read_watched_roots(&state.store)
+        .into_iter()
+        .map(|p| p.to_string_lossy().into_owned())
+        .collect()
+}
+
+/// `true` si `path` designe un dossier existant (M8-1 : validation d'un
+/// ajout manuel avant de l'enregistrer, message traduit cote UI).
+#[tauri::command(async)]
+pub fn folder_exists(path: String) -> bool {
+    std::path::Path::new(path.trim()).is_dir()
+}
+
+/// Nettoie une liste de dossiers saisie ou choisie dans l'UI (M8-1) :
+/// espaces retires, entrees vides ignorees, doublons supprimes sans tenir
+/// compte de la casse (chemins Windows), ordre d'origine conserve.
+fn normalize_roots(roots: Vec<String>) -> Vec<String> {
+    let mut seen = std::collections::HashSet::new();
+    roots
+        .into_iter()
+        .map(|r| r.trim().to_string())
+        .filter(|r| !r.is_empty() && seen.insert(r.to_lowercase()))
+        .collect()
+}
+
+/// Persiste les dossiers a surveiller en temps reel (assistant M3-1, section
+/// Dossiers des Parametres M8-1) et (re)demarre le watcher dessus
+/// immediatement, sans attendre un redemarrage de l'app. Une liste vide
+/// arrete la surveillance (M8-1 : retrait du dernier dossier).
 #[tauri::command(async)]
 pub fn set_watched_roots(
     app: AppHandle,
@@ -141,6 +171,7 @@ pub fn set_watched_roots(
     watcher_state: State<'_, WatcherState>,
     roots: Vec<String>,
 ) -> Result<(), String> {
+    let roots = normalize_roots(roots);
     let json = serde_json::to_string(&roots).map_err(|e| e.to_string())?;
     state
         .store
@@ -148,8 +179,55 @@ pub fn set_watched_roots(
         .map_err(|e| e.to_string())?;
 
     let paths: Vec<PathBuf> = roots.into_iter().map(PathBuf::from).collect();
-    if !paths.is_empty() {
+    if paths.is_empty() {
+        stop(&watcher_state);
+    } else {
         respawn(&app, Arc::clone(&state.store), paths, &watcher_state);
     }
     Ok(())
+}
+
+/// Arrete le watcher et oublie qu'il tournait (plus aucun dossier surveille).
+fn stop(watcher_state: &WatcherState) {
+    let mut inner = watcher_state.lock();
+    inner.handle = None; // le Drop de WatcherHandle arrete le thread.
+    inner.run_state = WatcherRunState::Idle;
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn normalize_roots_trims_drops_empty_and_dedupes_case_insensitively() {
+        let roots = vec![
+            "  C:\\Users\\fred\\history  ".to_string(),
+            String::new(),
+            "   ".to_string(),
+            "c:\\users\\FRED\\history".to_string(),
+            "D:\\other".to_string(),
+        ];
+        assert_eq!(
+            normalize_roots(roots),
+            vec![
+                "C:\\Users\\fred\\history".to_string(),
+                "D:\\other".to_string()
+            ]
+        );
+    }
+
+    #[test]
+    fn folder_exists_only_for_existing_directories() {
+        let dir = std::env::temp_dir();
+        assert!(folder_exists(format!("  {}  ", dir.display())));
+        assert!(!folder_exists(
+            dir.join("graphite-does-not-exist-m8-1")
+                .display()
+                .to_string()
+        ));
+        let file = dir.join("graphite-m8-1-file.txt");
+        std::fs::write(&file, "x").expect("temp file");
+        assert!(!folder_exists(file.display().to_string()));
+        let _ = std::fs::remove_file(file);
+    }
 }

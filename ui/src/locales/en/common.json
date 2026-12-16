@@ -53,6 +53,26 @@
     "screenBody": "\"{screen}\" screen — coming soon."
   },
   "settings": {
+    "folders": {
+      "title": "Watched folders",
+      "intro": "Graphite imports hands from the Winamax folders below and watches them in real time. Removing a folder stops watching it without deleting hands already imported.",
+      "empty": "No folder is watched: new hands are not imported.",
+      "remove": "Remove",
+      "detectedTitle": "Detected Winamax accounts",
+      "detectedItem": "{pseudo} ({count, plural, one {# hand file} other {# hand files}})",
+      "add": "Add",
+      "manualPlaceholder": "Path to another folder",
+      "notFound": "Folder not found: {path}",
+      "alreadyWatched": "This folder is already watched.",
+      "importNow": "Import now",
+      "importing": "Preparing import…",
+      "progress": "{done} / {total} files · {inserted} new hands · {duplicate} already known · {failed} failed",
+      "cancel": "Cancel import",
+      "cancelling": "Cancelling (finishing the current file)…",
+      "done": "Import finished: {inserted} new hands, {duplicate} already known, {failed} failed, {summaries} tournament results attached.",
+      "cancelled": "Import cancelled: {inserted} new hands imported before stopping.",
+      "alreadyRunning": "An import is already running."
+    },
     "heroProfiles": {
       "title": "Hero profiles",
       "intro": "Group your Winamax pseudos into profiles. The selected (active) profile decides which hands count in the status bar and sessions.",

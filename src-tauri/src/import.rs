@@ -3,6 +3,7 @@
 //! proprement. Le pipeline lui-meme vit dans `gr-ingest` (testable sans Tauri).
 
 use std::path::PathBuf;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
 
 use gr_ingest::{run_import, CancelToken, ImportProgress, ImportSummary};
@@ -17,6 +18,32 @@ use crate::analytics_duckdb::AnalyticsSyncState;
 pub struct ImportState {
     pub store: Arc<Store>,
     pub cancel: CancelToken,
+    /// Un import en masse est en cours (M8-1) : un seul a la fois, pour que
+    /// `cancel_import` vise sans ambiguite l'import affiche a l'ecran.
+    pub running: AtomicBool,
+}
+
+/// Code d'erreur renvoye par `import_paths` si un import tourne deja ;
+/// traduit cote UI (R-I18N).
+pub const IMPORT_ALREADY_RUNNING: &str = "import_already_running";
+
+/// Marque un import en cours tant qu'il est vivant (M8-1) ; libere le
+/// verrou meme si l'import echoue.
+struct RunningGuard<'a>(&'a AtomicBool);
+
+impl<'a> RunningGuard<'a> {
+    /// `None` si un import est deja en cours.
+    fn try_begin(flag: &'a AtomicBool) -> Option<Self> {
+        flag.compare_exchange(false, true, Ordering::SeqCst, Ordering::SeqCst)
+            .ok()
+            .map(|_| Self(flag))
+    }
+}
+
+impl Drop for RunningGuard<'_> {
+    fn drop(&mut self) {
+        self.0.store(false, Ordering::SeqCst);
+    }
 }
 
 #[derive(Debug, Clone, Serialize, TS)]
@@ -77,6 +104,9 @@ pub fn import_paths(
     sync_state: State<'_, AnalyticsSyncState>,
     paths: Vec<PathBuf>,
 ) -> Result<ImportSummaryPayload, String> {
+    let Some(_running) = RunningGuard::try_begin(&state.running) else {
+        return Err(IMPORT_ALREADY_RUNNING.to_string());
+    };
     state.cancel.reset();
     let summary = run_import(&state.store, &paths, &state.cancel, |progress| {
         let _ = app.emit("import://progress", ImportProgressPayload::from(progress));
@@ -90,8 +120,31 @@ pub fn import_paths(
     Ok(summary.into())
 }
 
+/// `true` si un import en masse est en cours (M8-1 : l'ecran Parametres le
+/// reaffiche avec son bouton Annuler apres un changement d'ecran).
+#[tauri::command(async)]
+pub fn is_import_running(state: State<'_, ImportState>) -> bool {
+    state.running.load(Ordering::SeqCst)
+}
+
 /// Demande l'arret d'un import en cours (termine le fichier entame).
 #[tauri::command(async)]
 pub fn cancel_import(state: State<'_, ImportState>) {
     state.cancel.cancel();
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn only_one_import_can_run_at_a_time() {
+        let flag = AtomicBool::new(false);
+        let first = RunningGuard::try_begin(&flag);
+        assert!(first.is_some());
+        assert!(RunningGuard::try_begin(&flag).is_none());
+        drop(first);
+        assert!(!flag.load(Ordering::SeqCst));
+        assert!(RunningGuard::try_begin(&flag).is_some());
+    }
 }

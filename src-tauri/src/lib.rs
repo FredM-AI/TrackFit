@@ -65,6 +65,7 @@ pub fn run() {
             app.manage(ImportState {
                 store: Arc::clone(&store),
                 cancel: gr_ingest::CancelToken::new(),
+                running: std::sync::atomic::AtomicBool::new(false),
             });
 
             // M7-6 : synchronisation DuckDB debattue (5 s, PRD §7.3 point 8) —
@@ -86,6 +87,7 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             import::import_paths,
             import::cancel_import,
+            import::is_import_running,
             import_errors::list_import_errors,
             import_errors::reparse_import_error_cmd,
             import_errors::ignore_import_error,
@@ -94,6 +96,8 @@ pub fn run() {
             setup::is_first_launch_complete,
             setup::mark_first_launch_complete,
             watch::set_watched_roots,
+            watch::get_watched_roots,
+            watch::folder_exists,
             status::get_status_snapshot,
             tray::mark_tray_notice_shown,
             hero_profiles::list_hero_profiles_cmd,
