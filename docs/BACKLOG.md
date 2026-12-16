@@ -20,6 +20,14 @@ Références : `§x` = section de `docs/PRD.md`.
 
 Le calendrier est serré. En cas de retard, les stories **C** glissent d'abord en V1.1, puis les **S**.
 
+## Point d'étape — 16/12/2026
+
+- **Fait :** M0 à M7 (certaines stories en périmètre réduit ou différées en V2, voir `docs/V2.md`). `main` à jour (dernier merge : PR #63).
+- **En attente de validation par Frédéric (`just dev`) :** correctif PR #63 — colonne « Position » remplie sur l'écran Mains, données visibles dans les rapports et la grille 13×13 (rattrapage en tâche de fond au démarrage).
+- **Restant :** M4-8 et M5-5 (vérifications), puis M8-1 à M8-6 (prochaine story : **M8-1**).
+- **Noté pour la V1.1 :** détail d'un tournoi inaccessible, double barre de défilement (Tournois, Mains), périodes en liste déroulante (voir « Idées / à trier »).
+- **Hors git :** `images/` (cartes à jouer pour la V2), volontairement non versionné.
+
 ---
 
 ## M0 — Fondations
