@@ -161,7 +161,10 @@ pub struct PivotRow {
 /// groupe. Ne fait aucune requete : pur, sur des donnees deja recuperees via
 /// [`crate::fetch_hero_tournament_results`] (memes conventions que G1, M6-2).
 #[must_use]
-pub fn pivot_by_buyin_and_ko(results: &[TournamentResultRow]) -> Vec<PivotRow> {
+pub fn pivot_by_buyin_and_ko(
+    results: &[TournamentResultRow],
+    opts: &ResultsOptions,
+) -> Vec<PivotRow> {
     let mut groups: Vec<Vec<crate::TournamentResult>> =
         vec![Vec::new(); BUYIN_BRACKETS_CENTS.len() * 2];
 
@@ -188,7 +191,7 @@ pub fn pivot_by_buyin_and_ko(results: &[TournamentResultRow]) -> Vec<PivotRow> {
                 buyin_min_cents,
                 buyin_max_cents,
                 is_ko,
-                kpis: compute_results_kpis(&group, TicketValuation::FaceValue),
+                kpis: compute_results_kpis(&group, opts.valuation),
             }
         })
         .collect()
@@ -254,7 +257,7 @@ pub struct BuyinRoiRow {
 /// G3 (PRD §9.2) : ROI par tranche de buy-in, tous formats confondus
 /// (contrairement au pivot phase 1 qui croise en plus KO/non-KO).
 #[must_use]
-pub fn roi_by_buyin(results: &[TournamentResultRow]) -> Vec<BuyinRoiRow> {
+pub fn roi_by_buyin(results: &[TournamentResultRow], opts: &ResultsOptions) -> Vec<BuyinRoiRow> {
     let mut groups: Vec<Vec<crate::TournamentResult>> =
         vec![Vec::new(); BUYIN_BRACKETS_CENTS.len()];
 
@@ -277,7 +280,7 @@ pub fn roi_by_buyin(results: &[TournamentResultRow]) -> Vec<BuyinRoiRow> {
             BuyinRoiRow {
                 buyin_min_cents,
                 buyin_max_cents,
-                kpis: compute_results_kpis(&group, TicketValuation::FaceValue),
+                kpis: compute_results_kpis(&group, opts.valuation),
             }
         })
         .collect()
@@ -354,6 +357,24 @@ pub fn finish_percentile_distribution(
 /// tranches de buy-in).
 const FINAL_TABLE_SEATS_DEFAULT: i64 = 9;
 
+/// Reglages des calculs de resultats (M8-1, Parametres › Resultats) :
+/// valorisation des tickets (PRD §8.6, D20) et taille de la table finale
+/// pour le « % tables finales ». Par defaut : valeur faciale, 9 joueurs.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct ResultsOptions {
+    pub valuation: TicketValuation,
+    pub final_table_seats: i64,
+}
+
+impl Default for ResultsOptions {
+    fn default() -> Self {
+        Self {
+            valuation: TicketValuation::FaceValue,
+            final_table_seats: FINAL_TABLE_SEATS_DEFAULT,
+        }
+    }
+}
+
 /// KPI §9.1 restants (place moyenne, % tables finales, meilleur gain, plus
 /// gros tournoi) : differes en M5-1 (portee volontairement limitee, voir
 /// `kpis.rs`) puis en phase 1 de M6-3, combles ici. Fonction pure sur des
@@ -367,7 +388,10 @@ pub struct AdditionalResultsKpis {
 }
 
 #[must_use]
-pub fn compute_additional_kpis(results: &[TournamentResultRow]) -> AdditionalResultsKpis {
+pub fn compute_additional_kpis(
+    results: &[TournamentResultRow],
+    opts: &ResultsOptions,
+) -> AdditionalResultsKpis {
     let known_finishes: Vec<i64> = results.iter().filter_map(|r| r.finish_position).collect();
     #[allow(clippy::cast_precision_loss)]
     let avg_finish_position = if known_finishes.is_empty() {
@@ -381,14 +405,14 @@ pub fn compute_additional_kpis(results: &[TournamentResultRow]) -> AdditionalRes
     } else {
         let final_tables = known_finishes
             .iter()
-            .filter(|&&p| p <= FINAL_TABLE_SEATS_DEFAULT)
+            .filter(|&&p| p <= opts.final_table_seats)
             .count();
         Some(final_tables as f64 / known_finishes.len() as f64)
     };
     let best_win_cents = results
         .iter()
         .map(|r| {
-            compute_results_kpis(std::slice::from_ref(&r.result), TicketValuation::FaceValue)
+            compute_results_kpis(std::slice::from_ref(&r.result), opts.valuation)
                 .total_winnings_cents
         })
         .max()
@@ -410,6 +434,7 @@ pub fn compute_additional_kpis(results: &[TournamentResultRow]) -> AdditionalRes
 /// seul le type de la cle differe pour `pivot_by_speed`, gardee separee).
 fn group_by_known_key(
     results: &[TournamentResultRow],
+    opts: &ResultsOptions,
     key_fn: impl Fn(&TournamentResultRow) -> Option<i64>,
 ) -> Vec<(i64, ResultsKpis)> {
     let mut groups: BTreeMap<i64, Vec<crate::TournamentResult>> = BTreeMap::new();
@@ -420,12 +445,7 @@ fn group_by_known_key(
     }
     groups
         .into_iter()
-        .map(|(key, group)| {
-            (
-                key,
-                compute_results_kpis(&group, TicketValuation::FaceValue),
-            )
-        })
+        .map(|(key, group)| (key, compute_results_kpis(&group, opts.valuation)))
         .collect()
 }
 
@@ -439,7 +459,10 @@ pub struct SpeedPivotRow {
 }
 
 #[must_use]
-pub fn pivot_by_speed(results: &[TournamentResultRow]) -> Vec<SpeedPivotRow> {
+pub fn pivot_by_speed(
+    results: &[TournamentResultRow],
+    opts: &ResultsOptions,
+) -> Vec<SpeedPivotRow> {
     let mut groups: BTreeMap<Option<String>, Vec<crate::TournamentResult>> = BTreeMap::new();
     for row in results {
         groups
@@ -451,7 +474,7 @@ pub fn pivot_by_speed(results: &[TournamentResultRow]) -> Vec<SpeedPivotRow> {
         .into_iter()
         .map(|(speed, group)| SpeedPivotRow {
             speed,
-            kpis: compute_results_kpis(&group, TicketValuation::FaceValue),
+            kpis: compute_results_kpis(&group, opts.valuation),
         })
         .collect()
 }
@@ -482,8 +505,11 @@ pub struct DayOfWeekPivotRow {
 }
 
 #[must_use]
-pub fn pivot_by_day_of_week(results: &[TournamentResultRow]) -> Vec<DayOfWeekPivotRow> {
-    group_by_known_key(results, |r| r.weekday_utc)
+pub fn pivot_by_day_of_week(
+    results: &[TournamentResultRow],
+    opts: &ResultsOptions,
+) -> Vec<DayOfWeekPivotRow> {
+    group_by_known_key(results, opts, |r| r.weekday_utc)
         .into_iter()
         .map(|(weekday, kpis)| DayOfWeekPivotRow { weekday, kpis })
         .collect()
@@ -508,8 +534,8 @@ pub struct HourPivotRow {
 }
 
 #[must_use]
-pub fn pivot_by_hour(results: &[TournamentResultRow]) -> Vec<HourPivotRow> {
-    group_by_known_key(results, |r| r.hour_utc)
+pub fn pivot_by_hour(results: &[TournamentResultRow], opts: &ResultsOptions) -> Vec<HourPivotRow> {
+    group_by_known_key(results, opts, |r| r.hour_utc)
         .into_iter()
         .map(|(hour, kpis)| HourPivotRow { hour, kpis })
         .collect()
@@ -539,8 +565,11 @@ pub struct MonthPivotRow {
 }
 
 #[must_use]
-pub fn pivot_by_month(results: &[TournamentResultRow]) -> Vec<MonthPivotRow> {
-    group_by_known_key(results, |r| r.month_utc)
+pub fn pivot_by_month(
+    results: &[TournamentResultRow],
+    opts: &ResultsOptions,
+) -> Vec<MonthPivotRow> {
+    group_by_known_key(results, opts, |r| r.month_utc)
         .into_iter()
         .map(|(month, kpis)| MonthPivotRow { month, kpis })
         .collect()

@@ -46,7 +46,13 @@ pub fn start_scheduler(app: AppHandle, store: Arc<Store>) {
             .list_backups()
             .ok()
             .and_then(|b| b.first().map(|b| b.created_at_ms));
-        if gr_store::is_monthly_backup_due(crate::now_ms(), latest) {
+        let settings = crate::app_settings::read(&store);
+        if gr_store::is_monthly_backup_due(
+            crate::now_ms(),
+            latest,
+            settings.backup_day,
+            settings.backup_hour,
+        ) {
             match store.backup_now(BackupKind::Monthly) {
                 Ok(info) => {
                     tracing::info!(

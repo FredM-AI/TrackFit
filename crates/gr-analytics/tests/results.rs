@@ -9,7 +9,7 @@ use gr_analytics::{
     fetch_hero_tournament_volume_by_day, finish_percentile_distribution, hour_pivot_to_csv,
     month_pivot_to_csv, pivot_by_buyin_and_ko, pivot_by_day_of_week, pivot_by_hour, pivot_by_month,
     pivot_by_speed, pivot_to_csv, roi_by_buyin, roi_by_buyin_to_csv, speed_pivot_to_csv, Bullet,
-    TournamentResult, TournamentResultRow,
+    ResultsOptions, TournamentResult, TournamentResultRow,
 };
 use gr_core::{
     ActionKind, ActionRecord, Card, Chips, HandRecord, PotKind, PotResult, SeatInfo, Street,
@@ -305,7 +305,7 @@ fn pivot_groups_by_buyin_bracket_and_ko_and_computes_kpis_per_group() {
         result_row(3, true, cash_bullet(850, 50, 0)),
     ];
 
-    let pivot = pivot_by_buyin_and_ko(&rows);
+    let pivot = pivot_by_buyin_and_ko(&rows, &ResultsOptions::default());
 
     assert_eq!(pivot.len(), 2, "2 groupes non vides : {pivot:?}");
 
@@ -330,7 +330,7 @@ fn pivot_groups_by_buyin_bracket_and_ko_and_computes_kpis_per_group() {
 #[test]
 fn pivot_to_csv_has_a_header_and_one_line_per_row() {
     let rows = vec![result_row(1, false, cash_bullet(160, 20, 500))];
-    let pivot = pivot_by_buyin_and_ko(&rows);
+    let pivot = pivot_by_buyin_and_ko(&rows, &ResultsOptions::default());
 
     let csv = pivot_to_csv(&pivot);
     let lines: Vec<&str> = csv.lines().collect();
@@ -386,7 +386,7 @@ fn roi_by_buyin_groups_by_bracket_only_ignoring_ko_and_computes_kpis_per_group()
         result_row(3, true, cash_bullet(850, 50, 0)),
     ];
 
-    let g3 = roi_by_buyin(&rows);
+    let g3 = roi_by_buyin(&rows, &ResultsOptions::default());
 
     assert_eq!(g3.len(), 2, "2 tranches non vides : {g3:?}");
 
@@ -414,7 +414,7 @@ fn roi_by_buyin_groups_by_bracket_only_ignoring_ko_and_computes_kpis_per_group()
 #[test]
 fn roi_by_buyin_to_csv_has_a_header_and_one_line_per_row() {
     let rows = vec![result_row(1, false, cash_bullet(160, 20, 500))];
-    let csv = roi_by_buyin_to_csv(&roi_by_buyin(&rows));
+    let csv = roi_by_buyin_to_csv(&roi_by_buyin(&rows, &ResultsOptions::default()));
     let lines: Vec<&str> = csv.lines().collect();
 
     assert_eq!(lines.len(), 2, "1 en-tete + 1 ligne : {csv}");
@@ -513,12 +513,22 @@ fn compute_additional_kpis_averages_finish_position_and_finds_best_win_and_bigge
         ),
     ];
 
-    let kpis = compute_additional_kpis(&rows);
+    let kpis = compute_additional_kpis(&rows, &ResultsOptions::default());
 
     assert!((kpis.avg_finish_position.unwrap() - 27.5).abs() < 1e-9); // (5+50)/2
     assert!((kpis.final_table_rate.unwrap() - 0.5).abs() < 1e-9); // 1 sur 2 <= 9e
     assert_eq!(kpis.best_win_cents, 2000);
     assert_eq!(kpis.biggest_tournament_entrants, Some(500));
+
+    // M8-1 : taille de table finale reglable (ici 4 : la 5e place n'en est plus).
+    let short_final_table = compute_additional_kpis(
+        &rows,
+        &ResultsOptions {
+            final_table_seats: 4,
+            ..ResultsOptions::default()
+        },
+    );
+    assert_eq!(short_final_table.final_table_rate, Some(0.0));
 }
 
 #[test]
@@ -559,7 +569,7 @@ fn pivot_by_speed_groups_unknown_speed_separately_and_computes_kpis() {
         ),
     ];
 
-    let pivot = pivot_by_speed(&rows);
+    let pivot = pivot_by_speed(&rows, &ResultsOptions::default());
 
     assert_eq!(pivot.len(), 2, "{pivot:?}");
     let turbo = pivot
@@ -617,18 +627,18 @@ fn pivot_by_day_of_week_hour_and_month_group_by_their_utc_key_and_exclude_unknow
         ),
     ];
 
-    let by_day = pivot_by_day_of_week(&rows);
+    let by_day = pivot_by_day_of_week(&rows, &ResultsOptions::default());
     assert_eq!(by_day.len(), 1);
     assert_eq!(by_day[0].weekday, 3);
     assert_eq!(by_day[0].kpis.tournaments_count, 2);
     assert!(day_of_week_pivot_to_csv(&by_day).starts_with("weekday;"));
 
-    let by_hour = pivot_by_hour(&rows);
+    let by_hour = pivot_by_hour(&rows, &ResultsOptions::default());
     assert_eq!(by_hour.len(), 1);
     assert_eq!(by_hour[0].hour, 20);
     assert!(hour_pivot_to_csv(&by_hour).starts_with("hour;"));
 
-    let by_month = pivot_by_month(&rows);
+    let by_month = pivot_by_month(&rows, &ResultsOptions::default());
     assert_eq!(by_month.len(), 1);
     assert_eq!(by_month[0].month, 9);
     assert!(month_pivot_to_csv(&by_month).starts_with("month;"));

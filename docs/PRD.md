@@ -576,6 +576,8 @@ Voir §12. Vue en matrice : stat × tranche de profondeur, avec des cellules gri
 Pas d'écran de fiche (V2). La classification (§14) apparaît dans le détail d'un tournoi et dans le replayer (badge à côté du pseudo). Des notes et un label couleur par joueur peuvent être saisis depuis le replayer (D16).
 
 ### 13.9 Paramètres
+> **v1.0 (révision 1.1, 16/12) :** Comptes, Import (temps réel, fermeture vers la zone de notification), Stats (seuils de session et d'échantillon), Résultats (tickets, table finale), Sauvegardes (créneau, rétention), Affichage (langue), Maintenance (chemin, taille, VACUUM, DuckDB). Le reste de cette liste arrive en V1.1 ou en V2 (voir BACKLOG M8-1).
+
 - **Comptes** : dossiers surveillés (ajout, suppression, détection automatique) ; profils Hero et pseudos (D19).
 - **Import** : temps réel on/off, workers, priorité, reparse, « inclure les tournois incomplets ».
 - **Stats** : mode de profondeur (joueur/effectif), tranches, seuil d'échantillon, méthode de phase et bornes, profils de structure, seuil de session.

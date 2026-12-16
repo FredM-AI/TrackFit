@@ -82,6 +82,32 @@ impl Store {
         &self.data_dir
     }
 
+    /// Taille sur disque de la base (fichier principal + journal WAL), en
+    /// octets (M8-1, Parametres › Maintenance).
+    #[must_use]
+    pub fn database_size_bytes(&self) -> u64 {
+        ["", "-wal"]
+            .iter()
+            .filter_map(|suffix| {
+                std::fs::metadata(self.data_dir.join(format!("{DB_FILE_NAME}{suffix}"))).ok()
+            })
+            .map(|m| m.len())
+            .sum()
+    }
+
+    /// Compacte la base (`VACUUM`, M8-1) puis vide le journal WAL dans le
+    /// fichier principal. Tient le mutex du writer pendant l'operation (les
+    /// imports attendent) ; a lancer a la demande uniquement.
+    ///
+    /// # Errors
+    /// Renvoie une [`StoreError`] si SQLite refuse l'operation (ex. base
+    /// occupee par une lecture longue).
+    pub fn vacuum(&self) -> Result<(), StoreError> {
+        self.writer()
+            .execute_batch("VACUUM; PRAGMA wal_checkpoint(TRUNCATE);")?;
+        Ok(())
+    }
+
     /// Sauvegarde la base maintenant (M8-2) : copie en ligne depuis une
     /// connexion de lecture (n'attend pas le mutex du writer), verification,
     /// compression, retention.
@@ -720,6 +746,15 @@ mod tests {
         let backups = store.list_backups().expect("list");
         assert_eq!(backups.len(), 1);
         assert_eq!(backups[0].kind, BackupKind::PreMigration);
+    }
+
+    #[test]
+    fn vacuum_succeeds_and_the_database_size_is_reported() {
+        let dir = tempfile::tempdir().expect("temp dir");
+        let store = Store::open(dir.path()).expect("store");
+        assert!(store.database_size_bytes() > 0);
+        store.vacuum().expect("vacuum should succeed");
+        assert!(store.database_size_bytes() > 0);
     }
 
     #[test]

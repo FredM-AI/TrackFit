@@ -11,13 +11,13 @@ import {
   getStartingHandsGridReport,
 } from '@/lib/api'
 import { formatCount, formatPercent } from '@/lib/format'
+import { useMinSampleSize } from '@/lib/settings'
 
 /** Sous le seuil d'echantillon, la valeur est grisee plutot que masquee
  * (PRD §10.1 : "en dessous d'un seuil d'echantillon (parametrable, 30 par
  * defaut)") — pas d'ecran de parametres pour regler ce seuil encore,
  * valeur par defaut assumee (meme principe que d'autres constantes PRD
  * deja assumees ailleurs, ex. FINAL_TABLE_SEATS_DEFAULT en M6-3). */
-const MIN_SAMPLE_SIZE = 30
 
 type TableReportId =
   | 'preflopByPosition'
@@ -84,6 +84,7 @@ const REPORTS: Record<TableReportId, ReportConfig> = {
 }
 
 function TableReportSection({ report }: { report: ReportConfig }) {
+  const minSampleSize = useMinSampleSize()
   const { t } = useTranslation()
   const reportQuery = useQuery({
     queryKey: ['reports', report.id],
@@ -126,7 +127,7 @@ function TableReportSection({ report }: { report: ReportConfig }) {
                   <td
                     key={report.measureLabelKeys[i]}
                     className={`py-1 pr-3 text-right ${
-                      cell.opportunities < MIN_SAMPLE_SIZE ? 'text-[var(--color-text-secondary)]' : ''
+                      cell.opportunities < minSampleSize ? 'text-[var(--color-text-secondary)]' : ''
                     }`}
                   >
                     {formatPercent(cell.percentage)}{' '}

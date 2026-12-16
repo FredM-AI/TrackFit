@@ -198,11 +198,17 @@ fn show_main_window(app: &AppHandle) {
 fn handle_toggle_import(app: &AppHandle) {
     let watcher_state = app.state::<WatcherState>();
     let import_state = app.state::<ImportState>();
-    match watcher_state.run_state() {
-        WatcherRunState::Active => watch::pause(&watcher_state),
-        WatcherRunState::Paused => watch::resume(app, &import_state.store, &watcher_state),
-        WatcherRunState::Idle => {}
-    }
+    // M8-1 : meme reglage persistant que Parametres › Import.
+    let enabled = match watcher_state.run_state() {
+        WatcherRunState::Active => false,
+        WatcherRunState::Paused => true,
+        WatcherRunState::Idle => return,
+    };
+    let _ = import_state.store.set_setting(
+        crate::app_settings::REALTIME_IMPORT_KEY,
+        if enabled { "true" } else { "false" },
+    );
+    watch::apply_realtime_import(app, &import_state.store, &watcher_state, enabled);
     refresh_menu(app);
 }
 

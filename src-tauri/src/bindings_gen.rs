@@ -11,6 +11,7 @@ use std::path::Path;
 
 use ts_rs::TS;
 
+use crate::app_settings::AppSettingsPayload;
 use crate::backups::BackupPayload;
 use crate::hands::{HandListRowPayload, TagPayload};
 use crate::hero_profiles::HeroProfilePayload;
@@ -18,6 +19,7 @@ use crate::home::{
     HomeSnapshotPayload, ImportStatusPayload, LastSessionPayload, PeriodKpis, ProfitCurvePoint,
 };
 use crate::import::{ImportProgressPayload, ImportSummaryPayload};
+use crate::maintenance::MaintenanceInfoPayload;
 use crate::replayer::{
     HandReplayPayload, ReplayAllInPayload, ReplayAllInPlayerPayload, ReplayPotPayload,
     ReplayPotWinnerPayload, ReplaySeatStatePayload, ReplaySeatSummaryPayload, ReplayStepPayload,
@@ -41,6 +43,8 @@ fn generate_ui_bindings() {
     let mut decls = vec![
         WinamaxAccountPayload::decl(),
         BackupPayload::decl(),
+        AppSettingsPayload::decl(),
+        MaintenanceInfoPayload::decl(),
         ImportProgressPayload::decl(),
         ImportSummaryPayload::decl(),
         HandsNewPayload::decl(),

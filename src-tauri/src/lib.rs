@@ -1,4 +1,5 @@
 mod analytics_duckdb;
+mod app_settings;
 mod backups;
 #[cfg(test)]
 mod bindings_gen;
@@ -9,6 +10,7 @@ mod home;
 mod import;
 mod import_errors;
 mod logs;
+mod maintenance;
 mod priority;
 mod replayer;
 mod reports;
@@ -146,6 +148,10 @@ pub fn run() {
             backups::restore_backup,
             ui_language::get_ui_language,
             ui_language::set_ui_language,
+            app_settings::get_app_settings,
+            app_settings::update_app_setting,
+            maintenance::get_maintenance_info,
+            maintenance::vacuum_database,
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

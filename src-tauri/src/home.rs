@@ -102,20 +102,16 @@ pub struct HomeSnapshotPayload {
 /// Profit (avec et sans bounties) d'un tournoi (un ou plusieurs bullets),
 /// en reutilisant `compute_results_kpis` (M5-1) plutot que de redupliquer
 /// ses regles de cout/ticket (PRD §9.1/§8.6).
-fn tournament_profit_cents(result: &TournamentResult) -> (i64, i64) {
-    let with_bounty =
-        compute_results_kpis(std::slice::from_ref(result), TicketValuation::FaceValue).profit_cents;
+fn tournament_profit_cents(result: &TournamentResult, valuation: TicketValuation) -> (i64, i64) {
+    let with_bounty = compute_results_kpis(std::slice::from_ref(result), valuation).profit_cents;
 
     let mut without_bounty = result.clone();
     for bullet in &mut without_bounty.bullets {
         bullet.buyin_bounty_cents = 0;
         bullet.bounty_won_cents = 0;
     }
-    let excluding_bounty = compute_results_kpis(
-        std::slice::from_ref(&without_bounty),
-        TicketValuation::FaceValue,
-    )
-    .profit_cents;
+    let excluding_bounty =
+        compute_results_kpis(std::slice::from_ref(&without_bounty), valuation).profit_cents;
 
     (with_bounty, excluding_bounty)
 }
@@ -130,7 +126,10 @@ fn period_kpis(
     let results = fetch_hero_tournament_results(reader, profile_id, since_ms, until_ms, None)
         .map_err(|e| e.to_string())?;
     let tournament_results: Vec<TournamentResult> = results.into_iter().map(|r| r.result).collect();
-    let kpis = compute_results_kpis(&tournament_results, TicketValuation::FaceValue);
+    let kpis = compute_results_kpis(
+        &tournament_results,
+        crate::app_settings::results_options(&state.store).valuation,
+    );
     let allin_ev_diff_bb =
         hero_allin_ev_diff_bb(reader, profile_id, since_ms, until_ms).map_err(|e| e.to_string())?;
     let session_ms = state
@@ -159,7 +158,10 @@ fn period_kpis(
 /// tries chronologiquement. Les tournois sans `started_at` connu (summary
 /// rattachee avant toute main, tres rare en pratique) sont exclus : sans
 /// horodatage, impossible de les placer sur l'axe X ou dans une periode.
-pub(crate) fn profit_curve(all_results: &[TournamentResultRow]) -> Vec<ProfitCurvePoint> {
+pub(crate) fn profit_curve(
+    all_results: &[TournamentResultRow],
+    valuation: TicketValuation,
+) -> Vec<ProfitCurvePoint> {
     let mut sorted: Vec<&TournamentResultRow> = all_results
         .iter()
         .filter(|r| r.started_at.is_some())
@@ -171,7 +173,7 @@ pub(crate) fn profit_curve(all_results: &[TournamentResultRow]) -> Vec<ProfitCur
     sorted
         .into_iter()
         .map(|r| {
-            let (profit, profit_excluding_bounty) = tournament_profit_cents(&r.result);
+            let (profit, profit_excluding_bounty) = tournament_profit_cents(&r.result, valuation);
             cumulative += profit;
             cumulative_excluding_bounty += profit_excluding_bounty;
             ProfitCurvePoint {
@@ -187,6 +189,7 @@ pub(crate) fn profit_curve(all_results: &[TournamentResultRow]) -> Vec<ProfitCur
 fn last_session_payload(
     session: &LastSessionRow,
     all_results: &[TournamentResultRow],
+    valuation: TicketValuation,
 ) -> LastSessionPayload {
     let mut profit_cents = 0i64;
     let mut best: Option<(&str, i64)> = None;
@@ -195,7 +198,7 @@ fn last_session_payload(
         if !session.tournament_ids.contains(&row.tournament_id) {
             continue;
         }
-        let (profit, _) = tournament_profit_cents(&row.result);
+        let (profit, _) = tournament_profit_cents(&row.result, valuation);
         profit_cents += profit;
         if best.is_none_or(|(_, best_profit)| profit > best_profit) {
             best = Some((row.name.as_str(), profit));
@@ -276,13 +279,14 @@ pub fn get_home_snapshot(
 
     let all_results = fetch_hero_tournament_results(&reader, profile_id, None, None, None)
         .map_err(|e| e.to_string())?;
-    let profit_curve = profit_curve(&all_results);
+    let valuation = crate::app_settings::results_options(&state.store).valuation;
+    let profit_curve = profit_curve(&all_results, valuation);
 
     let last_session = state
         .store
         .latest_session(profile_id)
         .map_err(|e| e.to_string())?
-        .map(|session| last_session_payload(&session, &all_results));
+        .map(|session| last_session_payload(&session, &all_results, valuation));
 
     Ok(HomeSnapshotPayload {
         current_period,
@@ -295,7 +299,7 @@ pub fn get_home_snapshot(
 
 #[cfg(test)]
 mod tests {
-    use gr_analytics::Bullet;
+    use gr_analytics::{Bullet, TicketValuation};
     use gr_store::LastSessionRow;
 
     use super::{
@@ -348,7 +352,8 @@ mod tests {
             is_freeroll: false,
         };
 
-        let (with_bounty, excluding_bounty) = tournament_profit_cents(&result);
+        let (with_bounty, excluding_bounty) =
+            tournament_profit_cents(&result, TicketValuation::FaceValue);
         assert_eq!(with_bounty, 250);
         assert_eq!(excluding_bounty, 220);
     }
@@ -386,7 +391,7 @@ mod tests {
             },
         );
 
-        let curve = profit_curve(&[t1, t2, unresolved]);
+        let curve = profit_curve(&[t1, t2, unresolved], TicketValuation::FaceValue);
 
         assert_eq!(curve.len(), 2, "le tournoi sans started_at est exclu");
         assert_eq!(curve[0].tournament_id, 2);
@@ -436,7 +441,11 @@ mod tests {
             },
         );
 
-        let payload = last_session_payload(&session, &[best, worst, outside_session]);
+        let payload = last_session_payload(
+            &session,
+            &[best, worst, outside_session],
+            TicketValuation::FaceValue,
+        );
 
         assert_eq!(
             payload.profit_cents, 800,

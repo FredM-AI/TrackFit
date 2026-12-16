@@ -29,6 +29,10 @@ describe('tournament detail route', () => {
       </QueryClientProvider>,
     )
 
-    expect(await screen.findByText('Tournoi introuvable.')).toBeInTheDocument()
+    // Ecran charge a la demande (code splitting) : delai plus large que le
+    // 1 s par defaut, depasse quand toute la suite tourne en parallele.
+    expect(
+      await screen.findByText('Tournoi introuvable.', undefined, { timeout: 5000 }),
+    ).toBeInTheDocument()
   })
 })

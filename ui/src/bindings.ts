@@ -2,6 +2,12 @@
 
 export type AdditionalKpisPayload = { avg_finish_position: number | null, final_table_rate: number | null, best_win_cents: number, biggest_tournament_entrants: number | null, };
 
+export type AppSettingsPayload = { realtime_import: boolean, close_to_tray: boolean, session_gap_minutes: number, min_sample_size: number, 
+/**
+ * `face` (valeur faciale) | `zero`.
+ */
+ticket_valuation: string, final_table_seats: number, backup_retention: number, backup_day: number, backup_hour: number, };
+
 export type BackupPayload = { file_name: string, created_at_ms: number, 
 /**
  * `monthly` | `manual` | `premigration`.
@@ -46,6 +52,8 @@ export type ImportStatusPayload = { watched_roots_count: number, total_hands: nu
 export type ImportSummaryPayload = { files_scanned: number, files_imported: number, hands_inserted: number, hands_duplicate: number, hands_failed: number, summaries_attached: number, summaries_failed: number, cancelled: boolean, };
 
 export type LastSessionPayload = { started_at: number, ended_at: number, hands: number, tournaments: number, profit_cents: number, best_tournament_name: string | null, best_tournament_profit_cents: number | null, worst_tournament_name: string | null, worst_tournament_profit_cents: number | null, };
+
+export type MaintenanceInfoPayload = { data_dir: string, database_size_bytes: number, };
 
 export type MonthPivotRowPayload = { month: number, kpis: PivotKpisPayload, };
 
