@@ -11,7 +11,7 @@
 | Version | Date | Changements |
 |---|---|---|
 | 1.0 | 26/09/2026 | Version initiale. |
-| 1.1 | 16/12/2026 | Périmètre V1 recalé sur les décisions de Frédéric (29/09, 30/09, 16/12) : phases du tournoi, leaks/benchmarks, tags et notes, classification des adversaires et compteurs incrémentaux passent en **V2** ; constructeur de rapports limité aux 5 rapports prédéfinis ; filtres de la v1.0 limités à dates + profil Hero + presets, les autres en **V1.1** avec une refonte de l'affichage. ADR déplacées dans `docs/adr/` (§7.4). Sauvegarde automatique mensuelle, 4 conservées (D33, §17.2). Sections concernées marquées « (V2) » ou « (V1.1) ». |
+| 1.1 | 16/12/2026 | Périmètre V1 recalé sur les décisions de Frédéric (29/09, 30/09, 16/12) : phases du tournoi, leaks/benchmarks, tags et notes, classification des adversaires et compteurs incrémentaux passent en **V2** ; constructeur de rapports limité aux 5 rapports prédéfinis ; filtres de la v1.0 limités à dates + profil Hero + presets, les autres en **V1.1** avec une refonte de l'affichage. ADR déplacées dans `docs/adr/` (§7.4). Sauvegarde automatique mensuelle, 4 conservées (D33, §17.2). Freerolls exclus des ROI mais pas de l'ABI (§9.1). Sections concernées marquées « (V2) » ou « (V1.1) ». |
 
 ---
 
@@ -361,16 +361,16 @@ Depuis la révision 1.1, les ADR vivent dans `docs/adr/` (un fichier par décisi
 | Tickets gagnés | Σ valeur des tickets gagnés (selon le paramètre) |
 | Gains totaux | prize pool + bounties + tickets |
 | **Profit** | Gains totaux − Coût |
-| **ROI** | Profit / Coût |
-| **ROI hors frais** | (Gains totaux − Coût hors fee) / Coût hors fee |
-| ROI prize pool / ROI bounties | Pour les KO : (gains prize pool − part prize du coût) / part prize du coût, et idem pour les bounties |
+| **ROI** | (Gains − Coût) / Coût, **tournois payants uniquement** (les gains en freeroll restent dans le profit total, pas dans le ROI ; décision du 16/12) |
+| **ROI hors frais** | (Gains − Coût hors fee) / Coût hors fee, tournois payants uniquement ; coût hors fee jamais négatif (ticket valorisé à 0) |
+| ROI prize pool / ROI bounties | Pour les KO payants : (gains prize pool − part prize du coût) / part prize du coût, et idem pour les bounties |
 | **ITM %** | tournois avec gains prize pool > 0 ou ticket gagné / tournois joués |
-| **ABI** | coût moyen par tournoi (inscription + re-entries), en € |
+| **ABI** | coût moyen par tournoi (inscription + re-entries), en € ; les freerolls comptent au dénominateur (décision du 16/12) |
 | Nombre de tournois, entrées, re-entries | |
 | Place moyenne, % de tables finales | Place ≤ nombre de sièges de la table finale (9 par défaut, paramétrable par format) |
 | Meilleur gain, plus gros tournoi | |
 | $/heure | profit / durée cumulée des sessions |
-| Freerolls | exclus du ROI (coût 0) mais comptés dans le volume et les gains ; filtre dédié |
+| Freerolls | exclus des ROI (numérateur et dénominateur) mais comptés dans le volume, les gains, le profit total et l'ABI ; filtre dédié |
 
 ### 9.2 Graphes (Résultats)
 - **G1 — Courbe de profit cumulé (€)** par tournoi, avec en superposition le profit sans bounties. Axe X au choix : n° de tournoi ou date.

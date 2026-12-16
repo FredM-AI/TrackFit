@@ -22,9 +22,8 @@ Le calendrier est serré. En cas de retard, les stories **C** glissent d'abord e
 
 ## Point d'étape — 16/12/2026 (fin de journée)
 
-- **Fait :** M0 à M7 (certaines stories en périmètre réduit ou différées en V2, voir `docs/V2.md` et PRD 1.1) ; M4-8 et M5-5 ; M8-0, M8-2, M8-3, M8-7, M8-8, M8-9, M8-11, M8-12 ; partie « Dossiers » de M8-1. Dernières PR fusionnées : #64 à #74.
+- **Fait :** M0 à M7 (certaines stories en périmètre réduit ou différées en V2, voir `docs/V2.md` et PRD 1.1) ; M4-8 et M5-5 ; M8-0, M8-2, M8-3, M8-7, M8-8, M8-9, M8-10, M8-11, M8-12 ; partie « Dossiers » de M8-1. Dernières PR fusionnées : #64 à #74.
 - **Reste pour la v1.0 :**
-  - **M8-10** (KPIs de résultats) : attend deux décisions de Frédéric (gains en freeroll dans le ROI ? freerolls dans l'ABI ?).
   - **M8-1** (Paramètres) : sections restantes du PRD §13.9 (Import, Stats, Résultats, Affichage, réglages des sauvegardes, Maintenance).
   - **M8-6** : README utilisateur et release v1.0.0.
   - M8-4 (campagne de performance) et M8-5 (spike `gr-winmon`, C) : glissent en V1.1 si le temps manque.
@@ -792,13 +791,21 @@ Bug noté pour la V1.1 le 30/09 (voir « Idées / à trier »), remonté en V1 a
 
 **Réalisé (16/12) :** `tournaments.tsx` devient une route de mise en page (`<Outlet />`), la liste passe dans `tournaments.index.tsx`. Test `TournamentDetail.test.tsx` : à `/tournaments/42`, l'écran de détail s'affiche (rouge avant le correctif : la liste restait affichée). Le Replayer n'avait pas de test de routage ; ce test couvre désormais ce motif pour les tournois.
 
-### M8-10 · KPIs de résultats : écarts avec le PRD §9.1 · S · `TODO` (§9.1)
+### M8-10 · KPIs de résultats : écarts avec le PRD §9.1 · S · `DONE` — le 16/12 (§9.1)
 Revue du 16/12 de `crates/gr-analytics/src/kpis.rs` :
 - **Freerolls et ROI :** le PRD dit « exclus du ROI (coût 0) mais comptés dans le volume et les gains ». Le code calcule `roi = profit / coût` avec un profit qui inclut les gains en freeroll : ces gains gonflent le ROI. **À trancher par Frédéric** (lecture du PRD) avant de corriger.
 - **ABI :** divise le coût par un nombre de tournois qui inclut les freerolls, ce qui fait baisser l'ABI. À trancher avec le point précédent.
 - **KPIs du PRD absents du moteur :** place moyenne, % de tables finales, meilleur gain, plus gros tournoi, €/heure (différés « à une story dédiée » en M5-1, jamais repris ; vérifier ce que les écrans Accueil/Résultats affichent déjà).
 - **Tickets payés avec la valorisation ZERO :** `fees_cents` compte aussi les frais des bullets payés par ticket, alors que leur coût est 0 : `coût hors frais` peut devenir négatif. Jamais observé (aucun ticket dans le corpus).
 **CA :** décisions de Frédéric consignées ici ; scénarios chiffrés au centime pour chaque cas (freeroll gagnant, ABI avec freerolls, ticket ZERO).
+
+**Décisions de Frédéric (16/12) :** gains en freeroll **exclus du ROI** ; ABI **inchangé** (freerolls au dénominateur).
+
+**Réalisé (16/12) :**
+- `compute_results_kpis` : ROI, ROI hors frais, ROI prize pool et ROI bounties calculés sur les seuls tournois payants. Les gains en freeroll restent dans les gains totaux, le profit total et le nombre de tournois. ABI inchangé, documenté.
+- Coût hors frais calculé par bullet et borné à 0 : un ticket valorisé à 0 ne le rend plus négatif.
+- **Correction de la revue :** place moyenne, % de tables finales, meilleur gain et plus gros tournoi existent déjà (`gr-analytics::results::additional_kpis`, écran Résultats), €/h aussi (Accueil) ; ce point de la revue du 16/12 était erroné.
+- Tests chiffrés au centime : freeroll gagnant + tournoi payant perdu (ROI -100 %, ABI 1,00 €), freeroll KO (ROI bounties non gonflé), ticket valorisé à 0 (pas de ROI hors frais négatif). PRD §9.1 mis à jour.
 
 ### M8-11 · Mise à jour du PRD et des ADR · M · `DONE` — le 16/12 (§0, §5, §7.4, §11)
 Revue du 16/12 : le PRD n'a pas changé depuis le 26/09 alors que le périmètre V1 a bougé.
