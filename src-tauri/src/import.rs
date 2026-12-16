@@ -70,7 +70,7 @@ impl From<ImportSummary> for ImportSummaryPayload {
 
 /// Lance un import sur les dossiers/fichiers donnes et emet `import://progress`
 /// apres chaque fichier traite.
-#[tauri::command]
+#[tauri::command(async)]
 pub fn import_paths(
     app: AppHandle,
     state: State<'_, ImportState>,
@@ -91,7 +91,7 @@ pub fn import_paths(
 }
 
 /// Demande l'arret d'un import en cours (termine le fichier entame).
-#[tauri::command]
+#[tauri::command(async)]
 pub fn cancel_import(state: State<'_, ImportState>) {
     state.cancel.cancel();
 }

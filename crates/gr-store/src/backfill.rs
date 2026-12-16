@@ -29,80 +29,185 @@
 //! frequente, seulement au demarrage). Les consolider en un seul passage
 //! serait un refactoring opportuniste hors de ce correctif, pas fait ici
 //! (CLAUDE.md §9).
+//!
+//! **M8-0 (16/12) — execution par lots, sans bloquer les autres ecritures.**
+//! La premiere version faisait chaque rattrapage dans une seule transaction
+//! en tenant le mutex du writer du debut a la fin : sur les 61 966 mains
+//! reelles de Frederic, la fenetre restait figee de longues minutes
+//! (`set_filter_state` attendait ce mutex sur le thread principal), et
+//! fermer l'app faisait tout perdre. Desormais, pour chaque lot de
+//! [`BACKFILL_BATCH_SIZE`] mains :
+//! 1. lecture de `hand_raw` + reparse + calcul **sans** le mutex du writer
+//!    (connexion du pool de lecture, WAL) — c'est la partie couteuse ;
+//! 2. ecriture du lot dans une transaction courte, seule section qui tient
+//!    le mutex du writer.
+//!
+//! Un curseur `hand_id` croissant garantit qu'une main non retraitable
+//! (texte brut illisible ou qui ne reparse plus, siege introuvable, siege
+//! non distribue dont `position_group` reste `NULL` a vie) n'est vue qu'une
+//! fois par passe. Une passe terminee est memorisee dans `settings`
+//! (`backfill_done_<nom>`) : les lancements suivants ne la refont pas (les
+//! mains importees ensuite sont calculees par l'import normal).
 
-use rusqlite::{params, Connection, OptionalExtension};
+use gr_core::HandRecord;
+use rusqlite::{params, Connection, OptionalExtension, Transaction};
 
 use crate::error::StoreError;
 use crate::repo::compute_seat_stats;
+use crate::store::Store;
 
 /// Tres au-dessus de la taille reelle d'une main (quelques Ko, meme la plus
 /// longue multiway du corpus) : marge large plutot qu'une estimation fine,
 /// `zstd::bulk::decompress` a juste besoin d'un plafond.
 const MAX_HAND_TEXT_BYTES: usize = 1_000_000;
 
+/// Nombre de mains par lot (M8-0) : le mutex du writer n'est tenu que le
+/// temps d'ecrire un lot (quelques millisecondes), et une interruption ne
+/// perd au plus qu'un lot.
+pub const BACKFILL_BATCH_SIZE: i64 = 500;
+
+/// Bilan d'une passe de rattrapage (M8-0).
+#[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
+pub struct BackfillReport {
+    /// Mains recalculees et ecrites.
+    pub processed: usize,
+    /// Mains candidates non retraitables (texte brut absent, illisible ou
+    /// qui ne reparse plus) : laissees telles quelles, sans etre retentees
+    /// aux lancements suivants.
+    pub skipped: usize,
+}
+
+/// Relit et reparse le texte brut d'une main (`None` si absent, illisible
+/// ou s'il ne reparse plus).
+fn load_hand(conn: &Connection, hand_id: i64) -> Result<Option<HandRecord>, StoreError> {
+    let raw: Option<Vec<u8>> = conn
+        .query_row(
+            "SELECT data FROM hand_raw WHERE hand_id = ?1",
+            [hand_id],
+            |row| row.get(0),
+        )
+        .optional()?;
+    let Some(compressed) = raw else {
+        return Ok(None);
+    };
+    let Ok(decompressed) = zstd::bulk::decompress(&compressed, MAX_HAND_TEXT_BYTES) else {
+        return Ok(None);
+    };
+    let Ok(text) = String::from_utf8(decompressed) else {
+        return Ok(None);
+    };
+    Ok(gr_parser_winamax::WinamaxParser::parse_hand(&text).ok())
+}
+
+/// `(player_id, pseudo)` de chaque ligne `hand_players` de la main.
+fn load_seats(conn: &Connection, hand_id: i64) -> Result<Vec<(i64, String)>, StoreError> {
+    let mut stmt = conn.prepare_cached(
+        "SELECT hp.player_id, p.screen_name FROM hand_players hp
+         JOIN players p ON p.id = hp.player_id
+         WHERE hp.hand_id = ?1",
+    )?;
+    let seats = stmt
+        .query_map([hand_id], |row| Ok((row.get(0)?, row.get(1)?)))?
+        .collect::<rusqlite::Result<Vec<_>>>()?;
+    Ok(seats)
+}
+
+/// Moteur commun aux trois rattrapages (M8-0) : parcourt les `hand_id`
+/// candidats (`candidates_sql`, parametres `?1` = curseur exclusif, `?2` =
+/// taille de lot, trie par `hand_id`) par lots, calcule chaque main avec
+/// `prepare` hors du mutex du writer, puis ecrit le lot avec `apply` dans
+/// une transaction courte. Marque la passe terminee dans `settings` sous
+/// `done_key`.
+fn run_batched<U>(
+    store: &Store,
+    done_key: &str,
+    candidates_sql: &str,
+    prepare: impl Fn(&Connection, i64, &HandRecord) -> Result<U, StoreError>,
+    apply: impl Fn(&Transaction<'_>, i64, &U) -> Result<(), StoreError>,
+) -> Result<BackfillReport, StoreError> {
+    if store.get_setting(done_key)?.as_deref() == Some("true") {
+        return Ok(BackfillReport::default());
+    }
+
+    let mut report = BackfillReport::default();
+    let mut cursor = 0i64;
+    loop {
+        let mut prepared: Vec<(i64, U)> = Vec::new();
+        {
+            let reader = store.reader()?;
+            let hand_ids: Vec<i64> = {
+                let mut stmt = reader.prepare_cached(candidates_sql)?;
+                let rows =
+                    stmt.query_map(params![cursor, BACKFILL_BATCH_SIZE], |row| row.get(0))?;
+                rows.collect::<rusqlite::Result<Vec<_>>>()?
+            };
+            let Some(&last) = hand_ids.last() else {
+                break;
+            };
+            cursor = last;
+            for hand_id in hand_ids {
+                match load_hand(&reader, hand_id)? {
+                    Some(hand) => prepared.push((hand_id, prepare(&reader, hand_id, &hand)?)),
+                    None => report.skipped += 1,
+                }
+            }
+        }
+
+        {
+            let mut writer = store.writer();
+            let tx = writer.transaction()?;
+            for (hand_id, update) in &prepared {
+                apply(&tx, *hand_id, update)?;
+            }
+            tx.commit()?;
+        }
+        report.processed += prepared.len();
+        // Laisse une chance aux autres ecrivains en attente du mutex avant
+        // le lot suivant (le mutex standard n'est pas equitable).
+        std::thread::yield_now();
+    }
+
+    store.set_setting(done_key, "true")?;
+    Ok(report)
+}
+
 /// Calcule `net_chips`/`net_bb` pour toutes les mains dont `hand_players` ne
 /// les a pas encore (`net_chips IS NULL`, marqueur des mains importees avant
-/// M6-3). Renvoie le nombre de mains retraitees. Une main dont le texte brut
-/// ne reparse plus (jamais observe, mais pas exclu par construction) est
-/// ignoree sans faire echouer le reste du lot.
+/// M6-3). Une main dont le texte brut ne reparse plus (jamais observe, mais
+/// pas exclu par construction) est comptee dans `skipped` sans faire echouer
+/// le reste.
 ///
 /// # Errors
-/// Renvoie une [`StoreError`] si l'ecriture SQLite echoue.
-pub(crate) fn backfill_net_chips(conn: &mut Connection) -> Result<usize, StoreError> {
-    let hand_ids: Vec<i64> = {
-        let mut stmt =
-            conn.prepare("SELECT DISTINCT hand_id FROM hand_players WHERE net_chips IS NULL")?;
-        let rows = stmt.query_map([], |row| row.get(0))?;
-        rows.collect::<rusqlite::Result<Vec<_>>>()?
-    };
-    if hand_ids.is_empty() {
-        return Ok(0);
-    }
-
-    let mut processed = 0usize;
-    let tx = conn.transaction()?;
-    for hand_id in hand_ids {
-        let raw: Option<Vec<u8>> = tx
-            .query_row(
-                "SELECT data FROM hand_raw WHERE hand_id = ?1",
-                [hand_id],
-                |row| row.get(0),
-            )
-            .optional()?;
-        let Some(compressed) = raw else { continue };
-        let Ok(decompressed) = zstd::bulk::decompress(&compressed, MAX_HAND_TEXT_BYTES) else {
-            continue;
-        };
-        let Ok(text) = String::from_utf8(decompressed) else {
-            continue;
-        };
-        let Ok(hand) = gr_parser_winamax::WinamaxParser::parse_hand(&text) else {
-            continue;
-        };
-
-        let mut stmt = tx.prepare(
-            "SELECT hp.player_id, p.screen_name FROM hand_players hp
-             JOIN players p ON p.id = hp.player_id
-             WHERE hp.hand_id = ?1",
-        )?;
-        let seats: Vec<(i64, String)> = stmt
-            .query_map([hand_id], |row| Ok((row.get(0)?, row.get(1)?)))?
-            .collect::<rusqlite::Result<Vec<_>>>()?;
-        drop(stmt);
-
-        for (player_id, pseudo) in seats {
-            let net_chips = gr_stats::compute_net_chips(&hand, &pseudo);
-            let net_bb = gr_stats::compute_net_bb(&hand, &pseudo);
-            tx.execute(
-                "UPDATE hand_players SET net_chips = ?1, net_bb = ?2
-                 WHERE hand_id = ?3 AND player_id = ?4",
-                params![net_chips, net_bb, hand_id, player_id],
-            )?;
-        }
-        processed += 1;
-    }
-    tx.commit()?;
-    Ok(processed)
+/// Renvoie une [`StoreError`] si une lecture ou une ecriture SQLite echoue.
+pub(crate) fn backfill_net_chips(store: &Store) -> Result<BackfillReport, StoreError> {
+    run_batched(
+        store,
+        "backfill_done_net_chips",
+        "SELECT DISTINCT hand_id FROM hand_players
+         WHERE net_chips IS NULL AND hand_id > ?1 ORDER BY hand_id LIMIT ?2",
+        |reader, hand_id, hand| {
+            Ok(load_seats(reader, hand_id)?
+                .into_iter()
+                .map(|(player_id, pseudo)| {
+                    (
+                        player_id,
+                        gr_stats::compute_net_chips(hand, &pseudo),
+                        gr_stats::compute_net_bb(hand, &pseudo),
+                    )
+                })
+                .collect::<Vec<_>>())
+        },
+        |tx, hand_id, seats| {
+            for (player_id, net_chips, net_bb) in seats {
+                tx.execute(
+                    "UPDATE hand_players SET net_chips = ?1, net_bb = ?2
+                     WHERE hand_id = ?3 AND player_id = ?4",
+                    params![net_chips, net_bb, hand_id, player_id],
+                )?;
+            }
+            Ok(())
+        },
+    )
 }
 
 /// Calcule `hand_players.hand_class` (PRD §13.5, ex. `'AKs'`, `'TT'`,
@@ -111,54 +216,29 @@ pub(crate) fn backfill_net_chips(conn: &mut Connection) -> Result<usize, StoreEr
 /// avant M7-7). **Hero uniquement** (meme garde que `hole_cards` dans
 /// `repo::insert_hand_players`) : les cartes des adversaires ne sont
 /// jamais connues avant un `Shows` en cours de main et ne sont pas
-/// persistees pour eux. Renvoie le nombre de mains retraitees.
+/// persistees pour eux.
 ///
 /// # Errors
-/// Renvoie une [`StoreError`] si l'ecriture SQLite echoue.
-pub(crate) fn backfill_hand_class(conn: &mut Connection) -> Result<usize, StoreError> {
-    let hand_ids: Vec<i64> = {
-        let mut stmt = conn.prepare(
-            "SELECT DISTINCT hand_id FROM hand_players WHERE hand_class IS NULL AND is_hero = 1",
-        )?;
-        let rows = stmt.query_map([], |row| row.get(0))?;
-        rows.collect::<rusqlite::Result<Vec<_>>>()?
-    };
-    if hand_ids.is_empty() {
-        return Ok(0);
-    }
-
-    let mut processed = 0usize;
-    let tx = conn.transaction()?;
-    for hand_id in hand_ids {
-        let raw: Option<Vec<u8>> = tx
-            .query_row(
-                "SELECT data FROM hand_raw WHERE hand_id = ?1",
-                [hand_id],
-                |row| row.get(0),
-            )
-            .optional()?;
-        let Some(compressed) = raw else { continue };
-        let Ok(decompressed) = zstd::bulk::decompress(&compressed, MAX_HAND_TEXT_BYTES) else {
-            continue;
-        };
-        let Ok(text) = String::from_utf8(decompressed) else {
-            continue;
-        };
-        let Ok(hand) = gr_parser_winamax::WinamaxParser::parse_hand(&text) else {
-            continue;
-        };
-
-        let hand_class = hand
-            .hero_cards
-            .map(|(a, b)| gr_stats::compute_hand_class(a, b));
-        tx.execute(
-            "UPDATE hand_players SET hand_class = ?1 WHERE hand_id = ?2 AND is_hero = 1",
-            params![hand_class, hand_id],
-        )?;
-        processed += 1;
-    }
-    tx.commit()?;
-    Ok(processed)
+/// Renvoie une [`StoreError`] si une lecture ou une ecriture SQLite echoue.
+pub(crate) fn backfill_hand_class(store: &Store) -> Result<BackfillReport, StoreError> {
+    run_batched(
+        store,
+        "backfill_done_hand_class",
+        "SELECT DISTINCT hand_id FROM hand_players
+         WHERE hand_class IS NULL AND is_hero = 1 AND hand_id > ?1 ORDER BY hand_id LIMIT ?2",
+        |_reader, _hand_id, hand| {
+            Ok(hand
+                .hero_cards
+                .map(|(a, b)| gr_stats::compute_hand_class(a, b)))
+        },
+        |tx, hand_id, hand_class| {
+            tx.execute(
+                "UPDATE hand_players SET hand_class = ?1 WHERE hand_id = ?2 AND is_hero = 1",
+                params![hand_class, hand_id],
+            )?;
+            Ok(())
+        },
+    )
 }
 
 /// Calcule position/profondeur/flags preflop-postflop/EV all-in
@@ -168,67 +248,37 @@ pub(crate) fn backfill_hand_class(conn: &mut Connection) -> Result<usize, StoreE
 /// seulement Hero : ces colonnes servent aussi aux adversaires pour les
 /// contextes de stats). Reutilise `repo::compute_seat_stats`, exactement
 /// la meme fonction que l'import normal (`repo::insert_hand_players`) —
-/// aucune divergence possible entre les deux chemins. Renvoie le nombre de
-/// mains retraitees.
+/// aucune divergence possible entre les deux chemins.
 ///
 /// # Errors
-/// Renvoie une [`StoreError`] si l'ecriture SQLite echoue.
-pub(crate) fn backfill_seat_stats(conn: &mut Connection) -> Result<usize, StoreError> {
-    let hand_ids: Vec<i64> = {
-        let mut stmt =
-            conn.prepare("SELECT DISTINCT hand_id FROM hand_players WHERE position_group IS NULL")?;
-        let rows = stmt.query_map([], |row| row.get(0))?;
-        rows.collect::<rusqlite::Result<Vec<_>>>()?
-    };
-    if hand_ids.is_empty() {
-        return Ok(0);
-    }
-
-    let mut processed = 0usize;
-    let tx = conn.transaction()?;
-    for hand_id in hand_ids {
-        let raw: Option<Vec<u8>> = tx
-            .query_row(
-                "SELECT data FROM hand_raw WHERE hand_id = ?1",
-                [hand_id],
-                |row| row.get(0),
-            )
-            .optional()?;
-        let Some(compressed) = raw else { continue };
-        let Ok(decompressed) = zstd::bulk::decompress(&compressed, MAX_HAND_TEXT_BYTES) else {
-            continue;
-        };
-        let Ok(text) = String::from_utf8(decompressed) else {
-            continue;
-        };
-        let Ok(hand) = gr_parser_winamax::WinamaxParser::parse_hand(&text) else {
-            continue;
-        };
-
-        let mut stmt = tx.prepare(
-            "SELECT hp.player_id, p.screen_name FROM hand_players hp
-             JOIN players p ON p.id = hp.player_id
-             WHERE hp.hand_id = ?1",
-        )?;
-        let seats: Vec<(i64, String)> = stmt
-            .query_map([hand_id], |row| Ok((row.get(0)?, row.get(1)?)))?
-            .collect::<rusqlite::Result<Vec<_>>>()?;
-        drop(stmt);
-
-        let positions = gr_stats::assign_positions(&hand);
-        let allin_event = gr_equity::detect_all_in_event(&hand);
-
-        for (player_id, pseudo) in seats {
-            let Some(seat_info) = hand.seats.iter().find(|s| s.pseudo == pseudo) else {
-                continue;
-            };
-            let s = compute_seat_stats(&hand, seat_info, &positions, allin_event.as_ref());
-            apply_seat_stats_update(&tx, hand_id, player_id, &s)?;
-        }
-        processed += 1;
-    }
-    tx.commit()?;
-    Ok(processed)
+/// Renvoie une [`StoreError`] si une lecture ou une ecriture SQLite echoue.
+pub(crate) fn backfill_seat_stats(store: &Store) -> Result<BackfillReport, StoreError> {
+    run_batched(
+        store,
+        "backfill_done_seat_stats",
+        "SELECT DISTINCT hand_id FROM hand_players
+         WHERE position_group IS NULL AND hand_id > ?1 ORDER BY hand_id LIMIT ?2",
+        |reader, hand_id, hand| {
+            let positions = gr_stats::assign_positions(hand);
+            let allin_event = gr_equity::detect_all_in_event(hand);
+            Ok(load_seats(reader, hand_id)?
+                .into_iter()
+                .filter_map(|(player_id, pseudo)| {
+                    let seat_info = hand.seats.iter().find(|s| s.pseudo == pseudo)?;
+                    Some((
+                        player_id,
+                        compute_seat_stats(hand, seat_info, &positions, allin_event.as_ref()),
+                    ))
+                })
+                .collect::<Vec<_>>())
+        },
+        |tx, hand_id, seats| {
+            for (player_id, stats) in seats {
+                apply_seat_stats_update(tx, hand_id, *player_id, stats)?;
+            }
+            Ok(())
+        },
+    )
 }
 
 /// Applique un [`SeatStats`](crate::repo::SeatStats) recalcule a la ligne
@@ -313,15 +363,12 @@ mod tests {
     use gr_parser_winamax::{split_hand_blocks, WinamaxParser};
 
     use super::*;
-    use crate::migrate::run_migrations;
-    use crate::repo::{insert_hands, HandInsert};
+    use crate::repo::HandInsert;
 
-    fn migrated_connection() -> Connection {
-        let mut conn = Connection::open_in_memory().expect("in-memory sqlite connection");
-        conn.execute_batch("PRAGMA foreign_keys = ON;")
-            .expect("enable foreign keys");
-        run_migrations(&mut conn).expect("migrations should apply");
-        conn
+    fn open_store() -> (tempfile::TempDir, Store) {
+        let dir = tempfile::tempdir().expect("temp dir");
+        let store = Store::open(dir.path()).expect("store should open");
+        (dir, store)
     }
 
     fn obelisk_hands() -> Vec<(String, gr_core::HandRecord)> {
@@ -353,29 +400,36 @@ mod tests {
 
     #[test]
     fn backfill_is_a_no_op_when_nothing_needs_it() {
-        let mut conn = migrated_connection();
+        let (_dir, store) = open_store();
         let hands = obelisk_hands();
         let inserts: Vec<HandInsert<'_>> = hands
             .iter()
             .map(|(raw_text, hand)| HandInsert { hand, raw_text })
             .collect();
-        insert_hands(&mut conn, Room::Winamax, &inserts).expect("insertion should succeed");
+        store
+            .insert_hands(Room::Winamax, &inserts)
+            .expect("insertion should succeed");
 
-        let processed = backfill_net_chips(&mut conn).expect("backfill should succeed");
+        let processed = backfill_net_chips(&store)
+            .expect("backfill should succeed")
+            .processed;
         assert_eq!(processed, 0, "l'import normal calcule deja net_chips");
     }
 
     #[test]
     fn backfill_recomputes_net_chips_matching_what_a_fresh_import_would_produce() {
-        let mut conn = migrated_connection();
+        let (_dir, store) = open_store();
         let hands = obelisk_hands();
         let inserts: Vec<HandInsert<'_>> = hands
             .iter()
             .map(|(raw_text, hand)| HandInsert { hand, raw_text })
             .collect();
-        insert_hands(&mut conn, Room::Winamax, &inserts).expect("insertion should succeed");
+        store
+            .insert_hands(Room::Winamax, &inserts)
+            .expect("insertion should succeed");
 
         let before: Vec<(i64, i64, Option<i64>)> = {
+            let conn = store.writer();
             let mut stmt = conn
                 .prepare("SELECT hand_id, player_id, net_chips FROM hand_players ORDER BY hand_id, player_id")
                 .unwrap();
@@ -385,11 +439,14 @@ mod tests {
                 .unwrap()
         };
 
-        clear_net_chips(&conn);
-        let processed = backfill_net_chips(&mut conn).expect("backfill should succeed");
+        clear_net_chips(&store.writer());
+        let processed = backfill_net_chips(&store)
+            .expect("backfill should succeed")
+            .processed;
         assert_eq!(processed, hands.len());
 
         let after: Vec<(i64, i64, Option<i64>)> = {
+            let conn = store.writer();
             let mut stmt = conn
                 .prepare("SELECT hand_id, player_id, net_chips FROM hand_players ORDER BY hand_id, player_id")
                 .unwrap();
@@ -419,29 +476,36 @@ mod tests {
 
     #[test]
     fn hand_class_backfill_is_a_no_op_when_nothing_needs_it() {
-        let mut conn = migrated_connection();
+        let (_dir, store) = open_store();
         let hands = obelisk_hands();
         let inserts: Vec<HandInsert<'_>> = hands
             .iter()
             .map(|(raw_text, hand)| HandInsert { hand, raw_text })
             .collect();
-        insert_hands(&mut conn, Room::Winamax, &inserts).expect("insertion should succeed");
+        store
+            .insert_hands(Room::Winamax, &inserts)
+            .expect("insertion should succeed");
 
-        let processed = backfill_hand_class(&mut conn).expect("backfill should succeed");
+        let processed = backfill_hand_class(&store)
+            .expect("backfill should succeed")
+            .processed;
         assert_eq!(processed, 0, "l'import normal calcule deja hand_class");
     }
 
     #[test]
     fn hand_class_backfill_recomputes_matching_what_a_fresh_import_would_produce() {
-        let mut conn = migrated_connection();
+        let (_dir, store) = open_store();
         let hands = obelisk_hands();
         let inserts: Vec<HandInsert<'_>> = hands
             .iter()
             .map(|(raw_text, hand)| HandInsert { hand, raw_text })
             .collect();
-        insert_hands(&mut conn, Room::Winamax, &inserts).expect("insertion should succeed");
+        store
+            .insert_hands(Room::Winamax, &inserts)
+            .expect("insertion should succeed");
 
         let before: Vec<(i64, Option<String>)> = {
+            let conn = store.writer();
             let mut stmt = conn
                 .prepare("SELECT hand_id, hand_class FROM hand_players WHERE is_hero = 1 ORDER BY hand_id")
                 .unwrap();
@@ -455,11 +519,14 @@ mod tests {
             "au moins une main du corpus devrait avoir une hand_class Hero calculee"
         );
 
-        clear_hand_class(&conn);
-        let processed = backfill_hand_class(&mut conn).expect("backfill should succeed");
+        clear_hand_class(&store.writer());
+        let processed = backfill_hand_class(&store)
+            .expect("backfill should succeed")
+            .processed;
         assert_eq!(processed, hands.len());
 
         let after: Vec<(i64, Option<String>)> = {
+            let conn = store.writer();
             let mut stmt = conn
                 .prepare("SELECT hand_id, hand_class FROM hand_players WHERE is_hero = 1 ORDER BY hand_id")
                 .unwrap();
@@ -638,19 +705,21 @@ mod tests {
 
     #[test]
     fn seat_stats_backfill_is_a_no_op_when_nothing_needs_it() {
-        let mut conn = migrated_connection();
+        let (_dir, store) = open_store();
         let hand = fully_dealt_hand();
-        insert_hands(
-            &mut conn,
-            Room::Winamax,
-            &[HandInsert {
-                hand: &hand,
-                raw_text: "irrelevant",
-            }],
-        )
-        .expect("insertion should succeed");
+        store
+            .insert_hands(
+                Room::Winamax,
+                &[HandInsert {
+                    hand: &hand,
+                    raw_text: "irrelevant",
+                }],
+            )
+            .expect("insertion should succeed");
 
-        let processed = backfill_seat_stats(&mut conn).expect("backfill should succeed");
+        let processed = backfill_seat_stats(&store)
+            .expect("backfill should succeed")
+            .processed;
         assert_eq!(
             processed, 0,
             "l'import normal calcule deja les stats de siege"
@@ -659,28 +728,186 @@ mod tests {
 
     #[test]
     fn seat_stats_backfill_recomputes_matching_what_a_fresh_import_would_produce_for_every_seat() {
-        let mut conn = migrated_connection();
+        let (_dir, store) = open_store();
         let hands = obelisk_hands();
         let inserts: Vec<HandInsert<'_>> = hands
             .iter()
             .map(|(raw_text, hand)| HandInsert { hand, raw_text })
             .collect();
-        insert_hands(&mut conn, Room::Winamax, &inserts).expect("insertion should succeed");
+        store
+            .insert_hands(Room::Winamax, &inserts)
+            .expect("insertion should succeed");
 
-        let before = seat_stats_snapshot(&conn);
+        let before = seat_stats_snapshot(&store.writer());
         assert!(
             before.iter().any(|(_, _, position, ..)| position.is_some()),
             "au moins un siege du corpus devrait avoir une position calculee"
         );
 
-        clear_seat_stats(&conn);
-        let processed = backfill_seat_stats(&mut conn).expect("backfill should succeed");
+        clear_seat_stats(&store.writer());
+        let processed = backfill_seat_stats(&store)
+            .expect("backfill should succeed")
+            .processed;
         assert_eq!(processed, hands.len());
 
-        let after = seat_stats_snapshot(&conn);
+        let after = seat_stats_snapshot(&store.writer());
         assert_eq!(
             before, after,
             "le retro-remplissage doit reproduire exactement le calcul de l'import normal, pour tous les sieges (pas seulement Hero)"
+        );
+    }
+
+    /// M8-0 (16/12) : les sieges « assis mais non distribues » du corpus reel
+    /// gardent `position_group` a `NULL` a vie ; avant M8-0, leurs mains
+    /// etaient donc reparsees a chaque lancement. Une passe terminee ne doit
+    /// plus etre refaite.
+    #[test]
+    fn a_completed_backfill_pass_is_not_repeated_at_the_next_launch() {
+        let (_dir, store) = open_store();
+        let hands = obelisk_hands();
+        let inserts: Vec<HandInsert<'_>> = hands
+            .iter()
+            .map(|(raw_text, hand)| HandInsert { hand, raw_text })
+            .collect();
+        store
+            .insert_hands(Room::Winamax, &inserts)
+            .expect("insertion should succeed");
+
+        let first = backfill_seat_stats(&store).expect("first pass should succeed");
+        assert!(
+            first.processed > 0,
+            "les mains avec un siege non distribue sont candidates a la premiere passe"
+        );
+
+        let second = backfill_seat_stats(&store).expect("second pass should succeed");
+        assert_eq!(second, BackfillReport::default());
+    }
+
+    /// Une main dont le texte brut ne reparse plus est comptee comme
+    /// ignoree, sans faire echouer la passe ni bloquer les autres mains.
+    #[test]
+    fn an_unparseable_hand_is_skipped_without_failing_the_pass() {
+        let (_dir, store) = open_store();
+        let hands = obelisk_hands();
+        let inserts: Vec<HandInsert<'_>> = hands
+            .iter()
+            .map(|(raw_text, hand)| HandInsert { hand, raw_text })
+            .collect();
+        store
+            .insert_hands(Room::Winamax, &inserts)
+            .expect("insertion should succeed");
+        clear_net_chips(&store.writer());
+        let garbage = zstd::bulk::compress(b"not a hand", 3).expect("compress");
+        store
+            .writer()
+            .execute(
+                "UPDATE hand_raw SET data = ?1 WHERE hand_id = (SELECT MIN(hand_id) FROM hand_raw)",
+                [garbage],
+            )
+            .expect("corrupting one raw hand should succeed");
+
+        let report = backfill_net_chips(&store).expect("backfill should succeed");
+        assert_eq!(report.skipped, 1);
+        assert_eq!(report.processed, hands.len() - 1);
+    }
+
+    /// Toutes les mains du corpus commite (`fixtures/winamax/**`, summaries
+    /// exclus) : ~1700 mains, assez pour qu'un rattrapage dure plusieurs
+    /// secondes en build de test.
+    fn whole_corpus_hands() -> Vec<(String, gr_core::HandRecord)> {
+        fn walk(dir: &Path, out: &mut Vec<std::path::PathBuf>) {
+            for entry in std::fs::read_dir(dir).expect("fixtures dir should be readable") {
+                let path = entry.expect("dir entry").path();
+                if path.is_dir() {
+                    walk(&path, out);
+                } else if path.extension().is_some_and(|e| e == "txt")
+                    && !path
+                        .file_name()
+                        .is_some_and(|n| n.to_string_lossy().to_lowercase().contains("summary"))
+                {
+                    out.push(path);
+                }
+            }
+        }
+        let mut files = Vec::new();
+        walk(
+            &Path::new(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/winamax"),
+            &mut files,
+        );
+        files.sort();
+        let mut hands = Vec::new();
+        for file in files {
+            let text = std::fs::read_to_string(&file).expect("fixture should be readable");
+            let (blocks, _offset) = split_hand_blocks(&text);
+            for block in blocks {
+                if let Ok(hand) = WinamaxParser::parse_hand(block) {
+                    hands.push((block.to_string(), hand));
+                }
+            }
+        }
+        hands
+    }
+
+    /// M8-0 (16/12) : un rattrapage en cours ne doit jamais bloquer une
+    /// ecriture concurrente (ex. `set_filter_state` depuis l'UI) plus d'une
+    /// seconde. Avant M8-0, le rattrapage tenait le mutex du writer pendant
+    /// toute sa duree (une seule transaction), ce qui figeait la fenetre.
+    #[test]
+    fn a_running_backfill_never_blocks_a_concurrent_write_for_more_than_one_second() {
+        use std::sync::atomic::{AtomicBool, Ordering};
+        use std::sync::Arc;
+        use std::time::{Duration, Instant};
+
+        let dir = tempfile::tempdir().expect("temp dir");
+        let store = Arc::new(crate::Store::open(dir.path()).expect("store should open"));
+        let hands = whole_corpus_hands();
+        assert!(
+            hands.len() > 1000,
+            "le corpus devrait compter plus de 1000 mains"
+        );
+        let inserts: Vec<HandInsert<'_>> = hands
+            .iter()
+            .map(|(raw_text, hand)| HandInsert { hand, raw_text })
+            .collect();
+        store
+            .insert_hands(Room::Winamax, &inserts)
+            .expect("insertion should succeed");
+        clear_seat_stats(&store.writer());
+
+        let finished = Arc::new(AtomicBool::new(false));
+        let worker = {
+            let store = Arc::clone(&store);
+            let finished = Arc::clone(&finished);
+            std::thread::spawn(move || {
+                let result = store.backfill_seat_stats();
+                finished.store(true, Ordering::SeqCst);
+                result
+            })
+        };
+
+        let mut writes_during_backfill = 0u32;
+        let mut slowest = Duration::ZERO;
+        while !finished.load(Ordering::SeqCst) {
+            let started = Instant::now();
+            store
+                .set_setting("test_concurrent_write", "\"x\"")
+                .expect("concurrent write should succeed");
+            slowest = slowest.max(started.elapsed());
+            writes_during_backfill += 1;
+            std::thread::sleep(Duration::from_millis(20));
+        }
+        worker
+            .join()
+            .expect("backfill thread should not panic")
+            .expect("backfill should succeed");
+
+        assert!(
+            writes_during_backfill >= 2,
+            "le rattrapage devrait durer assez longtemps pour observer des ecritures concurrentes"
+        );
+        assert!(
+            slowest < Duration::from_secs(1),
+            "une ecriture concurrente a attendu {slowest:?} pendant le rattrapage"
         );
     }
 }

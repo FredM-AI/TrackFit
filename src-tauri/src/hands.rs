@@ -42,7 +42,7 @@ pub struct HandListRowPayload {
 /// `perf_hands`), pas la peine de le repayer a chaque page demandee pendant
 /// le defilement — le frontend l'appelle une seule fois par changement de
 /// filtre, pas par page.
-#[tauri::command]
+#[tauri::command(async)]
 pub fn get_hands_count(
     since_ms: Option<i64>,
     until_ms: Option<i64>,
@@ -59,7 +59,7 @@ pub fn get_hands_count(
 
 /// Page de la liste des mains (PRD §13.4), la plus recente d'abord, scope
 /// au profil Hero actif et filtrable par periode (M6-1).
-#[tauri::command]
+#[tauri::command(async)]
 pub fn get_hands_page(
     limit: i64,
     offset: i64,
@@ -106,7 +106,7 @@ pub struct TagPayload {
 
 /// Tags connus (M6-5 n'en affiche que les 9 predefinis, mais la commande
 /// reste generique pour M7-4).
-#[tauri::command]
+#[tauri::command(async)]
 pub fn list_tags(state: State<'_, ImportState>) -> Result<Vec<TagPayload>, String> {
     let tags: Vec<TagRow> = state.store.list_tags().map_err(|e| e.to_string())?;
     Ok(tags
@@ -121,7 +121,7 @@ pub fn list_tags(state: State<'_, ImportState>) -> Result<Vec<TagPayload>, Strin
 
 /// Applique `tag_id` a chaque main de `hand_ids` (PRD §13.4 : "selection
 /// multiple -> tag en masse").
-#[tauri::command]
+#[tauri::command(async)]
 pub fn tag_hands(
     hand_ids: Vec<i64>,
     tag_id: i64,

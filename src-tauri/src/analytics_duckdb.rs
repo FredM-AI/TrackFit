@@ -156,7 +156,7 @@ impl AnalyticsSyncState {
 /// Reconstruit entierement l'index analytique DuckDB (bouton Parametres,
 /// PRD §7.3/ADR-002). Erreur explicite si `analytics-duckdb` n'est pas
 /// compilee dans ce build, ou si l'ouverture au demarrage a echoue.
-#[tauri::command]
+#[tauri::command(async)]
 pub fn reconstruct_analytics_index(state: State<'_, AnalyticsSyncState>) -> Result<usize, String> {
     #[cfg(feature = "analytics-duckdb")]
     {

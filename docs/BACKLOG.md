@@ -24,7 +24,7 @@ Le calendrier est serré. En cas de retard, les stories **C** glissent d'abord e
 
 - **Fait :** M0 à M7 (certaines stories en périmètre réduit ou différées en V2, voir `docs/V2.md`). `main` à jour (dernier merge : PR #63).
 - **En attente de validation par Frédéric (`just dev`) :** correctif PR #63 — colonne « Position » remplie sur l'écran Mains, données visibles dans les rapports et la grille 13×13 (rattrapage en tâche de fond au démarrage).
-- **Restant :** M4-8 et M5-5 (vérifications), puis M8-0 à M8-11 (prochaine story : **M8-0**, gel de la fenêtre constaté le 16/12). Ordre recommandé en tête du jalon M8.
+- **Restant :** M4-8 et M5-5 (vérifications), puis M8-1 à M8-11 (M8-0 fait le 16/12, prochaine story : **M8-7**). Ordre recommandé en tête du jalon M8.
 - **Revue complète du 16/12 (specs, code, architecture) :** constats répartis en stories M8-0 (élargie), M8-7 à M8-11 et en entrées « Revue du 16/12 » dans « Idées / à trier ». Points forts confirmés : règles R-NOPANIC, R-MONEY, R-I18N, R-NET respectées ; stats préflop et KPIs bien testés.
 - **Noté pour la V1.1 :** détail d'un tournoi inaccessible, double barre de défilement (Tournois, Mains), périodes en liste déroulante (voir « Idées / à trier »).
 - **Hors git :** `images/` (cartes à jouer pour la V2), volontairement non versionné.
@@ -666,7 +666,7 @@ Feature `analytics-duckdb`, synchronisation incrémentale par curseur, bouton «
 
 > **Ordre recommandé après la revue du 16/12 :** M8-0 → M8-7, M8-8, M8-9 → M4-8, M5-5 → M8-11 → M8-10 → M8-2, M8-3, M8-6. Si le temps manque, M8-1, M8-4 et M8-5 glissent en V1.1.
 
-### M8-0 · Correctif : gel de la fenêtre (commandes sur le thread principal, rattrapages) · M · `TODO` (ADR-001)
+### M8-0 · Correctif : gel de la fenêtre (commandes sur le thread principal, rattrapages) · M · `DONE` — le 16/12 (ADR-001)
 Constaté le 16/12 via `just dev` : la fenêtre « ne répond pas » au démarrage. `backfill_seat_stats` (PR #63) retraite les 61 966 mains réelles dans **une seule transaction**, en tenant le mutex du writer SQLite du début à la fin (lent en build debug). Pendant ce temps, la commande synchrone `set_filter_state` attend ce mutex et fige toute la fenêtre. Rien n'étant validé avant la fin, fermer l'app fait tout repartir de zéro (probable cause de l'absence d'effet de la PR #63 le 30/09).
 
 **Cause racine (revue du 16/12) :** les 38 commandes Tauri sont synchrones, donc exécutées par Tauri 2 sur le thread de la fenêtre. Conséquences au-delà des rattrapages :
@@ -682,6 +682,12 @@ Constaté le 16/12 via `just dev` : la fenêtre « ne répond pas » au démarra
 - Une main non retraitable (relecture en échec, siège introuvable, bouton mort sans position) est marquée comme traitée et journalisée au niveau WARN (sans contenu de main, R-PRIVACY), au lieu d'être retentée à chaque lancement ([crates/gr-store/src/backfill.rs](../crates/gr-store/src/backfill.rs), les `continue` silencieux).
 - `[profile.dev.package.*]` : `opt-level = 1` pour `gr-parser-winamax`, `gr-stats` et `gr-store` (comme `gr-equity`), pour que `just dev` reste utilisable sur le Celeron.
 - Test : un rattrapage en cours n'empêche pas une écriture concurrente (`set_setting`) d'aboutir en moins de 1 s.
+
+**Réalisé (16/12) :**
+- Les 38 commandes sont en `#[tauri::command(async)]` (exécutées par Tauri sur son pool de threads). Le test `no_tauri_command_runs_on_the_window_thread` échoue si une commande synchrone est ajoutée. **Pas de test de bout en bout** de l'annulation d'un import depuis l'UI : la logique d'annulation est déjà couverte par `gr-ingest` (`stops_before_the_next_file_once_cancelled`) ; le blocage venait uniquement du thread d'exécution. À vérifier par Frédéric via `just dev` (import d'un dossier, puis Annuler).
+- Rattrapages : lecture/reparse/calcul via le pool de lecture, sans le mutex du writer ; écriture par lots de 500 dans une transaction courte ; curseur `hand_id` ; passe terminée mémorisée dans `settings` (`backfill_done_net_chips`, `backfill_done_hand_class`, `backfill_done_seat_stats`). Test de concurrence sur tout le corpus (1683 mains) : 11,9 s d'attente avant, < 1 s après.
+- Les mains non retraitables sont comptées (`BackfillReport::skipped`) et journalisées en WARN, mais les journaux restent vides tant que M8-7 n'est pas fait.
+- L'écart avec l'ADR-001 (mutex partagé au lieu d'une tâche d'écriture dédiée) reste en place ; le mutex n'est plus tenu que pendant des écritures courtes. À consigner dans M8-11.
 
 ### M8-1 · Écran Paramètres complet · M · `TODO` (§13.9)
 ### M8-2 · Sauvegardes hebdomadaires et restauration · M · `TODO` (§17.2, D33)

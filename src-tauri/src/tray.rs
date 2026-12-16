@@ -45,7 +45,7 @@ fn is_tray_notice_shown(store: &Store) -> bool {
 ///
 /// # Errors
 /// Renvoie une erreur si l'ecriture SQLite echoue.
-#[tauri::command]
+#[tauri::command(async)]
 pub fn mark_tray_notice_shown(state: State<'_, ImportState>) -> Result<(), String> {
     state
         .store

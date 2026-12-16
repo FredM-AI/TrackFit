@@ -18,6 +18,7 @@ mod summary_repo;
 mod tags;
 mod ticket_types;
 
+pub use backfill::{BackfillReport, BACKFILL_BATCH_SIZE};
 pub use error::StoreError;
 pub use hero::HeroProfileRow;
 pub use import_log::{ImportErrorRow, ImportFileProgress, NewImportError};

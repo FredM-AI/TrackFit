@@ -39,7 +39,7 @@ impl From<ImportErrorRow> for ImportErrorPayload {
 
 /// Liste les erreurs d'import (`status = None` pour tout, `Some("OPEN")`
 /// pour l'onglet par defaut).
-#[tauri::command]
+#[tauri::command(async)]
 pub fn list_import_errors(
     state: State<'_, ImportState>,
     status: Option<String>,
@@ -68,7 +68,7 @@ impl From<ReparseOutcome> for ReparseOutcomePayload {
 }
 
 /// Action "Reparser" : relit le texte brut conserve et retente le parsing.
-#[tauri::command]
+#[tauri::command(async)]
 pub fn reparse_import_error_cmd(
     state: State<'_, ImportState>,
     error_id: i64,
@@ -79,7 +79,7 @@ pub fn reparse_import_error_cmd(
 }
 
 /// Action "Ignorer" : marque l'erreur comme traitee sans reparser.
-#[tauri::command]
+#[tauri::command(async)]
 pub fn ignore_import_error(state: State<'_, ImportState>, error_id: i64) -> Result<(), String> {
     state
         .store

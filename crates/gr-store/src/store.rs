@@ -8,7 +8,7 @@ use rusqlite::Connection;
 
 use gr_core::TournamentSummary;
 
-use crate::backfill;
+use crate::backfill::{self, BackfillReport};
 use crate::error::StoreError;
 use crate::hero::{self, HeroProfileRow};
 use crate::import_log::{self, ImportErrorRow, ImportFileProgress, NewImportError};
@@ -246,41 +246,38 @@ impl Store {
     }
 
     /// Calcule `net_chips`/`net_bb` pour les mains importees avant M6-3
-    /// (colonnes prevues depuis M2-1, jamais calculees jusqu'ici). Sans
-    /// effet (renvoie `0`) si tout est deja a jour — appelable a chaque
-    /// demarrage sans cout notable une fois le rattrapage initial fait.
+    /// (colonnes prevues depuis M2-1, jamais calculees jusqu'ici). Par lots,
+    /// sans tenir le mutex du writer pendant les calculs (M8-0) ; sans effet
+    /// une fois une passe complete terminee.
     ///
     /// # Errors
     /// Renvoie une [`StoreError`] si l'ecriture SQLite echoue.
-    pub fn backfill_net_chips(&self) -> Result<usize, StoreError> {
-        let mut writer = self.writer();
-        backfill::backfill_net_chips(&mut writer)
+    pub fn backfill_net_chips(&self) -> Result<BackfillReport, StoreError> {
+        backfill::backfill_net_chips(self)
     }
 
     /// Calcule `hand_players.hand_class` (PRD §13.5, grille 13×13) pour les
     /// mains Hero importees avant M7-7 (colonne prevue depuis M2-1, jamais
-    /// calculee jusqu'ici). Sans effet (renvoie `0`) si tout est deja a
-    /// jour — appelable a chaque demarrage sans cout notable une fois le
-    /// rattrapage initial fait.
+    /// calculee jusqu'ici). Par lots, sans tenir le mutex du writer pendant
+    /// les calculs (M8-0) ; sans effet une fois une passe complete terminee.
     ///
     /// # Errors
     /// Renvoie une [`StoreError`] si l'ecriture SQLite echoue.
-    pub fn backfill_hand_class(&self) -> Result<usize, StoreError> {
-        let mut writer = self.writer();
-        backfill::backfill_hand_class(&mut writer)
+    pub fn backfill_hand_class(&self) -> Result<BackfillReport, StoreError> {
+        backfill::backfill_hand_class(self)
     }
 
     /// Calcule position/profondeur/flags preflop-postflop/EV all-in (PRD
     /// §10.2/§10.3/§10.4/§10.6, M4-3/M4-4/M5-4) pour les mains importees
     /// avant que ces stories ne cablent ce calcul (trouve le 30/09 : mains
-    /// reelles importees le 28/09, avant M4-3/M4-4 le 29/09). Sans effet
-    /// (renvoie `0`) si tout est deja a jour.
+    /// reelles importees le 28/09, avant M4-3/M4-4 le 29/09). Par lots,
+    /// sans tenir le mutex du writer pendant les calculs (M8-0) ; sans effet
+    /// une fois une passe complete terminee.
     ///
     /// # Errors
     /// Renvoie une [`StoreError`] si l'ecriture SQLite echoue.
-    pub fn backfill_seat_stats(&self) -> Result<usize, StoreError> {
-        let mut writer = self.writer();
-        backfill::backfill_seat_stats(&mut writer)
+    pub fn backfill_seat_stats(&self) -> Result<BackfillReport, StoreError> {
+        backfill::backfill_seat_stats(self)
     }
 
     /// Cree un profil Hero (M3-1/M3-5, D19). Si `is_default` est vrai, les

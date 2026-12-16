@@ -134,7 +134,7 @@ pub fn resume(app: &AppHandle, store: &Arc<Store>, watcher_state: &WatcherState)
 /// Persiste les dossiers a surveiller en temps reel (M3-1, fin de
 /// l'assistant : les dossiers choisis pour l'import initial) et (re)demarre
 /// le watcher dessus immediatement, sans attendre un redemarrage de l'app.
-#[tauri::command]
+#[tauri::command(async)]
 pub fn set_watched_roots(
     app: AppHandle,
     state: State<'_, ImportState>,

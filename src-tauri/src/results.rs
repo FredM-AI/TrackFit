@@ -254,7 +254,7 @@ fn downsample_profit_curve(points: Vec<ProfitCurvePoint>) -> Vec<ProfitCurvePoin
 }
 
 /// Instantane de l'ecran Resultats (M6-3), scope au profil Hero actif.
-#[tauri::command]
+#[tauri::command(async)]
 pub fn get_results_snapshot(
     state: State<'_, ImportState>,
     since_ms: Option<i64>,

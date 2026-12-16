@@ -102,7 +102,7 @@ fn list_row_from(
 /// `None` = tout l'historique). Le frontend virtualise l'affichage
 /// (`@tanstack/react-virtual`) plutot que de paginer cote backend : le volume
 /// reel (quelques milliers de tournois) tient sans souci en memoire.
-#[tauri::command]
+#[tauri::command(async)]
 pub fn get_tournaments_list(
     since_ms: Option<i64>,
     until_ms: Option<i64>,
@@ -214,7 +214,7 @@ pub struct TournamentDetailPayload {
 /// Detail d'un tournoi (PRD §13.3), scope au profil Hero actif. `None` si
 /// aucun profil actif ou si ce tournoi n'a aucune main du Hero (id invalide
 /// ou tournoi d'un autre profil).
-#[tauri::command]
+#[tauri::command(async)]
 pub fn get_tournament_detail(
     tournament_id: i64,
     state: State<'_, ImportState>,
