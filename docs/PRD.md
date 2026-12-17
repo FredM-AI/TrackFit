@@ -1,7 +1,7 @@
 # PRD — Graphite, tracker de poker MTT pour Windows
 
 > **Nom de code :** Graphite (provisoire, modifiable)
-> **Version du PRD :** 1.1 — 16/12/2026 (historique ci-dessous)
+> **Version du PRD :** 1.2 — 17/12/2026 (historique ci-dessous)
 > **Auteur / Product Owner :** Frédéric
 > **Destinataire :** Claude Code (développement), Frédéric (validation)
 > **Documents liés :** `CLAUDE.md` (conventions de dev), `docs/BACKLOG.md` (épics, user stories, jalons), `docs/adr/` (décisions d'architecture), `docs/V2.md` (périmètre V2)
@@ -12,6 +12,7 @@
 |---|---|---|
 | 1.0 | 26/09/2026 | Version initiale. |
 | 1.1 | 16/12/2026 | Périmètre V1 recalé sur les décisions de Frédéric (29/09, 30/09, 16/12) : phases du tournoi, leaks/benchmarks, tags et notes, classification des adversaires et compteurs incrémentaux passent en **V2** ; constructeur de rapports limité aux 5 rapports prédéfinis ; filtres de la v1.0 limités à dates + profil Hero + presets, les autres en **V1.1** avec une refonte de l'affichage. ADR déplacées dans `docs/adr/` (§7.4). Sauvegarde automatique mensuelle, 4 conservées (D33, §17.2). Freerolls exclus des ROI mais pas de l'ABI (§9.1). Sections concernées marquées « (V2) » ou « (V1.1) ». |
+| 1.2 | 17/12/2026 | Roadmap post-v1.0 (`docs/ROADMAP.md`) : v1.1 = fiabilité, cohérence et filtres ; **leaks et benchmarks avancés en v1.2** ; parsers iPoker et 888 repoussés en **V3+** (D1, §5). Les marques « (V2) » des sections §12 restent à lire avec la roadmap. |
 
 ---
 
@@ -34,7 +35,7 @@ Utilisateurs : Frédéric et quelques amis. Diffusion : exécutable portable. É
 
 | # | Sujet | Décision |
 |---|---|---|
-| D1 | Rooms | **Winamax** en V1. Architecture multi-room par plugins de parsing. iPoker / 888 en V1.1 (voir §6.4 : conflit devise sur ACR). |
+| D1 | Rooms | **Winamax** en V1. Architecture multi-room par plugins de parsing. iPoker / 888 en V3+ (révision 1.2 ; voir §6.4 : conflit devise sur ACR). |
 | D2 | Formats | **MTT uniquement** : classiques, Space KO, Mystery KO, PKO, freerolls, tournois joués via tickets, satellites. Pas de cash game ni d'Expresso en V1. |
 | D3 | Stack | **Tauri 2 (Rust) + React/TypeScript** |
 | D4 | Stockage | **SQLite** (vérité, import, futur HUD) + **DuckDB** (rapports analytiques) — voir ADR-002 |
@@ -150,9 +151,11 @@ Pas de cash game, Expresso/Spin ni Omaha. Pas de HUD en overlay (V2). Pas de fic
 | Version | Contenu |
 |---|---|
 | **V1.0** (fin 2026) | Winamax FR MTT ; import temps réel et en masse ; summaries ; résultats ; stats Hero ; profondeurs ; EV all-in ; 5 rapports prédéfinis + grille 13×13 ; replayer ; filtres dates + profil Hero + presets ; logs ; sauvegardes ; i18n FR/EN ; exe portable |
-| **V1.1** | Parsers iPoker et 888 (en €) ; simulateur de downswing ; ajustements des benchmarks ; filtres restants du §11 avec une refonte de l'affichage plus conviviale (listes déroulantes, périodes enregistrées) |
-| **V2** | Recherche de joueur et fiche détaillée ; **HUD overlay** (stats statiques puis contextuelles, popups, notes) ; tiling des tables en option ; phases du tournoi ; leaks et benchmarks ; tags et notes ; classification des adversaires ; compteurs incrémentaux ; constructeur de rapports complet (voir `docs/V2.md`) |
-| **V3+** | ICM (calcul hors session) ; analyse push/fold post-session ; export de mains ; IA (diagnostic par LLM) |
+| **V1.1** | Fiabilité et cohérence (corrections de l'audit UX du 17/12) ; filtres restants du §11 avec une refonte de l'affichage plus conviviale (listes déroulantes, périodes enregistrées) ; paramètres reportés de la v1.0 ; campagne de performance (détail : `docs/ROADMAP.md`) |
+| **V1.2** | Leaks et benchmarks (§12) ; lisibilité des mains, du Replayer et des rapports |
+| **Ensuite** | Tags et notes ; phases du tournoi ; constructeur de rapports complet ; simulateur de downswing (non priorisés) |
+| **V2** | Recherche de joueur et fiche détaillée ; **HUD overlay** (stats statiques puis contextuelles, popups, notes) ; tiling des tables en option ; classification des adversaires ; compteurs incrémentaux (voir `docs/V2.md`) |
+| **V3+** | Parsers iPoker et 888 (en €) ; ICM (calcul hors session) ; analyse push/fold post-session ; export de mains ; IA (diagnostic par LLM) |
 
 ---
 
