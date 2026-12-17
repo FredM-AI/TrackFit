@@ -9,15 +9,34 @@ export function SortButton({
   sort,
   onSort,
   alignRight = false,
+  iconOnly,
 }: {
   label: ReactNode
   sortKey: string
   sort: SortState | null
   onSort: (key: string) => void
   alignRight?: boolean
+  /** Fleche seule (le libelle est affiche a cote, avec son infobulle,
+   * M9-7) : `iconOnly` est alors le nom accessible du bouton. */
+  iconOnly?: string
 }) {
   const active = sort?.key === sortKey
   const Icon = active && sort.dir === 'desc' ? ArrowDown : ArrowUp
+  if (iconOnly) {
+    return (
+      <button
+        type="button"
+        aria-label={iconOnly}
+        title={iconOnly}
+        onClick={() => onSort(sortKey)}
+        className={`inline-flex shrink-0 items-center hover:text-[var(--color-text-primary)] ${
+          active ? 'text-[var(--color-text-primary)]' : 'opacity-40'
+        }`}
+      >
+        <Icon aria-hidden className="size-3" />
+      </button>
+    )
+  }
   return (
     <button
       type="button"

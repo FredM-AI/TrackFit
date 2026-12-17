@@ -54,6 +54,13 @@ export function PreferencesSections() {
           min={1}
           max={10000}
         />
+        <NumberSetting
+          settingKey="min_results_sample"
+          value={settings.min_results_sample}
+          label={t('settings.general.minResultsSample')}
+          min={1}
+          max={10000}
+        />
       </Section>
 
       <Section title={t('settings.general.resultsTitle')}>

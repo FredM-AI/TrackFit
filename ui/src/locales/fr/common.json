@@ -10,6 +10,7 @@
     "reports": "Rapports",
     "leaks": "Leaks",
     "replayer": "Replayer",
+    "glossary": "Glossaire",
     "settings": "Paramètres",
     "logs": "Logs"
   },
@@ -79,6 +80,7 @@
       "statsTitle": "Stats",
       "sessionGap": "Fin de session après une pause de (minutes)",
       "minSampleSize": "Seuil d'échantillon (valeurs grisées en dessous)",
+      "minResultsSample": "Seuil d'échantillon des résultats (tournois)",
       "resultsTitle": "Résultats",
       "ticketValuation": "Valeur des tickets",
       "ticketValuationFace": "Valeur faciale",
@@ -176,23 +178,23 @@
     }
   },
   "results": {
-    "profitCurveTitle": "Courbe de profit (G1)",
+    "profitCurveTitle": "Courbe de profit",
     "chipCurve": {
-      "title": "Jetons réels vs EV all-in (G2)",
+      "title": "Jetons réels vs EV all-in",
       "real": "Jetons réels",
       "evAdjusted": "Ajusté EV all-in",
       "empty": "Aucune main avec jetons calculés pour l'instant."
     },
     "volume": {
-      "title": "Volume de tournois (G6)",
+      "title": "Volume de tournois",
       "empty": "Aucun tournoi pour l'instant."
     },
     "roiByBuyin": {
-      "title": "ROI par buy-in (G3)",
+      "title": "ROI par buy-in",
       "empty": "Aucun tournoi pour l'instant."
     },
     "finishDistribution": {
-      "title": "Distribution des places (G5)",
+      "title": "Distribution des places",
       "empty": "Aucun tournoi avec place et inscrits connus pour l'instant."
     },
     "additionalKpis": {
@@ -506,5 +508,11 @@
     "import_error_not_reparsable": "Cette erreur ne peut pas être reparsée : le texte de la main n'a pas été conservé.",
     "analytics_unavailable": "L'index analytique n'est pas disponible dans cette version, ou n'a pas pu s'ouvrir au démarrage.",
     "file_unreadable": "Un fichier ou un dossier n'a pas pu être lu."
+  },
+  "sample": {
+    "lowResults": "Échantillon faible : {count, plural, one {# tournoi} other {# tournois}} (seuil {threshold})"
+  },
+  "sort": {
+    "by": "Trier par {label}"
   }
 }

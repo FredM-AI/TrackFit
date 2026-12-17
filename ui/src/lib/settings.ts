@@ -17,6 +17,15 @@ export function useMinSampleSize(): number {
   return useAppSettings().data?.min_sample_size ?? DEFAULT_MIN_SAMPLE_SIZE
 }
 
+/** Seuil d'echantillon des resultats, en tournois (M9-7). */
+export const DEFAULT_MIN_RESULTS_SAMPLE = 30
+
+/** Nombre de tournois sous lequel ROI, ITM, €/h, place moyenne et % de
+ * tables finales sont grises (reglable, M9-7). */
+export function useMinResultsSample(): number {
+  return useAppSettings().data?.min_results_sample ?? DEFAULT_MIN_RESULTS_SAMPLE
+}
+
 /** Reglages qui changent des valeurs affichees ailleurs (resultats,
  * sessions) : leur mise a jour rafraichit tous les ecrans. */
 const KEYS_AFFECTING_OTHER_SCREENS = new Set([
@@ -24,6 +33,7 @@ const KEYS_AFFECTING_OTHER_SCREENS = new Set([
   'final_table_seats',
   'session_gap_minutes',
   'min_sample_size',
+  'min_results_sample',
 ])
 
 /** Enregistre un reglage et met a jour le cache (M8-1). */

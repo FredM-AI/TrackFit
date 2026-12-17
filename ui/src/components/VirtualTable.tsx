@@ -83,7 +83,9 @@ export function VirtualTable({
               key={col.key}
               role="columnheader"
               aria-sort={col.sortable ? ariaSort(sort, col.key) : undefined}
-              className={col.align === 'right' ? 'truncate text-right' : 'truncate'}
+              // Pas de `truncate` sur la cellule : il couperait l'infobulle
+              // d'un en-tete (M9-7) ; le texte est tronque a l'interieur.
+              className={col.align === 'right' ? 'min-w-0 text-right' : 'min-w-0'}
             >
               {col.sortable && onSort ? (
                 <SortButton
@@ -94,7 +96,11 @@ export function VirtualTable({
                   alignRight={col.align === 'right'}
                 />
               ) : (
-                col.header
+                typeof col.header === 'string' ? (
+                  <span className="block truncate">{col.header}</span>
+                ) : (
+                  col.header
+                )
               )}
             </div>
           ))}

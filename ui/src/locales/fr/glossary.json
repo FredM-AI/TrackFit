@@ -1,0 +1,192 @@
+{
+  "title": "Glossaire",
+  "intro": "Toutes les définitions utilisées dans Graphite : résultats, stats, lignes préflop et positions.",
+  "search": "Rechercher un terme",
+  "noMatch": "Aucun terme ne correspond.",
+  "seeGlossary": "Voir le glossaire",
+  "categories": {
+    "results": "Résultats",
+    "preflop": "Stats préflop",
+    "postflop": "Stats postflop",
+    "lines": "Lignes préflop",
+    "table": "Table et échantillon"
+  },
+  "terms": {
+    "profit": {
+      "name": "Profit",
+      "definition": "Gains totaux (prize pool, bounties et tickets gagnés) moins le coût des inscriptions et ré-entrées."
+    },
+    "roi": {
+      "name": "ROI",
+      "definition": "Return on investment : (gains − coût) / coût, sur les tournois payants uniquement. Les freerolls restent dans le profit, pas dans le ROI."
+    },
+    "itm": {
+      "name": "ITM",
+      "definition": "In the money : part des tournois où vous avez gagné une part du prize pool ou un ticket."
+    },
+    "abi": {
+      "name": "ABI",
+      "definition": "Average buy-in : coût moyen par tournoi, ré-entrées comprises. Les freerolls comptent au dénominateur."
+    },
+    "cost": {
+      "name": "Coût",
+      "definition": "Somme des buy-ins (prize + bounty + frais) de toutes les entrées, ajustée selon la valeur donnée aux tickets."
+    },
+    "fees": {
+      "name": "Frais",
+      "definition": "Part du buy-in prélevée par la salle (rake), sur toutes les entrées."
+    },
+    "tournaments": {
+      "name": "Tournois",
+      "definition": "Nombre de tournois joués sur la période ; une ré-entrée ne compte pas comme un nouveau tournoi."
+    },
+    "allinEvDiff": {
+      "name": "Écart EV all-in",
+      "definition": "Différence, en big blinds, entre les jetons réellement gagnés et ceux attendus selon votre équité au moment des all-in. Positif : vous avez eu de la chance."
+    },
+    "dollarsPerHour": {
+      "name": "€/h",
+      "definition": "Profit divisé par la durée cumulée des sessions de jeu."
+    },
+    "avgFinishPosition": {
+      "name": "Place moyenne",
+      "definition": "Moyenne de vos places finales sur les tournois terminés."
+    },
+    "finalTableRate": {
+      "name": "% tables finales",
+      "definition": "Part des tournois terminés à une place inférieure ou égale au nombre de joueurs de la table finale (9 par défaut, réglable)."
+    },
+    "vpip": {
+      "name": "VPIP",
+      "definition": "Voluntarily put money in pot : part des mains où vous avez suivi ou relancé préflop. Le check de la grosse blinde et les walks ne comptent pas."
+    },
+    "pfr": {
+      "name": "PFR",
+      "definition": "Preflop raise : part des mains où vous avez relancé au moins une fois préflop, open-shove compris."
+    },
+    "rfi": {
+      "name": "RFI",
+      "definition": "Raise first in : relance quand tous les joueurs avant vous se sont couchés (« folded to »)."
+    },
+    "limp": {
+      "name": "LIMP",
+      "definition": "Open limp : simple call de la grosse blinde quand tous les joueurs avant vous se sont couchés."
+    },
+    "oshove": {
+      "name": "OSHOVE",
+      "definition": "Open-shove : relance à tapis quand tous les joueurs avant vous se sont couchés ; ventilé par profondeur de tapis."
+    },
+    "threeBet": {
+      "name": "3-bet",
+      "definition": "Relance face à exactement une relance préflop, avec ou sans joueurs ayant suivi."
+    },
+    "foldToThreeBet": {
+      "name": "F3B",
+      "definition": "Fold to 3-bet : vous avez fait la première relance et vous vous couchez face à une 3-bet."
+    },
+    "fourBet": {
+      "name": "4-bet",
+      "definition": "Relance face à une 3-bet."
+    },
+    "ats": {
+      "name": "ATS",
+      "definition": "Attempt to steal : relance quand tous les joueurs avant vous se sont couchés et que vous êtes au CO, au bouton ou en petite blinde."
+    },
+    "fsteal": {
+      "name": "Fold to steal",
+      "definition": "En petite ou grosse blinde, face à une tentative de vol où seul le voleur est entré : vous vous couchez."
+    },
+    "rsteal": {
+      "name": "Re-steal",
+      "definition": "Même situation que Fold to steal : vous relancez (3-bet contre le vol)."
+    },
+    "cbf": {
+      "name": "C-bet flop",
+      "definition": "Continuation bet : dernier relanceur préflop, vous misez au flop quand vous êtes le premier à parler ou que tout le monde a checké jusqu'à vous."
+    },
+    "cbt": {
+      "name": "C-bet turn",
+      "definition": "Après un c-bet au flop, vous misez de nouveau au turn dans les mêmes conditions."
+    },
+    "fcbf": {
+      "name": "Fold au c-bet flop",
+      "definition": "Face au c-bet du relanceur préflop au flop (première mise du coup), vous vous couchez."
+    },
+    "preflopLine": {
+      "name": "Ligne préflop",
+      "definition": "Vos décisions préflop dans l'ordre, séparées par des tirets. Exemple : RFI-F3B = relance d'ouverture puis fold face à une 3-bet."
+    },
+    "lineOshove": {
+      "name": "OSHOVE (ligne)",
+      "definition": "Relance à tapis alors que personne n'est entré avant vous."
+    },
+    "lineRfi": {
+      "name": "RFI (ligne)",
+      "definition": "Relance d'ouverture alors que personne n'est entré avant vous."
+    },
+    "lineSqz": {
+      "name": "SQZ",
+      "definition": "Squeeze : relance face à une relance déjà suivie par au moins un joueur."
+    },
+    "line3b": {
+      "name": "3B",
+      "definition": "Relance face à une seule relance, sans joueur l'ayant suivie."
+    },
+    "line4b": {
+      "name": "4B",
+      "definition": "Relance face à une 3-bet."
+    },
+    "line5b": {
+      "name": "5B+",
+      "definition": "Relance face à une 4-bet ou plus."
+    },
+    "lineLimp": {
+      "name": "LIMP (ligne)",
+      "definition": "Simple call de la grosse blinde sans relance avant vous."
+    },
+    "lineCallOpen": {
+      "name": "CALL-OPEN",
+      "definition": "Call face à une relance d'ouverture."
+    },
+    "lineCall3b": {
+      "name": "CALL-3B",
+      "definition": "Call face à une 3-bet."
+    },
+    "lineCall4b": {
+      "name": "CALL-4B+",
+      "definition": "Call face à une 4-bet ou plus."
+    },
+    "lineCheck": {
+      "name": "CHECK",
+      "definition": "Check en grosse blinde, sans relance avant vous."
+    },
+    "lineF3b": {
+      "name": "F3B (ligne)",
+      "definition": "Fold face à une 3-bet."
+    },
+    "lineF4b": {
+      "name": "F4B",
+      "definition": "Fold face à une 4-bet."
+    },
+    "lineFold": {
+      "name": "FOLD",
+      "definition": "Fold préflop, hors des cas F3B et F4B."
+    },
+    "positions": {
+      "name": "Positions",
+      "definition": "BTN (bouton), SB et BB (blindes), UTG à UTG+2, LJ, HJ et CO, calculées à partir des blindes postées et des seuls joueurs servis. À 4 joueurs, le siège avant le bouton est CO."
+    },
+    "positionGroups": {
+      "name": "EP, MP, LP, Blinds",
+      "definition": "Groupes de positions : EP (UTG à UTG+2), MP (LJ, HJ), LP (CO, BTN), Blinds (SB, BB)."
+    },
+    "depth": {
+      "name": "Profondeur",
+      "definition": "Tapis en big blinds au début de la main. Effective : le plus petit entre votre tapis et le plus gros tapis adverse encore en jeu."
+    },
+    "sampleSize": {
+      "name": "Échantillon",
+      "definition": "Nombre de mains (stats) ou de tournois (résultats) derrière une valeur. Sous le seuil réglé dans Paramètres, la valeur est grisée : elle est encore peu fiable."
+    }
+  }
+}

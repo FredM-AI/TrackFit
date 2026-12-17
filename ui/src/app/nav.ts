@@ -1,4 +1,5 @@
 import {
+  BookOpen,
   FileBarChart,
   Home,
   type LucideIcon,
@@ -26,5 +27,6 @@ export const navItems: NavItem[] = [
   { to: '/reports', labelKey: 'nav.reports', icon: FileBarChart },
   { to: '/replayer', labelKey: 'nav.replayer', icon: Play },
   { to: '/logs', labelKey: 'nav.logs', icon: ScrollText },
+  { to: '/glossary', labelKey: 'nav.glossary', icon: BookOpen },
   { to: '/settings', labelKey: 'nav.settings', icon: Settings },
 ]

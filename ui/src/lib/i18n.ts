@@ -2,15 +2,18 @@ import ICU from 'i18next-icu'
 import { initReactI18next } from 'react-i18next'
 import i18next from 'i18next'
 import en from '@/locales/en/common.json'
+import enGlossary from '@/locales/en/glossary.json'
 import fr from '@/locales/fr/common.json'
+import frGlossary from '@/locales/fr/glossary.json'
 
 void i18next
   .use(ICU)
   .use(initReactI18next)
   .init({
     resources: {
-      fr: { common: fr },
-      en: { common: en },
+      // M9-7 : definitions du Glossaire, dans leur propre espace de noms.
+      fr: { common: fr, glossary: frGlossary },
+      en: { common: en, glossary: enGlossary },
     },
     lng: 'fr',
     fallbackLng: 'fr',

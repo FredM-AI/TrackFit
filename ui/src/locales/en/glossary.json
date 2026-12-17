@@ -1,0 +1,192 @@
+{
+  "title": "Glossary",
+  "intro": "Every definition used in Graphite: results, stats, preflop lines and positions.",
+  "search": "Search a term",
+  "noMatch": "No term matches.",
+  "seeGlossary": "See the glossary",
+  "categories": {
+    "results": "Results",
+    "preflop": "Preflop stats",
+    "postflop": "Postflop stats",
+    "lines": "Preflop lines",
+    "table": "Table and sample"
+  },
+  "terms": {
+    "profit": {
+      "name": "Profit",
+      "definition": "Total winnings (prize pool, bounties and tickets won) minus the cost of entries and re-entries."
+    },
+    "roi": {
+      "name": "ROI",
+      "definition": "Return on investment: (winnings − cost) / cost, on paid tournaments only. Freerolls stay in the profit, not in the ROI."
+    },
+    "itm": {
+      "name": "ITM",
+      "definition": "In the money: share of tournaments where you won part of the prize pool or a ticket."
+    },
+    "abi": {
+      "name": "ABI",
+      "definition": "Average buy-in: average cost per tournament, re-entries included. Freerolls count in the denominator."
+    },
+    "cost": {
+      "name": "Cost",
+      "definition": "Sum of buy-ins (prize + bounty + fee) of every entry, adjusted to the value given to tickets."
+    },
+    "fees": {
+      "name": "Fees",
+      "definition": "Part of the buy-in kept by the room (rake), over every entry."
+    },
+    "tournaments": {
+      "name": "Tournaments",
+      "definition": "Number of tournaments played over the period; a re-entry does not count as a new tournament."
+    },
+    "allinEvDiff": {
+      "name": "All-in EV diff",
+      "definition": "Difference, in big blinds, between the chips you actually won and those expected from your equity at the time of the all-ins. Positive: you ran good."
+    },
+    "dollarsPerHour": {
+      "name": "€/h",
+      "definition": "Profit divided by the total duration of your playing sessions."
+    },
+    "avgFinishPosition": {
+      "name": "Average finish",
+      "definition": "Average of your finishing positions in completed tournaments."
+    },
+    "finalTableRate": {
+      "name": "Final table %",
+      "definition": "Share of tournaments finished at a position lower than or equal to the number of final table players (9 by default, adjustable)."
+    },
+    "vpip": {
+      "name": "VPIP",
+      "definition": "Voluntarily put money in pot: share of hands where you called or raised preflop. The big blind check and walks do not count."
+    },
+    "pfr": {
+      "name": "PFR",
+      "definition": "Preflop raise: share of hands where you raised at least once preflop, open-shoves included."
+    },
+    "rfi": {
+      "name": "RFI",
+      "definition": "Raise first in: raise when every player before you folded (\"folded to\")."
+    },
+    "limp": {
+      "name": "LIMP",
+      "definition": "Open limp: call of the big blind when every player before you folded."
+    },
+    "oshove": {
+      "name": "OSHOVE",
+      "definition": "Open-shove: all-in raise when every player before you folded; broken down by stack depth."
+    },
+    "threeBet": {
+      "name": "3-bet",
+      "definition": "Raise facing exactly one preflop raise, with or without callers."
+    },
+    "foldToThreeBet": {
+      "name": "F3B",
+      "definition": "Fold to 3-bet: you made the first raise and fold facing a 3-bet."
+    },
+    "fourBet": {
+      "name": "4-bet",
+      "definition": "Raise facing a 3-bet."
+    },
+    "ats": {
+      "name": "ATS",
+      "definition": "Attempt to steal: raise when every player before you folded and you are in the CO, on the button or in the small blind."
+    },
+    "fsteal": {
+      "name": "Fold to steal",
+      "definition": "In the small or big blind, facing a steal attempt where only the stealer entered: you fold."
+    },
+    "rsteal": {
+      "name": "Re-steal",
+      "definition": "Same spot as Fold to steal: you raise (3-bet against the steal)."
+    },
+    "cbf": {
+      "name": "Flop c-bet",
+      "definition": "Continuation bet: as the last preflop raiser, you bet the flop when you act first or everyone checked to you."
+    },
+    "cbt": {
+      "name": "Turn c-bet",
+      "definition": "After a flop c-bet, you bet again on the turn under the same conditions."
+    },
+    "fcbf": {
+      "name": "Fold to flop c-bet",
+      "definition": "Facing the preflop raiser's flop c-bet (first bet of the hand), you fold."
+    },
+    "preflopLine": {
+      "name": "Preflop line",
+      "definition": "Your preflop decisions in order, separated by dashes. Example: RFI-F3B = opening raise, then fold facing a 3-bet."
+    },
+    "lineOshove": {
+      "name": "OSHOVE (line)",
+      "definition": "All-in raise when nobody entered before you."
+    },
+    "lineRfi": {
+      "name": "RFI (line)",
+      "definition": "Opening raise when nobody entered before you."
+    },
+    "lineSqz": {
+      "name": "SQZ",
+      "definition": "Squeeze: raise facing a raise already called by at least one player."
+    },
+    "line3b": {
+      "name": "3B",
+      "definition": "Raise facing a single raise with no caller."
+    },
+    "line4b": {
+      "name": "4B",
+      "definition": "Raise facing a 3-bet."
+    },
+    "line5b": {
+      "name": "5B+",
+      "definition": "Raise facing a 4-bet or more."
+    },
+    "lineLimp": {
+      "name": "LIMP (line)",
+      "definition": "Call of the big blind with no raise before you."
+    },
+    "lineCallOpen": {
+      "name": "CALL-OPEN",
+      "definition": "Call facing an opening raise."
+    },
+    "lineCall3b": {
+      "name": "CALL-3B",
+      "definition": "Call facing a 3-bet."
+    },
+    "lineCall4b": {
+      "name": "CALL-4B+",
+      "definition": "Call facing a 4-bet or more."
+    },
+    "lineCheck": {
+      "name": "CHECK",
+      "definition": "Check in the big blind with no raise before you."
+    },
+    "lineF3b": {
+      "name": "F3B (line)",
+      "definition": "Fold facing a 3-bet."
+    },
+    "lineF4b": {
+      "name": "F4B",
+      "definition": "Fold facing a 4-bet."
+    },
+    "lineFold": {
+      "name": "FOLD",
+      "definition": "Preflop fold, other than F3B and F4B."
+    },
+    "positions": {
+      "name": "Positions",
+      "definition": "BTN (button), SB and BB (blinds), UTG to UTG+2, LJ, HJ and CO, computed from the posted blinds and the dealt-in players only. Four-handed, the seat before the button is CO."
+    },
+    "positionGroups": {
+      "name": "EP, MP, LP, Blinds",
+      "definition": "Position groups: EP (UTG to UTG+2), MP (LJ, HJ), LP (CO, BTN), Blinds (SB, BB)."
+    },
+    "depth": {
+      "name": "Depth",
+      "definition": "Stack in big blinds at the start of the hand. Effective: the smaller of your stack and the largest opposing stack still in play."
+    },
+    "sampleSize": {
+      "name": "Sample",
+      "definition": "Number of hands (stats) or tournaments (results) behind a value. Below the threshold set in Settings, the value is greyed out: it is still unreliable."
+    }
+  }
+}

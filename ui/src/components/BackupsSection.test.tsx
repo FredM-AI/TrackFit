@@ -20,6 +20,7 @@ const SETTINGS = {
   close_to_tray: true,
   session_gap_minutes: 30,
   min_sample_size: 30,
+  min_results_sample: 30,
   ticket_valuation: 'face',
   final_table_seats: 9,
   backup_retention: 4,
