@@ -965,7 +965,7 @@ Base de Frédéric au 17/12 : 1 461 mains de Hero sur 79 694 sans position (tous
 - Tests : 6 tests `gr-stats/tests/positions.rs` (3 fixtures réelles, blinde morte avec bouton servi, CO à 4 joueurs avec steal et défense, tout le corpus : chaque joueur servi a une position et le bouton virtuel retombe sur le bouton annoncé pour les mains normales) ; test unitaire 4 joueurs → CO ; recalcul unique (`gr-store`) ; snapshots parser des 3 fixtures.
 
 ### M9-15 · Taille de la fenêtre : plus grande au premier lancement, mémorisée ensuite · S · `DONE` — le 17/12, test `just dev` par Frédéric à faire
-La fenêtre s'ouvre en 800 × 600 (défaut Tauri) ; avec la mise à l'échelle Windows de 176 %, elle occupe un tiers de l'écran. Rien n'est mémorisé.
+La fenêtre s'ouvre en 800 × 600 (défaut Tauri) et occupe une petite partie de l'écran 2560 × 1440 de Frédéric (mise à l'échelle Windows à 100 %, vérifiée le 17/12 : 96 DPI ; le « 176 % » noté d'abord venait de la réduction des captures d'écran). Rien n'est mémorisé.
 
 **CA :**
 - Premier lancement : 50 % de l'écran courant, centrée, avec un minimum de 1024 × 700 (aussi taille minimale de la fenêtre).
@@ -997,7 +997,7 @@ La fenêtre s'ouvre en 800 × 600 (défaut Tauri) ; avec la mise à l'échelle W
 - Tests : un seul élément qui défile et l'en-tête collé dedans ; même grille pour l'en-tête et les lignes ; ≤ 200 lignes dans le DOM pour 80 000 lignes, plage signalée.
 - Vérification visuelle sur une copie de la base (application de dev) : fenêtre réduite → une seule barre horizontale, en-tête aligné en défilant dans les deux sens ; fenêtre agrandie → pleine largeur sans barre horizontale ; Mains chargées page par page jusqu'en bas. **Captures gardées en local** (données réelles, R-PRIVACY), pas dans la PR.
 
-### M9-4 · Tri et ordre : Tournois, en-têtes triables, Rapports · M · `TODO` (A-3, A-4)
+### M9-4 · Tri et ordre : Tournois, en-têtes triables, Rapports · M · `DONE` — le 17/12, test `just dev` par Frédéric à faire (A-3, A-4)
 La liste des tournois est triée par `t.id` (`gr-analytics/src/home.rs`), donc dans l'ordre d'import. Les rapports sortent dans l'ordre alphabétique du `GROUP BY` (positions et tranches de profondeur).
 
 **CA :**
@@ -1006,6 +1006,15 @@ La liste des tournois est triée par `t.id` (`gr-analytics/src/home.rs`), donc d
 - Rapports : **ordre fixe**, sans tri par colonne (décision du 17/12). Positions EP, MP, LP, Blinds, puis « — » ; profondeurs dans l'ordre des bornes D24, pas du libellé.
 - Tests : Tournois importés dans le désordre ; ordre des positions et des profondeurs ; tri numérique d'une colonne en euros.
 - Exclu : tri côté serveur (voir M9-13), matrice open-shove (v1.2).
+
+**Décision de Frédéric (17/12, pendant M9-4) :** dans l'écran Mains, chargé par pages depuis le serveur, **seule la Date est triable** (côté serveur, index existant) ; les autres colonnes des Mains deviennent triables avec le tri serveur complet de M9-13.
+
+**Réalisé (17/12) :**
+- Tournois : le plus récent d'abord côté backend (`get_tournaments_list`, tournois sans date en dernier, test « importés dans le désordre ») et par défaut à l'écran ; les ré-entrées restent une ligne par tournoi.
+- `ui/src/lib/sort.ts` : clic = croissant, second clic = décroissant ; valeurs comparées par valeur (centimes, secondes, bb), textes dans l'ordre naturel, valeurs absentes toujours en dernier ; tri mémorisé par écran dans `settings` (`filter_state_sort.<écran>`, même commande que les filtres). `SortButton` : flèche du sens courant, `aria-sort` sur l'en-tête.
+- Tournois : les 16 colonnes triables. Mains : Date triable (`get_hands_page` accepte `oldest_first`, même index dans les deux sens). Pivot de Résultats : 8 colonnes triables, la dimension garde son ordre naturel (tranches de buy-in, jours, heures, mois).
+- Rapports : ordre fixe (`ui/src/lib/reportOrder.ts`) — EP, MP, LP, Blinds, puis « — » ; profondeurs par borne basse (`<10`, `10-15`… `100+`), quelles que soient les bornes D24 configurées.
+- Tests : backend (tournois dans le désordre, page des mains la plus ancienne d'abord) ; `sort.test.ts` (sens, colonne en euros triée par valeur, absents en dernier, texte naturel) ; `reportOrder.test.ts` (positions, profondeurs, deux dimensions) ; `Tournaments.test.tsx` (ordre par défaut, tri Profit croissant puis décroissant, tri mémorisé et restauré).
 
 ### M9-7 · Lisibilité : petits échantillons, titres, infobulles, Glossaire · S · `TODO` (A-7, A-8)
 **CA :**
@@ -1098,6 +1107,7 @@ Ces filtres agissent sur les mains (Mains, Rapports, grille 13×13, écart EV), 
 - `gr-synth` génère des mains réalistes (flop, turn, river, abattages, all-in préflop et postflop), avec une répartition calquée sur la base réelle (part des flops, fréquence des all-in, 3-max et 6-max), graine fixe.
 - NFR-P1 à P9 mesurés sur le Celeron, sur 2 M mains synthétiques et sur la base réelle, filtres de M9-10/M9-11 compris. **NFR-P10 sans objet** (compteurs HUD reportés en V2, M4-6).
 - **P7 (liste des mains) :** si la cible n'est pas tenue, le chargement par pages **et** le tri côté serveur se font dans cette story (décision du 17/12).
+- **Tri des Mains :** toutes les colonnes triables côté serveur (seule la Date l'est depuis M9-4, décision du 17/12), avec la cible P7 vérifiée sur chaque colonne.
 - P1 et P9 simulés (12 tables en écriture parallèle), puis validés avec Frédéric pendant une vraie session de jeu.
 - Chaque cible manquée : correctif simple dans la story, ou dérogation validée par Frédéric.
 - Résultats dans `docs/validation/perf-v1.1.md` (machine, versions, méthode, chiffres bruts) ; `tools/perf.ps1` rejoue toute la campagne.

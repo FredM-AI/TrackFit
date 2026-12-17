@@ -1,10 +1,12 @@
 import { useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
+import { useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { TournamentListRowPayload } from '@/bindings'
 import { VirtualTable, type VirtualTableColumn } from '@/components/VirtualTable'
 import { getTournamentsList } from '@/lib/api'
 import { resolveDateRange, useFilterStore } from '@/lib/filters'
+import { type SortValue, sortRows, useSortState } from '@/lib/sort'
 import { formatBbDelta, formatCentsAmount, formatCentsDelta, formatCount, formatDate, formatDurationMs } from '@/lib/format'
 
 const ROW_HEIGHT_PX = 32
@@ -29,38 +31,88 @@ interface TournamentsTableProps {
   rows: TournamentListRowPayload[]
 }
 
+/** Valeur de tri d'une colonne (M9-4) : les montants et les nombres sont
+ * compares par valeur, jamais par leur texte formate. */
+function sortValue(
+  row: TournamentListRowPayload,
+  key: string,
+  t: (key: string) => string,
+): SortValue {
+  switch (key) {
+    case 'date':
+      return row.started_at
+    case 'name':
+      return row.name
+    case 'format':
+      return formatLabel(row, t)
+    case 'buyin':
+      return row.buyin_prize_cents + row.buyin_bounty_cents + row.buyin_fee_cents
+    case 'ticket':
+      return row.paid_with_ticket ? 1 : 0
+    case 'entries':
+      return row.entries_count
+    case 'entrants':
+      return row.entrants
+    case 'place':
+      return row.finish_position
+    case 'prize':
+      return row.prize_cents
+    case 'bounty':
+      return row.bounty_cents
+    case 'tickets':
+      return row.tickets_won_value_cents
+    case 'profit':
+      return row.profit_cents
+    case 'hands':
+      return row.hands_played
+    case 'duration':
+      return row.played_seconds
+    case 'evDiff':
+      return row.ev_diff_bb
+    case 'status':
+      return statusLabel(row.status, t)
+    default:
+      return null
+  }
+}
+
 /** M9-6 : `VirtualTable` (un seul conteneur qui defile, en-tete colle). Le
  * nom du tournoi prend la largeur restante ; les chiffres gardent la leur. */
 function TournamentsTable({ rows }: TournamentsTableProps) {
   const { t } = useTranslation()
+  // M9-4 : du plus recent au plus ancien par defaut ; tri memorise.
+  const [sort, toggleSort] = useSortState('tournaments', { key: 'date', dir: 'desc' })
+  const sorted = useMemo(() => sortRows(rows, sort, (row, key) => sortValue(row, key, t)), [rows, sort, t])
 
   const columns: VirtualTableColumn[] = [
-    { key: 'date', header: t('tournaments.columns.date'), width: '140px' },
-    { key: 'name', header: t('tournaments.columns.name'), width: 'minmax(200px, 1fr)' },
-    { key: 'format', header: t('tournaments.columns.format'), width: '90px' },
-    { key: 'buyin', header: t('tournaments.columns.buyin'), width: '110px', align: 'right' },
-    { key: 'ticket', header: t('tournaments.columns.ticket'), width: '70px' },
-    { key: 'entries', header: t('tournaments.columns.entries'), width: '70px', align: 'right' },
-    { key: 'entrants', header: t('tournaments.columns.entrants'), width: '70px', align: 'right' },
-    { key: 'place', header: t('tournaments.columns.place'), width: '60px', align: 'right' },
-    { key: 'prize', header: t('tournaments.columns.prize'), width: '90px', align: 'right' },
-    { key: 'bounty', header: t('tournaments.columns.bounty'), width: '80px', align: 'right' },
-    { key: 'tickets', header: t('tournaments.columns.ticketsWon'), width: '70px', align: 'right' },
-    { key: 'profit', header: t('tournaments.columns.profit'), width: '90px', align: 'right' },
-    { key: 'hands', header: t('tournaments.columns.hands'), width: '70px', align: 'right' },
-    { key: 'duration', header: t('tournaments.columns.duration'), width: '70px', align: 'right' },
-    { key: 'evDiff', header: t('tournaments.columns.evDiff'), width: '80px', align: 'right' },
-    { key: 'status', header: t('tournaments.columns.status'), width: '100px' },
+    { key: 'date', header: t('tournaments.columns.date'), width: '140px', sortable: true },
+    { key: 'name', header: t('tournaments.columns.name'), width: 'minmax(200px, 1fr)', sortable: true },
+    { key: 'format', header: t('tournaments.columns.format'), width: '90px', sortable: true },
+    { key: 'buyin', header: t('tournaments.columns.buyin'), width: '110px', align: 'right', sortable: true },
+    { key: 'ticket', header: t('tournaments.columns.ticket'), width: '70px', sortable: true },
+    { key: 'entries', header: t('tournaments.columns.entries'), width: '70px', align: 'right', sortable: true },
+    { key: 'entrants', header: t('tournaments.columns.entrants'), width: '70px', align: 'right', sortable: true },
+    { key: 'place', header: t('tournaments.columns.place'), width: '60px', align: 'right', sortable: true },
+    { key: 'prize', header: t('tournaments.columns.prize'), width: '90px', align: 'right', sortable: true },
+    { key: 'bounty', header: t('tournaments.columns.bounty'), width: '80px', align: 'right', sortable: true },
+    { key: 'tickets', header: t('tournaments.columns.ticketsWon'), width: '70px', align: 'right', sortable: true },
+    { key: 'profit', header: t('tournaments.columns.profit'), width: '90px', align: 'right', sortable: true },
+    { key: 'hands', header: t('tournaments.columns.hands'), width: '70px', align: 'right', sortable: true },
+    { key: 'duration', header: t('tournaments.columns.duration'), width: '70px', align: 'right', sortable: true },
+    { key: 'evDiff', header: t('tournaments.columns.evDiff'), width: '80px', align: 'right', sortable: true },
+    { key: 'status', header: t('tournaments.columns.status'), width: '100px', sortable: true },
   ]
 
   return (
     <VirtualTable
       columns={columns}
-      rowCount={rows.length}
+      rowCount={sorted.length}
       rowHeight={ROW_HEIGHT_PX}
-      getRowKey={(index) => rows[index]?.tournament_id ?? index}
+      sort={sort}
+      onSort={toggleSort}
+      getRowKey={(index) => sorted[index]?.tournament_id ?? index}
       renderRow={(index, rowProps) => {
-        const row = rows[index]
+        const row = sorted[index]
         if (!row) return null
         return (
           <Link

@@ -38,7 +38,7 @@ pub struct WindowGeometry {
 }
 
 /// Zone de travail d'un ecran (hors barre des taches), en pixels physiques,
-/// et son facteur d'echelle (1,76 a 176 %).
+/// et son facteur d'echelle (1,0 a 100 %, 1,76 a 176 %).
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct WorkArea {
     pub x: i32,
@@ -224,8 +224,9 @@ pub fn save_main_window(app: &AppHandle, store: &Store) {
 mod tests {
     use super::*;
 
-    /// Ecran de Frederic : 2560 x 1440 a 176 %, barre des taches de 48 px.
-    const FRED: WorkArea = WorkArea {
+    /// Ecran 2560 x 1440 a 176 %, barre des taches de 48 px (celui de
+    /// Frederic est a 100 % : voir `FULL_HD` pour le cas sans minimum).
+    const HIDPI: WorkArea = WorkArea {
         x: 0,
         y: 0,
         width: 2560,
@@ -253,7 +254,7 @@ mod tests {
     fn first_launch_never_goes_below_the_minimum_size() {
         // 1024 x 700 logiques a 176 % = 1802 x 1232 physiques, au-dessus de
         // la moitie de la surface sur cet ecran.
-        let g = initial_geometry(FRED);
+        let g = initial_geometry(HIDPI);
         assert_eq!((g.width, g.height), (1810, 1232));
         assert_eq!((g.x, g.y), (375, 80));
     }
@@ -281,7 +282,7 @@ mod tests {
             height: 1300,
             maximized: true,
         };
-        assert_eq!(restore_geometry(Some(saved), &[FRED], FRED), saved);
+        assert_eq!(restore_geometry(Some(saved), &[HIDPI], HIDPI), saved);
     }
 
     #[test]
@@ -293,7 +294,7 @@ mod tests {
             height: 600,
             maximized: false,
         };
-        let g = restore_geometry(Some(saved), &[FRED], FRED);
+        let g = restore_geometry(Some(saved), &[HIDPI], HIDPI);
         assert_eq!((g.x, g.y, g.width, g.height), (100, 50, 1802, 1232));
     }
 
@@ -354,7 +355,7 @@ mod tests {
 
     #[test]
     fn geometry_round_trips_through_json() {
-        let g = initial_geometry(FRED);
+        let g = initial_geometry(HIDPI);
         let json = serde_json::to_string(&g).unwrap();
         assert_eq!(serde_json::from_str::<WindowGeometry>(&json).unwrap(), g);
     }

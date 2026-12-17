@@ -66,6 +66,7 @@ pub fn get_hands_page(
     offset: i64,
     since_ms: Option<i64>,
     until_ms: Option<i64>,
+    oldest_first: Option<bool>,
     state: State<'_, ImportState>,
 ) -> Result<Vec<HandListRowPayload>, CommandError> {
     let Some(profile_id) =
@@ -75,24 +76,32 @@ pub fn get_hands_page(
     };
 
     let reader = state.store.reader().map_err(CommandError::from)?;
-    let rows = fetch_hero_hands_page(&reader, profile_id, limit, offset, since_ms, until_ms)
-        .map_err(CommandError::from)?
-        .into_iter()
-        .map(|r| HandListRowPayload {
-            hand_id: r.hand_id,
-            played_at: r.played_at,
-            tournament_name: r.tournament_name,
-            level: r.level,
-            position: r.position,
-            eff_stack_bb: r.eff_stack_bb,
-            hole_cards: r.hole_cards,
-            preflop_line: r.preflop_line,
-            board: r.board,
-            net_bb: r.net_bb,
-            allin_ev_diff_bb: r.allin_ev_diff_bb,
-            tag_label_keys: r.tag_label_keys,
-        })
-        .collect();
+    let rows = fetch_hero_hands_page(
+        &reader,
+        profile_id,
+        limit,
+        offset,
+        since_ms,
+        until_ms,
+        oldest_first.unwrap_or(false),
+    )
+    .map_err(CommandError::from)?
+    .into_iter()
+    .map(|r| HandListRowPayload {
+        hand_id: r.hand_id,
+        played_at: r.played_at,
+        tournament_name: r.tournament_name,
+        level: r.level,
+        position: r.position,
+        eff_stack_bb: r.eff_stack_bb,
+        hole_cards: r.hole_cards,
+        preflop_line: r.preflop_line,
+        board: r.board,
+        net_bb: r.net_bb,
+        allin_ev_diff_bb: r.allin_ev_diff_bb,
+        tag_label_keys: r.tag_label_keys,
+    })
+    .collect();
 
     Ok(rows)
 }

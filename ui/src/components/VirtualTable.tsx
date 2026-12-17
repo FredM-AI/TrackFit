@@ -1,5 +1,7 @@
 import { useVirtualizer } from '@tanstack/react-virtual'
 import { type CSSProperties, Fragment, type Key, type ReactNode, useEffect, useRef } from 'react'
+import { SortButton } from '@/components/SortButton'
+import { ariaSort, type SortState } from '@/lib/sort'
 
 /** Une colonne : en-tete et piste de grille CSS. Les colonnes de texte
  * s'elargissent (`minmax(160px, 2fr)`), celles de chiffres gardent une
@@ -9,6 +11,8 @@ export interface VirtualTableColumn {
   header: ReactNode
   width: string
   align?: 'right'
+  /** En-tete triable (M9-4). */
+  sortable?: boolean
 }
 
 /** Proprietes a poser sur l'element racine de chaque ligne (`div`, `Link`...)
@@ -26,6 +30,9 @@ interface VirtualTableProps {
   /** Cle React d'une ligne (par defaut, son index). */
   getRowKey?: (index: number) => Key
   renderRow: (index: number, rowProps: VirtualRowProps) => ReactNode
+  /** Tri courant et clic sur un en-tete triable (M9-4). */
+  sort?: SortState | null
+  onSort?: (key: string) => void
   /** Premiere et derniere ligne rendues, a chaque changement (pagination
    * des Mains). */
   onRangeChange?: (start: number, end: number) => void
@@ -43,6 +50,8 @@ export function VirtualTable({
   getRowKey,
   renderRow,
   onRangeChange,
+  sort = null,
+  onSort,
 }: VirtualTableProps) {
   const parentRef = useRef<HTMLDivElement>(null)
   const gridTemplateColumns = columns.map((c) => c.width).join(' ')
@@ -73,9 +82,20 @@ export function VirtualTable({
             <div
               key={col.key}
               role="columnheader"
+              aria-sort={col.sortable ? ariaSort(sort, col.key) : undefined}
               className={col.align === 'right' ? 'truncate text-right' : 'truncate'}
             >
-              {col.header}
+              {col.sortable && onSort ? (
+                <SortButton
+                  label={col.header}
+                  sortKey={col.key}
+                  sort={sort}
+                  onSort={onSort}
+                  alignRight={col.align === 'right'}
+                />
+              ) : (
+                col.header
+              )}
             </div>
           ))}
         </div>

@@ -282,8 +282,15 @@ export function getHandsPage(
   limit: number,
   offset: number,
   { sinceMs, untilMs }: DateRangeParams,
+  oldestFirst = false,
 ) {
-  return invoke<HandListRowPayload[]>('get_hands_page', { limit, offset, sinceMs, untilMs })
+  return invoke<HandListRowPayload[]>('get_hands_page', {
+    limit,
+    offset,
+    sinceMs,
+    untilMs,
+    oldestFirst,
+  })
 }
 
 /** M6-5 : tags connus (predefinis d'abord). */

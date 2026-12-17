@@ -120,7 +120,7 @@ pub fn get_tournaments_list(
     let aggregates =
         fetch_hero_tournament_aggregates(&reader, profile_id).map_err(CommandError::from)?;
 
-    Ok(results
+    let mut rows: Vec<TournamentListRowPayload> = results
         .iter()
         .map(|row| {
             let (hands_played, ev_diff_bb) = aggregates
@@ -129,7 +129,57 @@ pub fn get_tournaments_list(
                 .map_or((0, 0.0), |a| (a.hands_played, a.ev_diff_bb));
             list_row_from(row, hands_played, ev_diff_bb, valuation)
         })
-        .collect())
+        .collect();
+    // M9-4 : le plus recent d'abord, quel que soit l'ordre d'import (les
+    // re-entrees sont deja regroupees en une ligne par tournoi).
+    rows.sort_by(|a, b| {
+        newest_first(
+            (a.started_at, a.tournament_id),
+            (b.started_at, b.tournament_id),
+        )
+    });
+    Ok(rows)
+}
+
+/// Ordre par defaut de la liste des tournois (M9-4) : date de debut
+/// decroissante, tournois sans date en dernier, puis id decroissant.
+fn newest_first(a: (Option<i64>, i64), b: (Option<i64>, i64)) -> std::cmp::Ordering {
+    match (a.0, b.0) {
+        (Some(x), Some(y)) => y.cmp(&x),
+        (Some(_), None) => std::cmp::Ordering::Less,
+        (None, Some(_)) => std::cmp::Ordering::Greater,
+        (None, None) => std::cmp::Ordering::Equal,
+    }
+    .then(b.1.cmp(&a.1))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::newest_first;
+
+    /// Tournois importes dans le desordre (ids croissants a l'import, dates
+    /// melangees) : la liste part du plus recent.
+    #[test]
+    fn tournaments_imported_out_of_order_are_listed_newest_first() {
+        let mut rows = vec![
+            (Some(3_000), 1),
+            (None, 2),
+            (Some(9_000), 3),
+            (Some(1_000), 4),
+            (Some(9_000), 5),
+        ];
+        rows.sort_by(|a, b| newest_first(*a, *b));
+        assert_eq!(
+            rows,
+            vec![
+                (Some(9_000), 5),
+                (Some(9_000), 3),
+                (Some(3_000), 1),
+                (Some(1_000), 4),
+                (None, 2)
+            ]
+        );
+    }
 }
 
 #[derive(Debug, Clone, Serialize, TS)]

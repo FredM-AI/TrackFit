@@ -6,6 +6,7 @@ import type { HandListRowPayload } from '@/bindings'
 import { VirtualTable, type VirtualTableColumn } from '@/components/VirtualTable'
 import { getHandsCount, getHandsPage, listTags, tagHands } from '@/lib/api'
 import { resolveDateRange, useFilterStore } from '@/lib/filters'
+import { useSortState } from '@/lib/sort'
 import { formatBbAmount, formatBbDelta, formatCount, formatDate, signedValueClassName } from '@/lib/format'
 
 /** Taille de page cote frontend (pas liee a une valeur backend) : assez
@@ -33,6 +34,10 @@ export function Hands() {
   const [selected, setSelected] = useState<Set<number>>(new Set())
 
   const range = useFilterStore((s) => s.perScreen.hands)
+  // M9-4 : seule la Date est triable ici, cote serveur (index existant) ;
+  // les autres colonnes le deviendront avec le tri serveur complet (M9-13).
+  const [sort, toggleSort] = useSortState('hands', { key: 'date', dir: 'desc' })
+  const oldestFirst = sort?.dir === 'asc'
 
   const countQuery = useQuery({
     queryKey: ['hands', 'count', range],
@@ -56,8 +61,14 @@ export function Hands() {
 
   const pageQueries = useQueries({
     queries: neededPages.map((pageIndex) => ({
-      queryKey: ['hands', 'page', range, pageIndex],
-      queryFn: () => getHandsPage(PAGE_SIZE, pageIndex * PAGE_SIZE, resolveDateRange(range, Date.now())),
+      queryKey: ['hands', 'page', range, oldestFirst, pageIndex],
+      queryFn: () =>
+        getHandsPage(
+          PAGE_SIZE,
+          pageIndex * PAGE_SIZE,
+          resolveDateRange(range, Date.now()),
+          oldestFirst,
+        ),
       staleTime: 60_000,
     })),
   })
@@ -98,7 +109,7 @@ export function Hands() {
    * chiffres gardent la leur. */
   const columns: VirtualTableColumn[] = [
     { key: 'select', header: null, width: '28px' },
-    { key: 'date', header: t('hands.columns.date'), width: '150px' },
+    { key: 'date', header: t('hands.columns.date'), width: '150px', sortable: true },
     { key: 'tournament', header: t('hands.columns.tournament'), width: 'minmax(160px, 2fr)' },
     { key: 'level', header: t('hands.columns.level'), width: '60px', align: 'right' },
     { key: 'position', header: t('hands.columns.position'), width: '60px' },
@@ -144,6 +155,8 @@ export function Hands() {
           rowHeight={ROW_HEIGHT_PX}
           overscan={20}
           onRangeChange={onRangeChange}
+          sort={sort}
+          onSort={toggleSort}
           renderRow={(index, rowProps) => {
             const row = rowsByIndex.get(index)
             return (
