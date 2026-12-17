@@ -871,7 +871,7 @@ Trouvé le 17/12 en cadrant M9-2 : 1 151 erreurs d'import ouvertes viennent de 1
 - **Sur une copie de la base de Frédéric :** 1 214 erreurs résolues (1 151 Hold'em + 63 Expresso déjà en base), 10 906 toujours en échec (Omaha, M9-2), en 19 s ; +623 mains (79 694 → 80 317), sans doublon ni nouveau tournoi ; second passage sans effet.
 - Pas de changement du parser : fixtures, snapshots et bench inchangés (CA déjà couverts par M3-1).
 
-### M9-1 · Format des nombres : un signe seulement sur les écarts · M · `TODO` (A-1)
+### M9-1 · Format des nombres : un signe seulement sur les écarts · M · `DONE` — le 17/12, test `just dev` par Frédéric à faire (A-1)
 `formatCents`, `formatPercent` et `formatBb` (`ui/src/lib/format.ts`) utilisent `signDisplay: 'exceptZero'` : 60 appels dans 12 fichiers affichent un « + » même sur un buy-in ou un VPIP.
 
 **CA :**
@@ -880,6 +880,12 @@ Trouvé le 17/12 en cadrant M9-2 : 1 151 erreurs d'import ouvertes viennent de 1
 - « Période précédente » (Accueil) reprend le format du KPI.
 - Axes des graphiques sans « + » et sans centimes (`400 €`).
 - Tests unitaires (positif, négatif, zéro, absent ; FR et EN), tests d'écran mis à jour (buy-in sans « + »), captures avant/après des 8 écrans dans la PR.
+
+**Réalisé (17/12) :**
+- `format.ts` : les anciens `formatCents`, `formatPercent`, `formatBb` et `formatCentsPerHour` sont **supprimés** et remplacés par des paires explicites, `formatCentsAmount`/`formatCentsDelta`, `formatPercentRate`/`formatPercentDelta`, `formatBbAmount`/`formatBbDelta`, plus `formatCentsPerHourDelta` et `formatCentsAxis` (axes sans signe ni centimes). La suppression a fait signaler chaque appel par le compilateur : 56 appels reclassés dans 12 fichiers.
+- Infobulles des courbes (profit cumulé, jetons cumulés) : signées ; axes : sans signe.
+- Tests : `format.test.ts` (4 tests, FR et EN) ; `TournamentDetail.test.tsx` vérifie un buy-in `5,00 €` sans « + » et un profit `+1,25 €` ; `LanguageSwitcher.test.tsx` passé sur `formatCentsDelta`.
+- Vérification visuelle sur la base réelle (`just dev`) : Accueil, Résultats (KPIs, pivot, G1 à G3), Tournois, Mains, Rapports, Replayer conformes. Captures conservées localement (non versionnées : elles contiennent des pseudos réels, R-PRIVACY).
 
 ### M9-5 · Messages d'erreur traduits · S · `TODO` (§17.5)
 Toutes les commandes Tauri renvoient `Result<_, String>` (~117 conversions, 19 fichiers) : le texte français des `thiserror` est affiché tel quel, même en anglais. Seuls `import_already_running` et `invalid_setting` sont traduits.

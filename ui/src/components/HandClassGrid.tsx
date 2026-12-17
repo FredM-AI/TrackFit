@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next'
 import type { HandClassCellPayload } from '@/bindings'
-import { formatBb, formatCount, formatPercent } from '@/lib/format'
+import { formatBbDelta, formatCount, formatPercentRate } from '@/lib/format'
 import { useMinSampleSize } from '@/lib/settings'
 
 /** Meme seuil que `Reports.tsx` (PRD §10.1 : "en dessous d'un seuil
@@ -52,9 +52,9 @@ export function HandClassGrid({ cells }: HandClassGridProps) {
             ? t('reports.startingHands.tooltip', {
                 handClass,
                 count: cell.hands_played,
-                vpip: formatPercent(cell.vpip.percentage),
-                pfr: formatPercent(cell.pfr.percentage),
-                bb: formatBb(cell.avg_net_bb),
+                vpip: formatPercentRate(cell.vpip.percentage),
+                pfr: formatPercentRate(cell.pfr.percentage),
+                bb: formatBbDelta(cell.avg_net_bb),
               })
             : t('reports.startingHands.tooltipEmpty', { handClass })
 

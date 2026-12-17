@@ -2,7 +2,7 @@ import { useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useEchart } from '@/lib/useEchart'
 import type { ProfitCurvePoint } from '@/bindings'
-import { formatCents } from '@/lib/format'
+import { formatCentsAxis, formatCentsDelta } from '@/lib/format'
 
 interface ProfitCurveChartProps {
   points: ProfitCurvePoint[]
@@ -50,13 +50,13 @@ export function ProfitCurveChart({ points }: ProfitCurveChartProps) {
         axisLabel: {
           color: textColor,
           fontSize: 10,
-          formatter: (value: number) => formatCents(value),
+          formatter: (value: number) => formatCentsAxis(value),
         },
         splitLine: { lineStyle: { color: borderColor } },
       },
       tooltip: {
         trigger: 'axis',
-        valueFormatter: (value: number | string) => formatCents(Number(value)),
+        valueFormatter: (value: number | string) => formatCentsDelta(Number(value)),
       },
       legend: {
         top: 0,

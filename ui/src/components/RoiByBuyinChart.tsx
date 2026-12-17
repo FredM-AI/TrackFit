@@ -2,7 +2,7 @@ import { useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useEchart } from '@/lib/useEchart'
 import type { BuyinRoiRowPayload } from '@/bindings'
-import { formatCents } from '@/lib/format'
+import { formatCentsAmount } from '@/lib/format'
 
 interface RoiByBuyinChartProps {
   rows: BuyinRoiRowPayload[]
@@ -13,8 +13,8 @@ function cssVar(name: string): string {
 }
 
 function bracketLabel(row: BuyinRoiRowPayload): string {
-  const min = formatCents(row.buyin_min_cents)
-  return row.buyin_max_cents == null ? `${min}+` : `${min}–${formatCents(row.buyin_max_cents)}`
+  const min = formatCentsAmount(row.buyin_min_cents)
+  return row.buyin_max_cents == null ? `${min}+` : `${min}–${formatCentsAmount(row.buyin_max_cents)}`
 }
 
 /** Graphe G3 (PRD §9.2, M6-3 phase 2) : ROI par tranche de buy-in, tous

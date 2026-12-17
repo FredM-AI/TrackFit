@@ -2,7 +2,7 @@ import { useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useEchart } from '@/lib/useEchart'
 import type { ChipCurvePoint } from '@/bindings'
-import { formatBb } from '@/lib/format'
+import { formatBbAmount, formatBbDelta } from '@/lib/format'
 
 interface ChipCurveChartProps {
   points: ChipCurvePoint[]
@@ -42,13 +42,13 @@ export function ChipCurveChart({ points }: ChipCurveChartProps) {
         axisLabel: {
           color: textColor,
           fontSize: 10,
-          formatter: (value: number) => formatBb(value),
+          formatter: (value: number) => formatBbAmount(value),
         },
         splitLine: { lineStyle: { color: borderColor } },
       },
       tooltip: {
         trigger: 'axis',
-        valueFormatter: (value: number | string) => formatBb(Number(value)),
+        valueFormatter: (value: number | string) => formatBbDelta(Number(value)),
       },
       legend: {
         top: 0,

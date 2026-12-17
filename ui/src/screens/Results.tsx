@@ -16,7 +16,7 @@ import { RoiByBuyinChart } from '@/components/RoiByBuyinChart'
 import { VolumeChart } from '@/components/VolumeChart'
 import { getResultsSnapshot } from '@/lib/api'
 import { resolveDateRange, useFilterStore } from '@/lib/filters'
-import { formatCents, formatCount, formatPercent } from '@/lib/format'
+import { formatCentsAmount, formatCentsDelta, formatCount, formatPercentDelta, formatPercentRate } from '@/lib/format'
 
 function downloadCsv(csv: string, filename: string) {
   const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' })
@@ -41,7 +41,7 @@ interface PivotDisplayRow {
 function buyinKoRows(rows: PivotRowPayload[], t: (key: string) => string): PivotDisplayRow[] {
   return rows.map((row) => ({
     key: `${row.buyin_min_cents}-${row.is_ko}`,
-    label: `${formatCents(row.buyin_min_cents)}${row.buyin_max_cents == null ? '+' : `–${formatCents(row.buyin_max_cents)}`} · ${row.is_ko ? t('results.pivot.ko') : t('results.pivot.nonKo')}`,
+    label: `${formatCentsAmount(row.buyin_min_cents)}${row.buyin_max_cents == null ? '+' : `–${formatCentsAmount(row.buyin_max_cents)}`} · ${row.is_ko ? t('results.pivot.ko') : t('results.pivot.nonKo')}`,
     kpis: {
       tournaments_count: row.tournaments_count,
       cost_cents: row.cost_cents,
@@ -209,13 +209,13 @@ export function Results() {
             {t('results.additionalKpis.finalTableRate')}
           </p>
           <p className="mt-1 text-lg font-semibold [font-variant-numeric:tabular-nums]">
-            {formatPercent(snapshot?.additional_kpis.final_table_rate)}
+            {formatPercentRate(snapshot?.additional_kpis.final_table_rate)}
           </p>
         </div>
         <div className="rounded border border-[var(--color-border)] bg-[var(--color-surface-2)] p-3">
           <p className="text-xs text-[var(--color-text-secondary)]">{t('results.additionalKpis.bestWin')}</p>
           <p className="mt-1 text-lg font-semibold [font-variant-numeric:tabular-nums]">
-            {formatCents(snapshot?.additional_kpis.best_win_cents ?? 0)}
+            {formatCentsAmount(snapshot?.additional_kpis.best_win_cents ?? 0)}
           </p>
         </div>
         <div className="rounded border border-[var(--color-border)] bg-[var(--color-surface-2)] p-3">
@@ -278,12 +278,12 @@ export function Results() {
                 <tr key={row.key} className="border-t border-[var(--color-border)]">
                   <td className="py-1 pr-3">{row.label}</td>
                   <td className="py-1 pr-3 text-right">{formatCount(row.kpis.tournaments_count)}</td>
-                  <td className="py-1 pr-3 text-right">{formatCents(row.kpis.cost_cents)}</td>
-                  <td className="py-1 pr-3 text-right">{formatCents(row.kpis.fees_cents)}</td>
-                  <td className="py-1 pr-3 text-right">{formatCents(row.kpis.profit_cents)}</td>
-                  <td className="py-1 pr-3 text-right">{formatPercent(row.kpis.roi)}</td>
-                  <td className="py-1 pr-3 text-right">{formatPercent(row.kpis.itm_rate)}</td>
-                  <td className="py-1 text-right">{formatCents(row.kpis.abi_cents)}</td>
+                  <td className="py-1 pr-3 text-right">{formatCentsAmount(row.kpis.cost_cents)}</td>
+                  <td className="py-1 pr-3 text-right">{formatCentsAmount(row.kpis.fees_cents)}</td>
+                  <td className="py-1 pr-3 text-right">{formatCentsDelta(row.kpis.profit_cents)}</td>
+                  <td className="py-1 pr-3 text-right">{formatPercentDelta(row.kpis.roi)}</td>
+                  <td className="py-1 pr-3 text-right">{formatPercentRate(row.kpis.itm_rate)}</td>
+                  <td className="py-1 text-right">{formatCentsAmount(row.kpis.abi_cents)}</td>
                 </tr>
               ))}
             </tbody>

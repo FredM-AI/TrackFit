@@ -6,7 +6,7 @@ import { useTranslation } from 'react-i18next'
 import type { TournamentListRowPayload } from '@/bindings'
 import { getTournamentsList } from '@/lib/api'
 import { resolveDateRange, useFilterStore } from '@/lib/filters'
-import { formatBb, formatCents, formatCount, formatDate, formatDurationMs } from '@/lib/format'
+import { formatBbDelta, formatCentsAmount, formatCentsDelta, formatCount, formatDate, formatDurationMs } from '@/lib/format'
 
 const ROW_HEIGHT_PX = 32
 
@@ -112,19 +112,19 @@ function TournamentsTable({ rows }: TournamentsTableProps) {
                 <div className="truncate">{row.name}</div>
                 <div className="truncate">{formatLabel(row, t)}</div>
                 <div className="text-right">
-                  {formatCents(row.buyin_prize_cents + row.buyin_bounty_cents + row.buyin_fee_cents)}
+                  {formatCentsAmount(row.buyin_prize_cents + row.buyin_bounty_cents + row.buyin_fee_cents)}
                 </div>
                 <div>{row.paid_with_ticket ? t('tournaments.yes') : t('tournaments.no')}</div>
                 <div className="text-right">{formatCount(row.entries_count)}</div>
                 <div className="text-right">{formatCount(row.entrants)}</div>
                 <div className="text-right">{formatCount(row.finish_position)}</div>
-                <div className="text-right">{formatCents(row.prize_cents)}</div>
-                <div className="text-right">{formatCents(row.bounty_cents)}</div>
-                <div className="text-right">{formatCents(row.tickets_won_value_cents)}</div>
-                <div className="text-right">{formatCents(row.profit_cents)}</div>
+                <div className="text-right">{formatCentsAmount(row.prize_cents)}</div>
+                <div className="text-right">{formatCentsAmount(row.bounty_cents)}</div>
+                <div className="text-right">{formatCentsAmount(row.tickets_won_value_cents)}</div>
+                <div className="text-right">{formatCentsDelta(row.profit_cents)}</div>
                 <div className="text-right">{formatCount(row.hands_played)}</div>
                 <div className="text-right">{formatDurationMs(row.played_seconds * 1000)}</div>
-                <div className="text-right">{formatBb(row.ev_diff_bb)}</div>
+                <div className="text-right">{formatBbDelta(row.ev_diff_bb)}</div>
                 <div className="truncate">{statusLabel(row.status, t)}</div>
               </Link>
             )

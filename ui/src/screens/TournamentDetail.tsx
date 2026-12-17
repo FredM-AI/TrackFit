@@ -4,8 +4,10 @@ import { useTranslation } from 'react-i18next'
 import { TournamentStackChart } from '@/components/TournamentStackChart'
 import { getTournamentDetail } from '@/lib/api'
 import {
-  formatBb,
-  formatCents,
+  formatBbAmount,
+  formatBbDelta,
+  formatCentsAmount,
+  formatCentsDelta,
   formatCount,
   formatDate,
   formatDurationMs,
@@ -83,7 +85,7 @@ export function TournamentDetail() {
           <div>
             <div className="text-[var(--color-text-secondary)]">{t('tournaments.columns.buyin')}</div>
             <div>
-              {formatCents(detail.buyin_prize_cents + detail.buyin_bounty_cents + detail.buyin_fee_cents)}
+              {formatCentsAmount(detail.buyin_prize_cents + detail.buyin_bounty_cents + detail.buyin_fee_cents)}
             </div>
           </div>
           <div>
@@ -108,20 +110,20 @@ export function TournamentDetail() {
           </div>
           <div>
             <div className="text-[var(--color-text-secondary)]">{t('tournaments.columns.prize')}</div>
-            <div>{formatCents(detail.prize_cents)}</div>
+            <div>{formatCentsAmount(detail.prize_cents)}</div>
           </div>
           <div>
             <div className="text-[var(--color-text-secondary)]">{t('tournaments.columns.bounty')}</div>
-            <div>{formatCents(detail.bounty_cents)}</div>
+            <div>{formatCentsAmount(detail.bounty_cents)}</div>
           </div>
           <div>
             <div className="text-[var(--color-text-secondary)]">{t('tournaments.columns.ticketsWon')}</div>
-            <div>{formatCents(detail.tickets_won_value_cents)}</div>
+            <div>{formatCentsAmount(detail.tickets_won_value_cents)}</div>
           </div>
           <div>
             <div className="text-[var(--color-text-secondary)]">{t('tournaments.columns.profit')}</div>
             <div className={signedValueClassName(detail.profit_cents)}>
-              {formatCents(detail.profit_cents)}
+              {formatCentsDelta(detail.profit_cents)}
             </div>
           </div>
         </div>
@@ -149,7 +151,7 @@ export function TournamentDetail() {
                   <tr key={row.hand_id} className="border-t border-[var(--color-border)]">
                     <td className="py-1 pr-3">{formatDate(row.played_at)}</td>
                     <td className="py-1 pr-3 text-right">{formatCount(row.level)}</td>
-                    <td className="py-1 text-right">{formatBb(row.allin_ev_diff_bb)}</td>
+                    <td className="py-1 text-right">{formatBbDelta(row.allin_ev_diff_bb)}</td>
                   </tr>
                 ))}
               </tbody>
@@ -203,9 +205,9 @@ export function TournamentDetail() {
                 <tr key={row.hand_id} className="border-t border-[var(--color-border)]">
                   <td className="py-1 pr-3">{formatDate(row.played_at)}</td>
                   <td className="py-1 pr-3 text-right">{formatCount(row.level)}</td>
-                  <td className="py-1 pr-3 text-right">{formatBb(row.stack_bb)}</td>
+                  <td className="py-1 pr-3 text-right">{formatBbAmount(row.stack_bb)}</td>
                   <td className={`py-1 text-right ${signedValueClassName(row.net_bb ?? 0)}`}>
-                    {formatBb(row.net_bb)}
+                    {formatBbDelta(row.net_bb)}
                   </td>
                 </tr>
               ))}
