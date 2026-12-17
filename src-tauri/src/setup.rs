@@ -8,6 +8,7 @@ use serde::Serialize;
 use tauri::State;
 use ts_rs::TS;
 
+use crate::command_error::CommandError;
 use crate::import::ImportState;
 
 const FIRST_LAUNCH_SETTING_KEY: &str = "first_launch_completed";
@@ -57,36 +58,36 @@ pub fn create_hero_profile_and_accounts(
     state: State<'_, ImportState>,
     name: String,
     pseudos: Vec<String>,
-) -> Result<i64, String> {
+) -> Result<i64, CommandError> {
     let profile_id = state
         .store
         .create_hero_profile(&name, true)
-        .map_err(|e| e.to_string())?;
+        .map_err(CommandError::from)?;
     for pseudo in &pseudos {
         state
             .store
             .link_hero_account(profile_id, Room::Winamax, pseudo)
-            .map_err(|e| e.to_string())?;
+            .map_err(CommandError::from)?;
     }
     Ok(profile_id)
 }
 
 /// `true` si l'assistant de premier lancement a deja ete complete.
 #[tauri::command(async)]
-pub fn is_first_launch_complete(state: State<'_, ImportState>) -> Result<bool, String> {
+pub fn is_first_launch_complete(state: State<'_, ImportState>) -> Result<bool, CommandError> {
     state
         .store
         .get_setting(FIRST_LAUNCH_SETTING_KEY)
         .map(|value| value.as_deref() == Some("true"))
-        .map_err(|e| e.to_string())
+        .map_err(CommandError::from)
 }
 
 /// Marque l'assistant de premier lancement comme termine (n'est plus
 /// reaffiche au demarrage suivant).
 #[tauri::command(async)]
-pub fn mark_first_launch_complete(state: State<'_, ImportState>) -> Result<(), String> {
+pub fn mark_first_launch_complete(state: State<'_, ImportState>) -> Result<(), CommandError> {
     state
         .store
         .set_setting(FIRST_LAUNCH_SETTING_KEY, "true")
-        .map_err(|e| e.to_string())
+        .map_err(CommandError::from)
 }

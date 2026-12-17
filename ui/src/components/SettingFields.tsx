@@ -1,12 +1,7 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { INVALID_SETTING } from '@/lib/api'
 import { useUpdateAppSetting } from '@/lib/settings'
-
-function errorText(err: unknown, t: (key: string) => string): string {
-  const message = err instanceof Error ? err.message : String(err)
-  return message === INVALID_SETTING ? t('settings.general.invalidValue') : message
-}
+import { errorMessage } from '@/lib/errors'
 
 /** Case a cocher liee a un reglage booleen (M8-1). */
 export function ToggleSetting({
@@ -35,7 +30,7 @@ export function ToggleSetting({
         {label}
       </label>
       {update.isError && (
-        <p className="text-xs text-[var(--color-negative)]">{errorText(update.error, t)}</p>
+        <p className="text-xs text-[var(--color-negative)]">{errorMessage(update.error, t)}</p>
       )}
     </div>
   )
@@ -89,7 +84,7 @@ export function NumberSetting({
         />
       </label>
       {update.isError && (
-        <p className="text-xs text-[var(--color-negative)]">{errorText(update.error, t)}</p>
+        <p className="text-xs text-[var(--color-negative)]">{errorMessage(update.error, t)}</p>
       )}
     </div>
   )
@@ -128,7 +123,7 @@ export function SelectSetting({
         </select>
       </label>
       {update.isError && (
-        <p className="text-xs text-[var(--color-negative)]">{errorText(update.error, t)}</p>
+        <p className="text-xs text-[var(--color-negative)]">{errorMessage(update.error, t)}</p>
       )}
     </div>
   )

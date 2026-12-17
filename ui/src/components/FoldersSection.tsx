@@ -3,7 +3,6 @@ import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { ImportProgressPayload, ImportSummaryPayload } from '@/bindings'
 import {
-  IMPORT_ALREADY_RUNNING,
   cancelImport,
   detectWinamaxAccounts,
   folderExists,
@@ -13,6 +12,7 @@ import {
   onImportProgress,
   setWatchedRoots,
 } from '@/lib/api'
+import { errorMessage } from '@/lib/errors'
 
 const WATCHED_ROOTS_QUERY_KEY = ['watched-roots']
 const ACCOUNTS_QUERY_KEY = ['winamax-accounts']
@@ -78,10 +78,7 @@ export function FoldersSection() {
     try {
       setResult(await importPaths(paths))
     } catch (err) {
-      const message = err instanceof Error ? err.message : String(err)
-      setError(
-        message === IMPORT_ALREADY_RUNNING ? t('settings.folders.alreadyRunning') : message,
-      )
+      setError(errorMessage(err, t))
     } finally {
       unlistenRef.current?.()
       unlistenRef.current = null
@@ -124,7 +121,7 @@ export function FoldersSection() {
       await setWatchedRoots(roots.filter((root) => !samePath(root, path)))
       await refreshRoots()
     } catch (err) {
-      setError(err instanceof Error ? err.message : String(err))
+      setError(errorMessage(err, t))
     }
   }
 

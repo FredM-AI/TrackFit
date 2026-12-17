@@ -7,6 +7,7 @@ use serde::Serialize;
 use tauri::State;
 use ts_rs::TS;
 
+use crate::command_error::CommandError;
 use crate::import::ImportState;
 
 /// Une ligne de l'onglet Erreurs d'import, telle qu'envoyee au frontend.
@@ -47,26 +48,26 @@ impl From<ImportErrorRow> for ImportErrorPayload {
 pub fn list_import_errors(
     state: State<'_, ImportState>,
     status: Option<String>,
-) -> Result<Vec<ImportErrorPayload>, String> {
+) -> Result<Vec<ImportErrorPayload>, CommandError> {
     state
         .store
         .list_import_errors(status.as_deref())
         .map(|rows| rows.into_iter().map(ImportErrorPayload::from).collect())
-        .map_err(|e| e.to_string())
+        .map_err(CommandError::from)
 }
 
 #[derive(Debug, Clone, Serialize, TS)]
 #[serde(tag = "kind")]
 pub enum ReparseOutcomePayload {
     Resolved,
-    StillFailing { message: String },
+    StillFailing { code: String, message: String },
 }
 
 impl From<ReparseOutcome> for ReparseOutcomePayload {
     fn from(outcome: ReparseOutcome) -> Self {
         match outcome {
             ReparseOutcome::Resolved => Self::Resolved,
-            ReparseOutcome::StillFailing { message } => Self::StillFailing { message },
+            ReparseOutcome::StillFailing { code, message } => Self::StillFailing { code, message },
         }
     }
 }
@@ -76,17 +77,20 @@ impl From<ReparseOutcome> for ReparseOutcomePayload {
 pub fn reparse_import_error_cmd(
     state: State<'_, ImportState>,
     error_id: i64,
-) -> Result<ReparseOutcomePayload, String> {
+) -> Result<ReparseOutcomePayload, CommandError> {
     reparse_import_error(&state.store, error_id)
         .map(ReparseOutcomePayload::from)
-        .map_err(|e| e.to_string())
+        .map_err(CommandError::from)
 }
 
 /// Action "Ignorer" : marque l'erreur comme traitee sans reparser.
 #[tauri::command(async)]
-pub fn ignore_import_error(state: State<'_, ImportState>, error_id: i64) -> Result<(), String> {
+pub fn ignore_import_error(
+    state: State<'_, ImportState>,
+    error_id: i64,
+) -> Result<(), CommandError> {
     state
         .store
         .set_import_error_status(error_id, "IGNORED")
-        .map_err(|e| e.to_string())
+        .map_err(CommandError::from)
 }

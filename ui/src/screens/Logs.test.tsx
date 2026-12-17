@@ -48,7 +48,11 @@ describe('Logs', () => {
       logs_dir: 'C:\\data\\logs',
       database_size_bytes: 1,
     })
-    mocked.reparseImportError.mockResolvedValue({ kind: 'StillFailing', message: 'toujours inconnue' })
+    mocked.reparseImportError.mockResolvedValue({
+      kind: 'StillFailing',
+      code: 'UNKNOWN_LINE',
+      message: 'toujours inconnue',
+    })
     mocked.ignoreImportError.mockResolvedValue()
   })
 
@@ -62,7 +66,7 @@ describe('Logs', () => {
     expect(await screen.findByText('C:\\data\\logs')).toBeInTheDocument()
 
     fireEvent.click(screen.getByRole('button', { name: 'Reparser' }))
-    expect(await screen.findByText('Toujours en échec : toujours inconnue')).toBeInTheDocument()
+    expect(await screen.findByText('Toujours en échec : Ligne non reconnue')).toBeInTheDocument()
     expect(mocked.reparseImportError).toHaveBeenCalledWith(7)
 
     fireEvent.click(screen.getByRole('button', { name: 'Ignorer' }))

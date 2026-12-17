@@ -275,7 +275,9 @@ pub enum ReparseOutcome {
     /// La main se parse desormais correctement : inseree, erreur resolue.
     Resolved,
     /// Toujours en echec ; la ligne d'erreur est rafraichie avec la raison.
-    StillFailing { message: String },
+    /// `code` est le code d'erreur d'import (ex. `UNKNOWN_LINE`, traduit cote
+    /// UI, M9-5) ; `message` le detail technique.
+    StillFailing { code: String, message: String },
 }
 
 /// Reprend le texte brut conserve (`raw_excerpt`) d'une erreur d'import et
@@ -306,13 +308,17 @@ pub fn reparse_import_error(store: &Store, error_id: i64) -> Result<ReparseOutco
             Ok(ReparseOutcome::Resolved)
         }
         Err(e) => {
+            let code = e.code.to_string();
             store.update_import_error_failure(
                 error_id,
-                &e.code.to_string(),
+                &code,
                 &e.context,
                 env!("CARGO_PKG_VERSION"),
             )?;
-            Ok(ReparseOutcome::StillFailing { message: e.context })
+            Ok(ReparseOutcome::StillFailing {
+                code,
+                message: e.context,
+            })
         }
     }
 }

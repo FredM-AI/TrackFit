@@ -9,6 +9,7 @@ use serde::Serialize;
 use tauri::State;
 use ts_rs::TS;
 
+use crate::command_error::CommandError;
 use crate::import::ImportState;
 
 const ACTIVE_HERO_PROFILE_SETTING_KEY: &str = "active_hero_profile_id";
@@ -56,18 +57,18 @@ pub(crate) fn resolve_active_hero_profile_id(
 #[tauri::command(async)]
 pub fn list_hero_profiles_cmd(
     state: State<'_, ImportState>,
-) -> Result<Vec<HeroProfilePayload>, String> {
+) -> Result<Vec<HeroProfilePayload>, CommandError> {
     let profiles = state
         .store
         .list_hero_profiles()
-        .map_err(|e| e.to_string())?;
+        .map_err(CommandError::from)?;
     profiles
         .into_iter()
         .map(|p| {
             let pseudos = state
                 .store
                 .list_hero_account_pseudos(p.id)
-                .map_err(|e| e.to_string())?;
+                .map_err(CommandError::from)?;
             Ok(HeroProfilePayload {
                 id: p.id,
                 name: p.name,
@@ -81,8 +82,10 @@ pub fn list_hero_profiles_cmd(
 /// Id du profil Hero actuellement selectionne, `None` si aucun profil
 /// n'existe encore.
 #[tauri::command(async)]
-pub fn get_active_hero_profile_id(state: State<'_, ImportState>) -> Result<Option<i64>, String> {
-    resolve_active_hero_profile_id(&state.store).map_err(|e| e.to_string())
+pub fn get_active_hero_profile_id(
+    state: State<'_, ImportState>,
+) -> Result<Option<i64>, CommandError> {
+    resolve_active_hero_profile_id(&state.store).map_err(CommandError::from)
 }
 
 /// Change le profil Hero actif : toutes les requetes Hero (barre d'etat,
@@ -91,11 +94,11 @@ pub fn get_active_hero_profile_id(state: State<'_, ImportState>) -> Result<Optio
 pub fn set_active_hero_profile_id(
     state: State<'_, ImportState>,
     profile_id: i64,
-) -> Result<(), String> {
+) -> Result<(), CommandError> {
     state
         .store
         .set_setting(ACTIVE_HERO_PROFILE_SETTING_KEY, &profile_id.to_string())
-        .map_err(|e| e.to_string())
+        .map_err(CommandError::from)
 }
 
 /// Cree un nouveau profil Hero (M3-5, "Creation... de profils") et y
@@ -107,16 +110,16 @@ pub fn create_hero_profile_cmd(
     state: State<'_, ImportState>,
     name: String,
     pseudos: Vec<String>,
-) -> Result<i64, String> {
+) -> Result<i64, CommandError> {
     let profile_id = state
         .store
         .create_hero_profile(&name, false)
-        .map_err(|e| e.to_string())?;
+        .map_err(CommandError::from)?;
     for pseudo in &pseudos {
         state
             .store
             .link_hero_account(profile_id, Room::Winamax, pseudo)
-            .map_err(|e| e.to_string())?;
+            .map_err(CommandError::from)?;
     }
     Ok(profile_id)
 }
@@ -127,11 +130,11 @@ pub fn rename_hero_profile_cmd(
     state: State<'_, ImportState>,
     profile_id: i64,
     new_name: String,
-) -> Result<(), String> {
+) -> Result<(), CommandError> {
     state
         .store
         .rename_hero_profile(profile_id, &new_name)
-        .map_err(|e| e.to_string())
+        .map_err(CommandError::from)
 }
 
 /// Rattache un pseudo supplementaire a un profil Hero existant (M3-5).
@@ -140,11 +143,11 @@ pub fn add_hero_pseudo_cmd(
     state: State<'_, ImportState>,
     profile_id: i64,
     pseudo: String,
-) -> Result<(), String> {
+) -> Result<(), CommandError> {
     state
         .store
         .link_hero_account(profile_id, Room::Winamax, &pseudo)
-        .map_err(|e| e.to_string())
+        .map_err(CommandError::from)
 }
 
 /// Detache un pseudo d'un profil Hero (M3-5).
@@ -153,9 +156,9 @@ pub fn remove_hero_pseudo_cmd(
     state: State<'_, ImportState>,
     profile_id: i64,
     pseudo: String,
-) -> Result<(), String> {
+) -> Result<(), CommandError> {
     state
         .store
         .unlink_hero_account(profile_id, Room::Winamax, &pseudo)
-        .map_err(|e| e.to_string())
+        .map_err(CommandError::from)
 }

@@ -70,8 +70,7 @@
       "cancel": "Cancel import",
       "cancelling": "Cancelling (finishing the current file)…",
       "done": "Import finished: {inserted} new hands, {duplicate} already known, {failed} failed, {summaries} tournament results attached.",
-      "cancelled": "Import cancelled: {inserted} new hands imported before stopping.",
-      "alreadyRunning": "An import is already running."
+      "cancelled": "Import cancelled: {inserted} new hands imported before stopping."
     },
     "general": {
       "importTitle": "Import",
@@ -85,8 +84,7 @@
       "ticketValuationFace": "Face value",
       "ticketValuationZero": "Zero",
       "finalTableSeats": "Players at the final table",
-      "displayTitle": "Display",
-      "invalidValue": "Value refused: it is outside the allowed range."
+      "displayTitle": "Display"
     },
     "backups": {
       "title": "Backups",
@@ -456,7 +454,13 @@
     "copied": "Copied to the clipboard.",
     "copyFailed": "Copy failed.",
     "reparseResolved": "Hand imported: the error is resolved.",
-    "reparseStillFailing": "Still failing: {message}",
+    "reparseStillFailing": "Still failing: {label}",
+    "codes": {
+      "UNKNOWN_LINE": "Unrecognised line",
+      "CHIP_MISMATCH": "Chip count mismatch in the hand",
+      "IO_ERROR": "Unreadable file",
+      "other": "Read error"
+    },
     "status": {
       "open": "open",
       "resolved": "resolved",
@@ -464,5 +468,20 @@
     },
     "appLogTitle": "Application log",
     "appLogIntro": "One file per day, kept for 30 days, in this folder:"
+  },
+  "errors": {
+    "internal": "An unexpected error occurred. Details are in the application log (Logs screen).",
+    "database_error": "The database could not be read or updated. Try again; if the problem persists, check the application log.",
+    "data_dir_unavailable": "The data folder {path} is not accessible.",
+    "import_already_running": "An import is already running.",
+    "invalid_setting": "Value refused: it is outside the allowed range.",
+    "unsupported_language": "This language is not available.",
+    "backup_file_error": "The backup file {path} could not be read or written.",
+    "backup_corrupted": "The backup {name} is corrupted and cannot be restored.",
+    "backup_not_found": "Backup not found: {name}.",
+    "import_error_not_found": "This import error no longer exists (already handled?).",
+    "import_error_not_reparsable": "This error cannot be reparsed: the hand text was not kept.",
+    "analytics_unavailable": "The analytics index is not available in this version, or could not open at startup.",
+    "file_unreadable": "A file or folder could not be read."
   }
 }

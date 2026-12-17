@@ -13,6 +13,7 @@ use ts_rs::TS;
 
 use crate::app_settings::AppSettingsPayload;
 use crate::backups::BackupPayload;
+use crate::command_error::{CommandError, ErrorCode};
 use crate::hands::{HandListRowPayload, TagPayload};
 use crate::hero_profiles::HeroProfilePayload;
 use crate::home::{
@@ -42,6 +43,8 @@ use crate::watch::{HandsNewPayload, WatcherRunState};
 #[test]
 fn generate_ui_bindings() {
     let mut decls = vec![
+        ErrorCode::decl(),
+        CommandError::decl(),
         WinamaxAccountPayload::decl(),
         BackupPayload::decl(),
         AppSettingsPayload::decl(),

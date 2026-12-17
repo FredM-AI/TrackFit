@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { getMaintenanceInfo, vacuumDatabase } from '@/lib/api'
 import { appLocale } from '@/lib/format'
+import { errorMessage } from '@/lib/errors'
 
 const MAINTENANCE_QUERY_KEY = ['maintenance-info']
 
@@ -52,7 +53,7 @@ export function MaintenanceSection() {
       )}
       {vacuum.isError && (
         <p className="text-xs text-[var(--color-negative)]">
-          {vacuum.error instanceof Error ? vacuum.error.message : String(vacuum.error)}
+          {errorMessage(vacuum.error, t)}
         </p>
       )}
     </section>

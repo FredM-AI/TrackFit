@@ -13,6 +13,7 @@ use serde::Serialize;
 use tauri::State;
 use ts_rs::TS;
 
+use crate::command_error::CommandError;
 use crate::hero_profiles::resolve_active_hero_profile_id;
 use crate::import::ImportState;
 
@@ -47,14 +48,14 @@ pub fn get_hands_count(
     since_ms: Option<i64>,
     until_ms: Option<i64>,
     state: State<'_, ImportState>,
-) -> Result<i64, String> {
+) -> Result<i64, CommandError> {
     let Some(profile_id) =
-        resolve_active_hero_profile_id(&state.store).map_err(|e| e.to_string())?
+        resolve_active_hero_profile_id(&state.store).map_err(CommandError::from)?
     else {
         return Ok(0);
     };
-    let reader = state.store.reader().map_err(|e| e.to_string())?;
-    count_hero_hands(&reader, profile_id, since_ms, until_ms).map_err(|e| e.to_string())
+    let reader = state.store.reader().map_err(CommandError::from)?;
+    count_hero_hands(&reader, profile_id, since_ms, until_ms).map_err(CommandError::from)
 }
 
 /// Page de la liste des mains (PRD §13.4), la plus recente d'abord, scope
@@ -66,16 +67,16 @@ pub fn get_hands_page(
     since_ms: Option<i64>,
     until_ms: Option<i64>,
     state: State<'_, ImportState>,
-) -> Result<Vec<HandListRowPayload>, String> {
+) -> Result<Vec<HandListRowPayload>, CommandError> {
     let Some(profile_id) =
-        resolve_active_hero_profile_id(&state.store).map_err(|e| e.to_string())?
+        resolve_active_hero_profile_id(&state.store).map_err(CommandError::from)?
     else {
         return Ok(Vec::new());
     };
 
-    let reader = state.store.reader().map_err(|e| e.to_string())?;
+    let reader = state.store.reader().map_err(CommandError::from)?;
     let rows = fetch_hero_hands_page(&reader, profile_id, limit, offset, since_ms, until_ms)
-        .map_err(|e| e.to_string())?
+        .map_err(CommandError::from)?
         .into_iter()
         .map(|r| HandListRowPayload {
             hand_id: r.hand_id,
@@ -107,8 +108,8 @@ pub struct TagPayload {
 /// Tags connus (M6-5 n'en affiche que les 9 predefinis, mais la commande
 /// reste generique pour M7-4).
 #[tauri::command(async)]
-pub fn list_tags(state: State<'_, ImportState>) -> Result<Vec<TagPayload>, String> {
-    let tags: Vec<TagRow> = state.store.list_tags().map_err(|e| e.to_string())?;
+pub fn list_tags(state: State<'_, ImportState>) -> Result<Vec<TagPayload>, CommandError> {
+    let tags: Vec<TagRow> = state.store.list_tags().map_err(CommandError::from)?;
     Ok(tags
         .into_iter()
         .map(|t| TagPayload {
@@ -127,9 +128,9 @@ pub fn tag_hands(
     tag_id: i64,
     now_ms: i64,
     state: State<'_, ImportState>,
-) -> Result<(), String> {
+) -> Result<(), CommandError> {
     state
         .store
         .tag_hands(&hand_ids, tag_id, now_ms)
-        .map_err(|e| e.to_string())
+        .map_err(CommandError::from)
 }

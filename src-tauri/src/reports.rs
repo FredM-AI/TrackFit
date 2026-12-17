@@ -30,6 +30,7 @@ use serde::Serialize;
 use tauri::State;
 use ts_rs::TS;
 
+use crate::command_error::CommandError;
 use crate::hero_profiles::resolve_active_hero_profile_id;
 use crate::import::ImportState;
 
@@ -69,13 +70,13 @@ fn run(
     state: &State<'_, ImportState>,
     dimensions: Vec<Dimension>,
     measures: Vec<Measure>,
-) -> Result<Vec<ReportRowPayload>, String> {
+) -> Result<Vec<ReportRowPayload>, CommandError> {
     let Some(hero_profile_id) =
-        resolve_active_hero_profile_id(&state.store).map_err(|e| e.to_string())?
+        resolve_active_hero_profile_id(&state.store).map_err(CommandError::from)?
     else {
         return Ok(Vec::new());
     };
-    let reader = state.store.reader().map_err(|e| e.to_string())?;
+    let reader = state.store.reader().map_err(CommandError::from)?;
     let backend = SqliteAnalyticsBackend::new(&reader);
     let rows = backend
         .run_report(&ReportRequest {
@@ -83,7 +84,7 @@ fn run(
             dimensions,
             measures,
         })
-        .map_err(|e| e.to_string())?;
+        .map_err(CommandError::from)?;
     Ok(rows.into_iter().map(ReportRowPayload::from).collect())
 }
 
@@ -93,7 +94,7 @@ fn run(
 #[tauri::command(async)]
 pub fn get_preflop_by_position_report(
     state: State<'_, ImportState>,
-) -> Result<Vec<ReportRowPayload>, String> {
+) -> Result<Vec<ReportRowPayload>, CommandError> {
     run(
         &state,
         vec![Dimension::PositionGroup],
@@ -116,7 +117,7 @@ pub fn get_preflop_by_position_report(
 #[tauri::command(async)]
 pub fn get_oshove_by_depth_and_position_report(
     state: State<'_, ImportState>,
-) -> Result<Vec<ReportRowPayload>, String> {
+) -> Result<Vec<ReportRowPayload>, CommandError> {
     run(
         &state,
         vec![Dimension::DepthBucket, Dimension::PositionGroup],
@@ -129,7 +130,7 @@ pub fn get_oshove_by_depth_and_position_report(
 #[tauri::command(async)]
 pub fn get_postflop_cbet_report(
     state: State<'_, ImportState>,
-) -> Result<Vec<ReportRowPayload>, String> {
+) -> Result<Vec<ReportRowPayload>, CommandError> {
     run(
         &state,
         vec![Dimension::PositionGroup],
@@ -145,14 +146,14 @@ pub fn get_postflop_cbet_report(
 #[tauri::command(async)]
 pub fn get_bb_defense_by_depth_report(
     state: State<'_, ImportState>,
-) -> Result<Vec<ReportRowPayload>, String> {
+) -> Result<Vec<ReportRowPayload>, CommandError> {
     let Some(hero_profile_id) =
-        resolve_active_hero_profile_id(&state.store).map_err(|e| e.to_string())?
+        resolve_active_hero_profile_id(&state.store).map_err(CommandError::from)?
     else {
         return Ok(Vec::new());
     };
-    let reader = state.store.reader().map_err(|e| e.to_string())?;
-    let rows = fetch_bb_defense_by_depth(&reader, hero_profile_id).map_err(|e| e.to_string())?;
+    let reader = state.store.reader().map_err(CommandError::from)?;
+    let rows = fetch_bb_defense_by_depth(&reader, hero_profile_id).map_err(CommandError::from)?;
     Ok(rows.into_iter().map(ReportRowPayload::from).collect())
 }
 
@@ -193,13 +194,13 @@ impl From<HandClassCell> for HandClassCellPayload {
 #[tauri::command(async)]
 pub fn get_starting_hands_grid_report(
     state: State<'_, ImportState>,
-) -> Result<Vec<HandClassCellPayload>, String> {
+) -> Result<Vec<HandClassCellPayload>, CommandError> {
     let Some(hero_profile_id) =
-        resolve_active_hero_profile_id(&state.store).map_err(|e| e.to_string())?
+        resolve_active_hero_profile_id(&state.store).map_err(CommandError::from)?
     else {
         return Ok(Vec::new());
     };
-    let reader = state.store.reader().map_err(|e| e.to_string())?;
-    let cells = fetch_hand_class_grid(&reader, hero_profile_id).map_err(|e| e.to_string())?;
+    let reader = state.store.reader().map_err(CommandError::from)?;
+    let cells = fetch_hand_class_grid(&reader, hero_profile_id).map_err(CommandError::from)?;
     Ok(cells.into_iter().map(HandClassCellPayload::from).collect())
 }

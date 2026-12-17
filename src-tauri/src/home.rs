@@ -20,6 +20,7 @@ use serde::Serialize;
 use tauri::State;
 use ts_rs::TS;
 
+use crate::command_error::CommandError;
 use crate::hero_profiles::resolve_active_hero_profile_id;
 use crate::import::ImportState;
 use crate::watch::read_watched_roots;
@@ -122,20 +123,20 @@ fn period_kpis(
     profile_id: i64,
     since_ms: Option<i64>,
     until_ms: Option<i64>,
-) -> Result<PeriodKpis, String> {
+) -> Result<PeriodKpis, CommandError> {
     let results = fetch_hero_tournament_results(reader, profile_id, since_ms, until_ms, None)
-        .map_err(|e| e.to_string())?;
+        .map_err(CommandError::from)?;
     let tournament_results: Vec<TournamentResult> = results.into_iter().map(|r| r.result).collect();
     let kpis = compute_results_kpis(
         &tournament_results,
         crate::app_settings::results_options(&state.store).valuation,
     );
-    let allin_ev_diff_bb =
-        hero_allin_ev_diff_bb(reader, profile_id, since_ms, until_ms).map_err(|e| e.to_string())?;
+    let allin_ev_diff_bb = hero_allin_ev_diff_bb(reader, profile_id, since_ms, until_ms)
+        .map_err(CommandError::from)?;
     let session_ms = state
         .store
         .total_session_ms_in_range(profile_id, since_ms, until_ms)
-        .map_err(|e| e.to_string())?;
+        .map_err(CommandError::from)?;
     #[allow(clippy::cast_precision_loss)]
     let hours = session_ms as f64 / 3_600_000.0;
     #[allow(clippy::cast_precision_loss)]
@@ -233,23 +234,23 @@ pub fn get_home_snapshot(
     state: State<'_, ImportState>,
     since_ms: Option<i64>,
     until_ms: Option<i64>,
-) -> Result<HomeSnapshotPayload, String> {
+) -> Result<HomeSnapshotPayload, CommandError> {
     let import_status = ImportStatusPayload {
         watched_roots_count: i64::try_from(read_watched_roots(&state.store).len())
             .unwrap_or(i64::MAX),
-        total_hands: state.store.count_all_hands().map_err(|e| e.to_string())?,
+        total_hands: state.store.count_all_hands().map_err(CommandError::from)?,
         unresolved_errors_count: i64::try_from(
             state
                 .store
                 .list_import_errors(Some("OPEN"))
-                .map_err(|e| e.to_string())?
+                .map_err(CommandError::from)?
                 .len(),
         )
         .unwrap_or(i64::MAX),
     };
 
     let Some(profile_id) =
-        resolve_active_hero_profile_id(&state.store).map_err(|e| e.to_string())?
+        resolve_active_hero_profile_id(&state.store).map_err(CommandError::from)?
     else {
         // Aucun profil Hero encore (avant la fin de l'assistant M3-1).
         return Ok(HomeSnapshotPayload {
@@ -261,7 +262,7 @@ pub fn get_home_snapshot(
         });
     };
 
-    let reader = state.store.reader().map_err(|e| e.to_string())?;
+    let reader = state.store.reader().map_err(CommandError::from)?;
     let current_period = period_kpis(&reader, &state, profile_id, since_ms, until_ms)?;
     let previous_period = match (since_ms, until_ms) {
         (Some(since), Some(until)) => {
@@ -278,14 +279,14 @@ pub fn get_home_snapshot(
     };
 
     let all_results = fetch_hero_tournament_results(&reader, profile_id, None, None, None)
-        .map_err(|e| e.to_string())?;
+        .map_err(CommandError::from)?;
     let valuation = crate::app_settings::results_options(&state.store).valuation;
     let profit_curve = profit_curve(&all_results, valuation);
 
     let last_session = state
         .store
         .latest_session(profile_id)
-        .map_err(|e| e.to_string())?
+        .map_err(CommandError::from)?
         .map(|session| last_session_payload(&session, &all_results, valuation));
 
     Ok(HomeSnapshotPayload {

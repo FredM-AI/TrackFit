@@ -3,6 +3,7 @@ mod app_settings;
 mod backups;
 #[cfg(test)]
 mod bindings_gen;
+mod command_error;
 mod filters;
 mod hands;
 mod hero_profiles;
