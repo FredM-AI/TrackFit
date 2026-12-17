@@ -22,6 +22,7 @@ mod tournaments;
 mod tray;
 mod ui_language;
 mod watch;
+mod window_state;
 
 use std::sync::Arc;
 
@@ -61,6 +62,9 @@ pub fn run() {
                 }
             }
             let store = Arc::new(gr_store::Store::open(&data_dir)?);
+            // M9-15 : la fenetre, creee invisible, prend sa taille memorisee
+            // (ou la moitie de l'ecran au premier lancement) avant d'apparaitre.
+            window_state::place_main_window(app.handle(), &store);
             // PRD §8.5 / BACKLOG M2-6 : un tournoi encore PROVISIONAL sans
             // nouvelle main depuis 24h passe INCOMPLETE, a chaque demarrage.
             store.mark_stale_provisional_tournaments_incomplete(now_ms(), 24)?;

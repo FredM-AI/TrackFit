@@ -964,7 +964,7 @@ Base de Frédéric au 17/12 : 1 461 mains de Hero sur 79 694 sans position (tous
 - Perf (R-PERF, l'import calcule les positions) : test 100k mains synthétiques à 984 mains/s, contre 885–896 sur la branche M9-2 le même jour ; pas de régression (le surcoût est un parcours des postes de blindes par main).
 - Tests : 6 tests `gr-stats/tests/positions.rs` (3 fixtures réelles, blinde morte avec bouton servi, CO à 4 joueurs avec steal et défense, tout le corpus : chaque joueur servi a une position et le bouton virtuel retombe sur le bouton annoncé pour les mains normales) ; test unitaire 4 joueurs → CO ; recalcul unique (`gr-store`) ; snapshots parser des 3 fixtures.
 
-### M9-15 · Taille de la fenêtre : plus grande au premier lancement, mémorisée ensuite · S · `TODO`
+### M9-15 · Taille de la fenêtre : plus grande au premier lancement, mémorisée ensuite · S · `DONE` — le 17/12, test `just dev` par Frédéric à faire
 La fenêtre s'ouvre en 800 × 600 (défaut Tauri) ; avec la mise à l'échelle Windows de 176 %, elle occupe un tiers de l'écran. Rien n'est mémorisé.
 
 **CA :**
@@ -973,6 +973,13 @@ La fenêtre s'ouvre en 800 × 600 (défaut Tauri) ; avec la mise à l'échelle W
 - Si la position enregistrée est hors des écrans actuels, la fenêtre revient centrée sur l'écran principal.
 - Stockage dans la table `settings` (pas de `tauri-plugin-window-state`, qui écrit dans `%APPDATA%` et casserait le mode portable).
 - Tests (fonctions pures Rust) : taille initiale selon l'écran, repli hors écran ; vérification manuelle redimensionner/fermer/rouvrir et agrandir/fermer/rouvrir.
+
+**Réalisé (17/12) :**
+- `src-tauri/src/window_state.rs` : « 50 % de l'écran » = la moitié de la **surface** de la zone de travail (chaque côté à ~71 %), centrée, bornée par la taille minimale (1024 × 700 logiques, aussi `minWidth`/`minHeight` de `tauri.conf.json`) et par l'écran. Géométrie (position extérieure, taille intérieure en pixels physiques, état agrandi) enregistrée en JSON dans `settings` (`window_geometry`) à la fermeture ou au masquage (`CloseRequested`) et avant « Quitter » depuis la zone de notification. Fenêtre agrandie : la taille normale déjà enregistrée est conservée ; fenêtre réduite : rien n'est écrit.
+- La fenêtre est créée invisible (`visible: false`), placée dès l'ouverture de la base, puis affichée (pas de saut de taille à l'écran).
+- Repli : si la barre de titre enregistrée n'est visible sur aucun écran actuel (second écran débranché, position au-dessus de l'écran), fenêtre centrée sur l'écran principal avec la taille du premier lancement ; l'état agrandi est conservé.
+- 9 tests unitaires (taille initiale sur 3 écrans, minimum borné par un petit écran, réutilisation, agrandissement au minimum, hors écran, barre de titre au-dessus de l'écran, second écran, JSON).
+- Vérification manuelle sur une copie de la base (application de dev, fenêtre pilotée par l'API Win32) : premier lancement 1 810 × 984 centrée sur l'écran 2560 × 1440 ; redimensionner/fermer/rouvrir → même position et même taille au pixel près ; agrandir/fermer/rouvrir → rouverte agrandie, taille normale conservée ; position hors écran → recentrée.
 
 ### M9-6 · Une seule barre de défilement, tableaux en pleine largeur · S · `TODO` (A-10)
 `Tournaments.tsx` et `Hands.tsx` empilent un conteneur `overflow-x-auto` et un conteneur virtualisé `overflow-auto` (`minWidth: max-content`) : deux barres horizontales, en-tête désaligné. Le tableau Mains n'occupe que ~55 % de la largeur (colonnes de largeur fixe).

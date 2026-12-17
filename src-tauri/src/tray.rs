@@ -147,7 +147,11 @@ pub fn setup(app: &AppHandle) -> tauri::Result<()> {
             OPEN_ID => show_main_window(app),
             TOGGLE_IMPORT_ID => handle_toggle_import(app),
             CLOSE_TO_TRAY_ID => handle_toggle_close_to_tray(app),
-            QUIT_ID => app.exit(0),
+            QUIT_ID => {
+                // M9-15 : fenetre encore affichee au moment de quitter.
+                crate::window_state::save_main_window(app, &app.state::<ImportState>().store);
+                app.exit(0);
+            }
             _ => {}
         })
         .on_tray_icon_event(|tray, event| {
@@ -167,6 +171,9 @@ pub fn setup(app: &AppHandle) -> tauri::Result<()> {
         window.on_window_event(move |event| {
             if let WindowEvent::CloseRequested { api, .. } = event {
                 let import_state = app_handle.state::<ImportState>();
+                // M9-15 : taille, position et etat agrandi, avant de masquer
+                // ou de fermer la fenetre.
+                crate::window_state::save_main_window(&app_handle, &import_state.store);
                 if is_close_to_tray_enabled(&import_state.store) {
                     api.prevent_close();
                     if is_tray_notice_shown(&import_state.store) {
