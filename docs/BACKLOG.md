@@ -981,7 +981,7 @@ La fenêtre s'ouvre en 800 × 600 (défaut Tauri) ; avec la mise à l'échelle W
 - 9 tests unitaires (taille initiale sur 3 écrans, minimum borné par un petit écran, réutilisation, agrandissement au minimum, hors écran, barre de titre au-dessus de l'écran, second écran, JSON).
 - Vérification manuelle sur une copie de la base (application de dev, fenêtre pilotée par l'API Win32) : premier lancement 1 810 × 984 centrée sur l'écran 2560 × 1440 ; redimensionner/fermer/rouvrir → même position et même taille au pixel près ; agrandir/fermer/rouvrir → rouverte agrandie, taille normale conservée ; position hors écran → recentrée.
 
-### M9-6 · Une seule barre de défilement, tableaux en pleine largeur · S · `TODO` (A-10)
+### M9-6 · Une seule barre de défilement, tableaux en pleine largeur · S · `DONE` — le 17/12, test `just dev` par Frédéric à faire (A-10)
 `Tournaments.tsx` et `Hands.tsx` empilent un conteneur `overflow-x-auto` et un conteneur virtualisé `overflow-auto` (`minWidth: max-content`) : deux barres horizontales, en-tête désaligné. Le tableau Mains n'occupe que ~55 % de la largeur (colonnes de largeur fixe).
 
 **CA :**
@@ -990,6 +990,12 @@ La fenêtre s'ouvre en 800 × 600 (défaut Tauri) ; avec la mise à l'échelle W
 - Pleine largeur : les colonnes de texte (nom du tournoi, board) s'élargissent, les colonnes de chiffres gardent leur largeur.
 - Virtualisation inchangée (≤ 200 lignes dans le DOM pour 80 000 mains).
 - Test de structure (un seul élément qui défile, en-tête dedans) ; captures dans la PR.
+
+**Réalisé (17/12) :**
+- `ui/src/components/VirtualTable.tsx` : un seul conteneur `overflow-auto` ; dedans, une enveloppe `min-width: max-content; width: 100%`, l'en-tête `sticky top-0` (rôles `row`/`columnheader`) puis le corps virtualisé, tous sur la même grille CSS. Les colonnes se déclarent avec leur piste (`minmax(200px, 1fr)` pour le texte, `90px` pour les chiffres) ; chaque écran rend ses lignes (`Link` pour Tournois, ligne double-cliquable pour Mains) avec les propriétés fournies ; `onRangeChange` donne les lignes rendues (pagination des Mains).
+- Tournois : le nom prend la largeur restante. Mains : tournoi (2 parts), board et tags (1 part chacun) s'élargissent ; les colonnes de chiffres gardent leur largeur.
+- Tests : un seul élément qui défile et l'en-tête collé dedans ; même grille pour l'en-tête et les lignes ; ≤ 200 lignes dans le DOM pour 80 000 lignes, plage signalée.
+- Vérification visuelle sur une copie de la base (application de dev) : fenêtre réduite → une seule barre horizontale, en-tête aligné en défilant dans les deux sens ; fenêtre agrandie → pleine largeur sans barre horizontale ; Mains chargées page par page jusqu'en bas. **Captures gardées en local** (données réelles, R-PRIVACY), pas dans la PR.
 
 ### M9-4 · Tri et ordre : Tournois, en-têtes triables, Rapports · M · `TODO` (A-3, A-4)
 La liste des tournois est triée par `t.id` (`gr-analytics/src/home.rs`), donc dans l'ordre d'import. Les rapports sortent dans l'ordre alphabétique du `GROUP BY` (positions et tranches de profondeur).

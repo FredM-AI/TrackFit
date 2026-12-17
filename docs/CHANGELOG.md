@@ -10,6 +10,7 @@
 - fix(ingest): les mains Omaha sont reconnues à leur en-tête et ignorées à l'import sans créer d'erreur ; rattrapage au démarrage des 10 906 erreurs Omaha existantes. Écran Logs sans préchargement : compteurs à l'ouverture, liste groupée par fichier puis code chargée à la demande, détail paginé, actions de groupe ; le compteur de l'Accueil mène à Logs (M9-2).
 - fix(stats): positions ancrées sur les blindes réellement postées (bouton mort, joueur non servi au bouton, petite blinde morte) et CO à 4 joueurs ; recalcul unique de toutes les mains au démarrage. 0 main de Hero sans position (1 479 avant) ; contrôle croisé M4-8 sans aucun désaccord (M9-3).
 - feat(app): la fenêtre s'ouvre sur la moitié de l'écran au premier lancement (minimum 1024 × 700), puis retrouve sa taille, sa position et son état agrandi ; recentrée si elle était sur un écran absent (M9-15).
+- fix(ui): tableaux Tournois et Mains dans un composant commun `VirtualTable` : une seule barre de défilement, en-tête collé et aligné, pleine largeur (M9-6).
 
 ## [1.0.0] — décembre 2026
 

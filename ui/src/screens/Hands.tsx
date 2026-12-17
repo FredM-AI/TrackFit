@@ -1,9 +1,9 @@
 import { useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
-import { useVirtualizer } from '@tanstack/react-virtual'
-import { useMemo, useRef, useState } from 'react'
+import { useCallback, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { HandListRowPayload } from '@/bindings'
+import { VirtualTable, type VirtualTableColumn } from '@/components/VirtualTable'
 import { getHandsCount, getHandsPage, listTags, tagHands } from '@/lib/api'
 import { resolveDateRange, useFilterStore } from '@/lib/filters'
 import { formatBbAmount, formatBbDelta, formatCount, formatDate, signedValueClassName } from '@/lib/format'
@@ -14,7 +14,6 @@ import { formatBbAmount, formatBbDelta, formatCount, formatDate, signedValueClas
  * NFR-P7 : "premier affichage < 500 ms"). */
 const PAGE_SIZE = 100
 const ROW_HEIGHT_PX = 32
-const GRID_COLUMNS = '28px 150px 150px 60px 60px 80px 90px 90px 130px 80px 80px 1fr'
 
 function pageIndexOf(rowIndex: number): number {
   return Math.floor(rowIndex / PAGE_SIZE)
@@ -31,7 +30,6 @@ export function Hands() {
   const { t } = useTranslation()
   const navigate = useNavigate()
   const queryClient = useQueryClient()
-  const parentRef = useRef<HTMLDivElement>(null)
   const [selected, setSelected] = useState<Set<number>>(new Set())
 
   const range = useFilterStore((s) => s.perScreen.hands)
@@ -44,19 +42,17 @@ export function Hands() {
 
   const tagsQuery = useQuery({ queryKey: ['tags'], queryFn: listTags })
 
-  const rowVirtualizer = useVirtualizer({
-    count: total,
-    getScrollElement: () => parentRef.current,
-    estimateSize: () => ROW_HEIGHT_PX,
-    overscan: 20,
-  })
-
-  const virtualItems = rowVirtualizer.getVirtualItems()
+  // M9-6 : lignes rendues par `VirtualTable`, pour charger les bonnes pages.
+  const [visible, setVisible] = useState({ start: 0, end: -1 })
+  const onRangeChange = useCallback((start: number, end: number) => setVisible({ start, end }), [])
   const neededPages = useMemo(() => {
-    const pages = new Set<number>()
-    for (const item of virtualItems) pages.add(pageIndexOf(item.index))
-    return Array.from(pages).sort((a, b) => a - b)
-  }, [virtualItems])
+    if (visible.end < visible.start) return []
+    const pages: number[] = []
+    for (let page = pageIndexOf(visible.start); page <= pageIndexOf(visible.end); page += 1) {
+      pages.push(page)
+    }
+    return pages
+  }, [visible])
 
   const pageQueries = useQueries({
     queries: neededPages.map((pageIndex) => ({
@@ -98,6 +94,23 @@ export function Hands() {
     })
   }
 
+  /** M9-6 : tournoi, board et tags prennent la largeur restante ; les
+   * chiffres gardent la leur. */
+  const columns: VirtualTableColumn[] = [
+    { key: 'select', header: null, width: '28px' },
+    { key: 'date', header: t('hands.columns.date'), width: '150px' },
+    { key: 'tournament', header: t('hands.columns.tournament'), width: 'minmax(160px, 2fr)' },
+    { key: 'level', header: t('hands.columns.level'), width: '60px', align: 'right' },
+    { key: 'position', header: t('hands.columns.position'), width: '60px' },
+    { key: 'depth', header: t('hands.columns.depth'), width: '80px', align: 'right' },
+    { key: 'cards', header: t('hands.columns.cards'), width: '90px' },
+    { key: 'line', header: t('hands.columns.preflopLine'), width: '90px' },
+    { key: 'board', header: t('hands.columns.board'), width: 'minmax(130px, 1fr)' },
+    { key: 'result', header: t('hands.columns.result'), width: '80px', align: 'right' },
+    { key: 'evDiff', header: t('hands.columns.evDiff'), width: '80px', align: 'right' },
+    { key: 'tags', header: t('hands.columns.tags'), width: 'minmax(120px, 1fr)' },
+  ]
+
   return (
     <div className="flex h-full flex-col gap-3 p-6">
       <div className="flex items-center justify-between gap-3">
@@ -125,100 +138,59 @@ export function Hands() {
       {total === 0 ? (
         <p className="text-xs text-[var(--color-text-secondary)]">{t('hands.empty')}</p>
       ) : (
-        <div className="flex min-h-0 flex-1 flex-col overflow-x-auto">
-          <div
-            className="grid gap-2 border-b border-[var(--color-border)] px-2 py-1 text-xs text-[var(--color-text-secondary)]"
-            style={{ gridTemplateColumns: GRID_COLUMNS, minWidth: 'max-content' }}
-          >
-            <div />
-            <div>{t('hands.columns.date')}</div>
-            <div>{t('hands.columns.tournament')}</div>
-            <div className="text-right">{t('hands.columns.level')}</div>
-            <div>{t('hands.columns.position')}</div>
-            <div className="text-right">{t('hands.columns.depth')}</div>
-            <div>{t('hands.columns.cards')}</div>
-            <div>{t('hands.columns.preflopLine')}</div>
-            <div>{t('hands.columns.board')}</div>
-            <div className="text-right">{t('hands.columns.result')}</div>
-            <div className="text-right">{t('hands.columns.evDiff')}</div>
-            <div>{t('hands.columns.tags')}</div>
-          </div>
-
-          <div
-            ref={parentRef}
-            className="min-h-0 flex-1 overflow-auto"
-            style={{ minWidth: 'max-content' }}
-          >
-            <div
-              style={{
-                height: rowVirtualizer.getTotalSize(),
-                position: 'relative',
-                minWidth: 'max-content',
-              }}
-            >
-              {virtualItems.map((virtualRow) => {
-                const row = rowsByIndex.get(virtualRow.index)
-                return (
-                  <div
-                    key={virtualRow.index}
-                    onDoubleClick={() => {
-                      if (row) {
-                        void navigate({
-                          to: '/replayer/$handId',
-                          params: { handId: String(row.hand_id) },
-                        })
-                      }
-                    }}
-                    className="grid gap-2 border-b border-[var(--color-border)] px-2 text-xs [font-variant-numeric:tabular-nums] hover:bg-[var(--color-surface-2)]"
-                    style={{
-                      gridTemplateColumns: GRID_COLUMNS,
-                      position: 'absolute',
-                      top: 0,
-                      left: 0,
-                      width: '100%',
-                      height: ROW_HEIGHT_PX,
-                      transform: `translateY(${virtualRow.start}px)`,
-                      alignItems: 'center',
-                    }}
-                  >
-                    {row ? (
-                      <>
-                        <input
-                          type="checkbox"
-                          checked={selected.has(row.hand_id)}
-                          onChange={() => toggleSelected(row.hand_id)}
-                          onClick={(e) => e.stopPropagation()}
-                        />
-                        <div className="truncate">{formatDate(row.played_at)}</div>
-                        <div className="truncate">{row.tournament_name ?? '—'}</div>
-                        <div className="text-right">{formatCount(row.level)}</div>
-                        <div>{row.position ?? '—'}</div>
-                        <div className="text-right">{formatBbAmount(row.eff_stack_bb)}</div>
-                        <div className="truncate">{row.hole_cards ?? '—'}</div>
-                        <div className="truncate">{row.preflop_line ?? '—'}</div>
-                        <div className="truncate">{row.board || '—'}</div>
-                        <div className={`text-right ${signedValueClassName(row.net_bb ?? 0)}`}>
-                          {formatBbDelta(row.net_bb)}
-                        </div>
-                        <div className="text-right">{formatBbDelta(row.allin_ev_diff_bb)}</div>
-                        <div className="truncate">
-                          {row.tag_label_keys.map((key) => t(key)).join(', ')}
-                        </div>
-                      </>
-                    ) : (
-                      <div
-                        className="text-[var(--color-text-secondary)]"
-                        style={{ gridColumn: `1 / -1` }}
-                      >
-                        {t('hands.loadingRow')}
-                      </div>
-                    )}
+        <VirtualTable
+          columns={columns}
+          rowCount={total}
+          rowHeight={ROW_HEIGHT_PX}
+          overscan={20}
+          onRangeChange={onRangeChange}
+          renderRow={(index, rowProps) => {
+            const row = rowsByIndex.get(index)
+            return (
+              <div
+                {...rowProps}
+                onDoubleClick={() => {
+                  if (row) {
+                    void navigate({
+                      to: '/replayer/$handId',
+                      params: { handId: String(row.hand_id) },
+                    })
+                  }
+                }}
+              >
+                {row ? (
+                  <>
+                    <input
+                      type="checkbox"
+                      checked={selected.has(row.hand_id)}
+                      onChange={() => toggleSelected(row.hand_id)}
+                      onClick={(e) => e.stopPropagation()}
+                    />
+                    <div className="truncate">{formatDate(row.played_at)}</div>
+                    <div className="truncate">{row.tournament_name ?? '—'}</div>
+                    <div className="text-right">{formatCount(row.level)}</div>
+                    <div>{row.position ?? '—'}</div>
+                    <div className="text-right">{formatBbAmount(row.eff_stack_bb)}</div>
+                    <div className="truncate">{row.hole_cards ?? '—'}</div>
+                    <div className="truncate">{row.preflop_line ?? '—'}</div>
+                    <div className="truncate">{row.board || '—'}</div>
+                    <div className={`text-right ${signedValueClassName(row.net_bb ?? 0)}`}>
+                      {formatBbDelta(row.net_bb)}
+                    </div>
+                    <div className="text-right">{formatBbDelta(row.allin_ev_diff_bb)}</div>
+                    <div className="truncate">
+                      {row.tag_label_keys.map((key) => t(key)).join(', ')}
+                    </div>
+                  </>
+                ) : (
+                  <div className="text-[var(--color-text-secondary)]" style={{ gridColumn: '1 / -1' }}>
+                    {t('hands.loadingRow')}
                   </div>
-                )
-              })}
-            </div>
-          </div>
-        </div>
+                )}
+              </div>
+            )
+          }}
+        />
       )}
     </div>
   )
