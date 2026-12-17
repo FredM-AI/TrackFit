@@ -26,7 +26,7 @@ Le calendrier est serré. En cas de retard, les stories **C** glissent d'abord e
 - **Roadmap post-v1.0 validée le 17/12 : `docs/ROADMAP.md`.** v1.1 = fiabilité, cohérence et filtres ; v1.2 = leaks et benchmarks + lisibilité des mains ; autres rooms en idée V3+. Elle intègre l'audit UX/UI du 17/12 (constats A-1 à A-15).
 - **Décision du 17/12 :** position « CO » à 4 joueurs alignée sur PokerTracker/HM3 (v1.1, item 7).
 - M8-4 (campagne de performance) passe en v1.1 ; M8-5 (spike `gr-winmon`) passe dans « Ensuite ».
-- **Prochaine étape :** découper la v1.1 en stories dans ce fichier (jalon M9).
+- **Jalon M9 (v1.1) écrit le 17/12** après revue story par story avec Frédéric : 18 stories, une seule release v1.1 à la fin, tests de Frédéric via `just dev`. **Prochaine story : M9-0** (correctif parser, ~1 150 mains Hold'em rejetées).
 - **Hors git :** `images/` (cartes à jouer, prévues pour le Replayer en v1.2), volontairement non versionné.
 
 ---
@@ -755,7 +755,7 @@ Trouvé le 16/12 pendant M8-1 : `gr-ingest::watch::scan_once` ne découvre que l
 - Relecture : « (s) » remplacés par de vrais pluriels ICU (10 clés, FR et EN) ; « $/h » corrigé en « €/h » ; aide de l'index analytique débarrassée du jargon technique (« M7-6 », « backend »).
 - Tests : pluriels FR/EN, sélecteur (enregistrement + formats), libellés du menu natif, langue par défaut et persistance.
 - **Hors périmètre, noté dans « Idées / à trier » :** les messages d'erreur renvoyés par le backend restent en français.
-### M8-4 · Campagne de performance · M · `TODO` (§17.1)
+### M8-4 · Campagne de performance · M · `BLOCKED(reprise en v1.1 : M9-13)` (§17.1)
 **CA :** tableau NFR-P1 à NFR-P10 mesuré sur le Celeron avec 2 M mains synthétiques, toutes les cibles atteintes ou dérogations validées par Frédéric.
 
 ### M8-5 · Spike `gr-winmon` (préparation V2) · C · `TODO` (§19)
@@ -837,6 +837,213 @@ Revue du 16/12 : le PRD n'a pas changé depuis le 26/09 alors que le périmètre
 - `docs/adr/0001` à `0007` + index ; écarts d'implémentation consignés : ADR-001 (mutex partagé, M8-0), ADR-005 (`en.toml` jamais créé, libellés en dur dans `hand.rs`).
 - Entrée Leaks retirée de `ui/src/app/nav.ts` (route conservée) ; test du menu étendu.
 - CLAUDE.md : périmètre (leaks/phases/tags/classification en V2) et mention `en.toml` corrigés.
+
+---
+
+## M9 — v1.1 « Fiabilité, cohérence et filtres » (`docs/ROADMAP.md`)
+
+Stories revues une par une avec Frédéric le 17/12. **Livraison : une seule release v1.1** à la fin du jalon ; Frédéric teste chaque story via `just dev`. Les références `A-n` renvoient à l'audit UX/UI du 17/12 (`docs/ROADMAP.md`).
+
+**Ordre de réalisation :**
+- **Lot 1, corrections :** M9-0 → M9-1 → M9-5 → M9-2 → M9-3 → M9-15 → M9-6 → M9-4 → M9-7 → M9-14 (points 1 et 2).
+- **Lot 2, filtres :** M9-8 → M9-9 → M9-12 → M9-10 → M9-11 → M9-11b (C).
+- **Lot 3, socle :** M9-13 ; M9-14 (points 3 à 5) au fil de l'eau, clôturée en dernier.
+
+### M9-0 · Correctif : mains Hold'em rejetées par le parser · M · `TODO` (§8.1)
+Trouvé le 17/12 en cadrant M9-2 : 1 151 erreurs d'import ouvertes viennent de 10 fichiers Hold'em MTT normaux, donc ~1 150 mains absentes des stats, des all-in et de l'EV (les résultats en euros, issus des summaries, sont justes).
+- 9 fichiers (« Hold'em [180 Max] », « Deepstack Hold'em ») : le nom de table est entre apostrophes et le nom du tournoi en contient une (`Table: 'Hold'em [180 Max](…)#16' 6-max …`) ; le parser coupe au premier `'` (erreur « parenthèse ouvrante de l'ID tournoi »).
+- « Super Freeroll Stade 3 » (15 mains, erreur sur la big blind) et « TRIDENT SPACE KO » à 3 joueurs (8 mains, erreur sur « bets ») : causes à analyser.
+
+**CA :**
+- Le nom de table est découpé sur le dernier `'` avant ` N-max` ; les deux autres cas sont analysés et corrigés.
+- Pour chaque cas : fixture minimal anonymisé (`tools/anonymize`) dans `fixtures/winamax/edge-cases/`, snapshot `insta`, `docs/formats/winamax.md` mis à jour (R-FORMAT, R-PRIVACY).
+- Après mise à jour, les erreurs ouvertes sont reparsées automatiquement au démarrage (par lots, sans bloquer l'UI) : les mains arrivent en base, les erreurs passent en « résolues ».
+- `cargo bench -p gr-parser-winamax` sans régression (avant/après dans la PR).
+
+### M9-1 · Format des nombres : un signe seulement sur les écarts · M · `TODO` (A-1)
+`formatCents`, `formatPercent` et `formatBb` (`ui/src/lib/format.ts`) utilisent `signDisplay: 'exceptZero'` : 60 appels dans 12 fichiers affichent un « + » même sur un buy-in ou un VPIP.
+
+**CA :**
+- `format.ts` propose une variante signée et une non signée pour €, % et bb ; le choix est explicite à chaque appel.
+- **Avec signe :** profit, ROI (toutes variantes), €/h, écart EV all-in, résultat d'une main, gains nets. **Sans signe :** buy-in, coût, frais, ABI, gains, bounties, tickets, meilleur gain, ITM, % de tables finales, stats en %, profondeur, tapis, EV en jetons, équité. Le « − » reste toujours affiché.
+- « Période précédente » (Accueil) reprend le format du KPI.
+- Axes des graphiques sans « + » et sans centimes (`400 €`).
+- Tests unitaires (positif, négatif, zéro, absent ; FR et EN), tests d'écran mis à jour (buy-in sans « + »), captures avant/après des 8 écrans dans la PR.
+
+### M9-5 · Messages d'erreur traduits · S · `TODO` (§17.5)
+Toutes les commandes Tauri renvoient `Result<_, String>` (~117 conversions, 19 fichiers) : le texte français des `thiserror` est affiché tel quel, même en anglais. Seuls `import_already_running` et `invalid_setting` sont traduits.
+
+**CA :**
+- Type `CommandError { code, params }` dans `src-tauri`, exporté en TS (`ts-rs`), renvoyé par toutes les commandes.
+- Catalogue de codes utilisateur (base indisponible, dossier introuvable, import en cours, sauvegarde/restauration impossible, réglage invalide, main ou tournoi introuvable, fichier illisible) ; repli `internal` avec renvoi vers le journal.
+- Helper UI unique `errorMessage(err)`, clés `errors.<code>` en FR et EN, utilisé par tous les écrans.
+- Le texte technique complet va dans le journal (WARN/ERROR, sans contenu de main, R-PRIVACY).
+- Écran Logs : libellé traduit selon le code et l'élément attendu du `ParseError` ; message brut accessible via « Copier ». Les messages déjà stockés ne sont pas migrés.
+- Tests : conversion d'une erreur de store en code ; `errorMessage` FR/EN et repli ; un écran affiche une erreur en anglais.
+
+### M9-2 · Omaha ignoré à l'import, écran Logs utilisable · M · `TODO` (A-5, §13.10)
+Base de Frédéric au 17/12 : 12 120 erreurs ouvertes, dont 10 906 Omaha (33 fichiers) et 63 Expresso (4 fichiers). L'écran Logs charge toute la liste (~25 s, sans indicateur, non virtualisée).
+
+**Décision de Frédéric (17/12) :** les 4 Expresso déjà importés **restent tels quels** dans les tournois ; seules leurs mains cessent d'être comptées comme erreurs.
+
+**CA :**
+- `detect()` est appelé à l'import (`gr-ingest`) : une main Omaha ou Expresso est ignorée sans créer d'erreur ; le résumé d'import indique le nombre de mains ignorées.
+- Rattrapage unique au démarrage : les erreurs Omaha et Expresso existantes passent en « ignorées ».
+- Écran Logs : **rien n'est préchargé.** À l'ouverture, seulement des compteurs par code et par statut (requête `COUNT`, < 200 ms) ; la liste détaillée se charge au clic sur « Afficher les logs ».
+- Liste regroupée par fichier puis par code (avec le nombre d'erreurs), virtualisée et paginée ; actions « Reparser le groupe » et « Ignorer le groupe » ; indicateur de chargement ; affichage < 1 s avec 12 000 erreurs.
+- Le compteur « erreurs non résolues » de l'Accueil mène à l'écran Logs.
+- Tests : fichier Omaha importé sans erreur ; rattrapage ; écran sans préchargement ; regroupement et actions de groupe.
+
+### M9-3 · Positions : bouton mort, cas restants, CO à 4 joueurs, blinde morte · M · `TODO` (A-6, §10.4)
+Base de Frédéric au 17/12 : 1 461 mains de Hero sur 79 694 sans position (tous les joueurs de la main sans position). 1 097 ont un **bouton mort** (le siège du bouton n'est pas parmi les joueurs servis) ; 364 restent à analyser (surtout à 4 et 5 joueurs).
+
+**Décision de Frédéric (17/12) :** à 4 joueurs, le siège avant le bouton devient **CO** (aligné sur PokerTracker/HM3).
+
+**CA :**
+- Bouton mort : positions calculées à partir des blindes réellement postées (SB, BB, puis bouton virtuel).
+- Les 364 autres cas sont analysés ; chaque motif réel est documenté dans `docs/formats/winamax.md` avec un fixture anonymisé (R-FORMAT). Un reste sans position éventuel est expliqué.
+- CO à 4 joueurs, avec tentative de steal et défense comptées ; blinde morte : la BB n'est plus étiquetée SB.
+- Tests DSL `hand!{}` pour chaque motif (cas positif et cas limite).
+- Positions et flags recalculés par lots au démarrage (`run_batched`, M8-0), sans bloquer l'UI. Objectif : 0 main de Hero sans position, ou un reste expliqué.
+- Contrôle croisé M4-8 rejoué, tableau des écarts avant/après dans la PR.
+- Après M9-0, pour que les mains récupérées passent dans le même recalcul.
+
+### M9-15 · Taille de la fenêtre : plus grande au premier lancement, mémorisée ensuite · S · `TODO`
+La fenêtre s'ouvre en 800 × 600 (défaut Tauri) ; avec la mise à l'échelle Windows de 176 %, elle occupe un tiers de l'écran. Rien n'est mémorisé.
+
+**CA :**
+- Premier lancement : 50 % de l'écran courant, centrée, avec un minimum de 1024 × 700 (aussi taille minimale de la fenêtre).
+- Taille, position et état agrandi enregistrés à la fermeture ou au masquage, réappliqués à l'ouverture suivante.
+- Si la position enregistrée est hors des écrans actuels, la fenêtre revient centrée sur l'écran principal.
+- Stockage dans la table `settings` (pas de `tauri-plugin-window-state`, qui écrit dans `%APPDATA%` et casserait le mode portable).
+- Tests (fonctions pures Rust) : taille initiale selon l'écran, repli hors écran ; vérification manuelle redimensionner/fermer/rouvrir et agrandir/fermer/rouvrir.
+
+### M9-6 · Une seule barre de défilement, tableaux en pleine largeur · S · `TODO` (A-10)
+`Tournaments.tsx` et `Hands.tsx` empilent un conteneur `overflow-x-auto` et un conteneur virtualisé `overflow-auto` (`minWidth: max-content`) : deux barres horizontales, en-tête désaligné. Le tableau Mains n'occupe que ~55 % de la largeur (colonnes de largeur fixe).
+
+**CA :**
+- Un seul conteneur défile dans les deux sens ; en-tête collé (`sticky`) et toujours aligné, en fenêtre agrandie comme réduite.
+- Composant commun `VirtualTable` pour les deux écrans (le tri de M9-4 s'y branchera).
+- Pleine largeur : les colonnes de texte (nom du tournoi, board) s'élargissent, les colonnes de chiffres gardent leur largeur.
+- Virtualisation inchangée (≤ 200 lignes dans le DOM pour 80 000 mains).
+- Test de structure (un seul élément qui défile, en-tête dedans) ; captures dans la PR.
+
+### M9-4 · Tri et ordre : Tournois, en-têtes triables, Rapports · M · `TODO` (A-3, A-4)
+La liste des tournois est triée par `t.id` (`gr-analytics/src/home.rs`), donc dans l'ordre d'import. Les rapports sortent dans l'ordre alphabétique du `GROUP BY` (positions et tranches de profondeur).
+
+**CA :**
+- Tournois : tri par défaut sur la date de début, du plus récent au plus ancien ; ré-entrées groupées.
+- En-têtes triables dans Tournois, Mains et le pivot de Résultats (croissant puis décroissant, flèche, tri numérique sur les valeurs, tri mémorisé par écran).
+- Rapports : **ordre fixe**, sans tri par colonne (décision du 17/12). Positions EP, MP, LP, Blinds, puis « — » ; profondeurs dans l'ordre des bornes D24, pas du libellé.
+- Tests : Tournois importés dans le désordre ; ordre des positions et des profondeurs ; tri numérique d'une colonne en euros.
+- Exclu : tri côté serveur (voir M9-13), matrice open-shove (v1.2).
+
+### M9-7 · Lisibilité : petits échantillons, titres, infobulles, Glossaire · S · `TODO` (A-7, A-8)
+**CA :**
+- Nouveau réglage « Seuil d'échantillon des résultats (tournois) », 30 par défaut (Paramètres › Stats).
+- Sous ce seuil, ROI (toutes variantes), ITM, €/h, place moyenne et % de tables finales sont grisés, avec une infobulle « Échantillon faible : N tournois (seuil 30) » : cartes de l'Accueil, KPIs de Résultats, chaque ligne du pivot. Profit, frais, ABI et nombre de tournois ne sont jamais grisés.
+- Titres des graphiques sans les codes « (G1) »… « (G6) ».
+- Glossaire `glossary.json` (FR et EN) : stats, KPIs, lignes préflop.
+- Composant `Tooltip` accessible (survol et focus clavier, `aria-describedby`) sur les en-têtes des Rapports, de la colonne Préflop de Mains, du pivot et sur les titres des cartes KPI ; chaque infobulle a un lien « Voir le glossaire ».
+- **Écran Glossaire** dans le menu (avant Paramètres) : toutes les définitions, regroupées par catégorie, avec recherche ; ouverture directe sur un terme.
+- Tests : grisage au-dessus et en dessous du seuil ; chaque acronyme affiché a une entrée FR et EN ; infobulles accessibles au clavier ; chaque terme d'infobulle présent dans l'écran Glossaire.
+- Exclu : intervalles de confiance du ROI.
+
+### M9-8 · Période globale avec épinglage par écran · M · `TODO` (A-2, §11)
+Aujourd'hui, `ui/src/lib/filters.ts` garde une période par écran ; les 5 commandes de rapports ne reçoivent ni période ni profil Hero.
+
+**Décision de Frédéric (17/12) :** une période globale, que chaque écran peut épingler.
+
+**CA :**
+- Une période commune à Accueil, Résultats, Tournois, Mains et Rapports, mémorisée entre les sessions.
+- Punaise dans la barre : fige la période de l'écran courant, indicateur « Période épinglée pour cet écran », désépinglage = retour à la période globale ; état mémorisé par écran.
+- Premier lancement en v1.1 : la période globale reprend celle de l'Accueil, aucun écran épinglé (clé `settings`, pas de migration SQL).
+- Rapports filtrés par période et profil Hero via `AnalyticsBackend`, en SQLite et en DuckDB (date de la main dans l'index DuckDB) ; tests d'équivalence avec un cas filtré ; barre de filtres affichée sur Rapports.
+- La courbe de profit de l'Accueil suit le filtre.
+- Détail d'un tournoi et Replayer restent sans barre de filtres.
+- PRD §11 précisé : « filtre global partagé ; chaque écran peut l'épingler ».
+- Tests : propagation, épinglage puis désépinglage, persistance, rapport filtré SQLite et DuckDB.
+- R-PERF : temps des rapports avant/après dans la PR.
+
+### M9-9 · Refonte de la barre de filtres · M · `TODO` (A-9, §11)
+Reprend la demande du 30/09 (liste déroulante, période libre nommée) et la décision du 16/12 (M8-11).
+
+**CA :**
+- Liste déroulante unique de période : périodes prédéfinies, puis périodes enregistrées, puis « Période libre… ».
+- « Période libre… » : fenêtre avec début, fin et nom facultatif. Avec un nom, la période est enregistrée ; sans nom, elle s'applique seulement.
+- Renommer ou supprimer une période enregistrée depuis la liste (confirmation pour la suppression) ; présets existants repris.
+- Punaise (M9-8) à côté de la période ; **profil Hero conservé dans la barre** (décision du 17/12).
+- Bouton « + Filtres » avec compteur, qui ouvre un panneau latéral par sections (Tournoi, Main), fermeture par Échap, réinitialisation en un clic.
+- Pastilles des filtres actifs, effaçables par ×, regroupées en « +N » au-delà de la largeur.
+- Présets complets (période et filtres du panneau), format versionné, anciens présets lisibles.
+- La barre tient sur une ligne dès 1024 px, sans barre de défilement ni libellé coupé.
+- Utilisable entièrement au clavier, libellés FR/EN.
+- Tests : période, période libre avec et sans nom, renommage, suppression, pastille, ancien préset, panneau au clavier.
+- Livrée avec M9-10 (un panneau vide n'a pas de sens seul).
+
+### M9-12 · Paramètres reportés de la v1.0 · S · `TODO` (§13.9, M8-1)
+**CA :**
+- **Mode de profondeur** Joueur ou Effectif (Effectif par défaut) : choisit entre `depth_bucket` et `eff_depth_bucket`, déjà stockées ; appliqué aux rapports et au filtre de M9-11.
+- **Tranches de tapis :** éditeur de bornes (défaut D24, au moins 3 tranches, 10 au plus, bornes croissantes) ; recalcul par lots en arrière-plan (`UPDATE` depuis `stack_bb`/`eff_stack_bb`, sans relire les mains), progression visible ; libellés et ordre suivent. R-PERF : durée du recalcul sur la base de Frédéric (objectif < 1 min).
+- **Tranches de buy-in :** même éditeur, appliquées au pivot, au graphique ROI par buy-in et au filtre de M9-10 (calcul à la volée).
+- **Unité bb ou jetons :** Replayer, courbe de tapis du détail d'un tournoi, graphique jetons/EV.
+- **Dossier de sauvegarde :** sélecteur Windows, vérification d'accès et test d'écriture ; anciennes sauvegardes laissées en place (décision du 17/12), lues avec les nouvelles pour la liste et la restauration ; bouton « dossier par défaut ».
+- **Workers d'import : abandonné** (décision du 17/12 ; import > 1 000 mains/s, plus de workers ralentirait l'UI sur le Celeron). À rouvrir si M9-13 le justifie.
+- Mode « couleurs sémantiques » : hors v1.1.
+- Tests : validation des bornes, recalcul des tranches, mode de profondeur dans un rapport, unité sur le Replayer, dossier invalide refusé, restauration depuis l'ancien dossier.
+
+### M9-10 · Filtres par tournoi · M · `TODO` (§11)
+Base de Frédéric au 17/12 (820 tournois) : KO 766 / sans KO 54 ; turbo 344, normal 269, semi-turbo 205 ; freeroll 7 ; satellite 0 ; `tournaments.table_size` jamais renseigné ; aucun ticket.
+
+**CA :**
+- Structure unique `TournamentFilter` (`gr-analytics`, exportée en TS), transmise par toutes les commandes (Accueil, Résultats, Tournois, Mains, Rapports) et stockée dans le store de M9-8 (épinglage, présets).
+- **Buy-in :** plage min–max sur le buy-in total, et cases par tranche (tranches de M9-12).
+- **Format :** Classique, KO, Freeroll, Satellite (plusieurs choix) ; note sur la limite G4 (PKO, Mystery et Space non distingués par Winamax).
+- **Vitesse :** valeurs documentées dans `docs/formats/winamax.md` (plusieurs choix).
+- **Taille de table :** HU, 3-max, 5–6-max, 7–8-max, 9–10-max, Inconnue. Déduite (décision du 17/12) d'abord du **nom du tournoi** (« Trident » = 3-max, 333 tournois concordants ; « N-max »/« Nmax » seulement si N ≤ 10, pour écarter « [180 Max] », qui désigne le nombre d'inscrits), sinon du nombre de sièges le plus fréquent dans les mains. Écrite dans `tournaments.table_size` à l'import, plus un rattrapage par lots. Motifs documentés et testés, y compris « [180 Max] ».
+- **Via ticket :** masqué tant qu'aucun tournoi payé par ticket n'existe en base.
+- Index SQL ajoutés si les mesures le demandent, par une nouvelle migration (R-SCHEMA).
+- Tests : chaque dimension seule et combinée ; KPIs au centime avec filtres ; équivalence SQLite/DuckDB ; déduction de la taille de table ; préset complet enregistré puis relu.
+- R-PERF : Accueil, Résultats, Rapports avant/après (base réelle et 2 M mains synthétiques).
+
+### M9-11 · Filtres par main · M · `TODO` (§11)
+Ces filtres agissent sur les mains (Mains, Rapports, grille 13×13, écart EV), pas sur les résultats en euros.
+
+**CA :**
+- **Position :** individuelles (UTG, UTG+1, MP, HJ, CO, BTN, SB, BB) ou groupes (EP, MP, LP, Blinds), plusieurs choix, ordre de la table.
+- **Profondeur :** tranches de M9-12, selon le mode de profondeur.
+- **Situation préflop :** RFI, face à un open, face à une 3-bet, contre un steal, à partir des flags existants. **Squeeze et face à un limp reportés** (décision du 17/12).
+- **All-in :** all-in avant la river, Hero devant ou derrière, écart EV inférieur ou supérieur à X bb ; mains terminées et importées uniquement (R-COMP-1).
+- **Résultat :** gagnée ou perdue, taille du pot en bb.
+- **Range en texte** (`AA-TT, AKs-ATs, KQo`), message clair si la saisie est invalide.
+- **Section Main du panneau masquée** sur les écrans financiers (Accueil, Résultats, Tournois), décision du 17/12.
+- Structure `HandFilter` à côté de `TournamentFilter`, en SQLite et DuckDB ; présets et pastilles de M9-9.
+- Tests : chaque dimension seule et combinée, parseur de range (valides, invalides, plages, suited/offsuit), équivalence SQLite/DuckDB.
+- R-PERF : avant/après sur 2 M mains avec filtres combinés.
+
+### M9-11b · Grille 13×13 cliquable pour composer une range · C · `TODO` (§11)
+**CA :** grille de sélection par clic et par glissement, synchronisée dans les deux sens avec la saisie texte de M9-11 ; utilisable au clavier ; tests de synchronisation. Peut glisser en v1.2.
+
+### M9-13 · Campagne de performance (ex-M8-4) · M · `TODO` (§17.1)
+**CA :**
+- `gr-synth` génère des mains réalistes (flop, turn, river, abattages, all-in préflop et postflop), avec une répartition calquée sur la base réelle (part des flops, fréquence des all-in, 3-max et 6-max), graine fixe.
+- NFR-P1 à P9 mesurés sur le Celeron, sur 2 M mains synthétiques et sur la base réelle, filtres de M9-10/M9-11 compris. **NFR-P10 sans objet** (compteurs HUD reportés en V2, M4-6).
+- **P7 (liste des mains) :** si la cible n'est pas tenue, le chargement par pages **et** le tri côté serveur se font dans cette story (décision du 17/12).
+- P1 et P9 simulés (12 tables en écriture parallèle), puis validés avec Frédéric pendant une vraie session de jeu.
+- Chaque cible manquée : correctif simple dans la story, ou dérogation validée par Frédéric.
+- Résultats dans `docs/validation/perf-v1.1.md` (machine, versions, méthode, chiffres bruts) ; `tools/perf.ps1` rejoue toute la campagne.
+
+### M9-14 · Socle technique · S · `TODO` (revue du 16/12)
+Constat du 17/12 : aucun lint n'est configuré dans les `Cargo.toml` (CLAUDE.md demande `clippy::pedantic` en warn) ; `gr-store` (4 fichiers) et `gr-ingest` (3 fichiers) appellent directement `gr_parser_winamax` ; 9 fichiers de tests UI, aucun test d'écran pour Accueil, Résultats, Tournois, Mains, Rapports, Replayer, Paramètres.
+
+**CA :**
+1. `[workspace.lints]` dans le `Cargo.toml` racine : `clippy::unwrap_used`, `expect_used` et `panic` en deny hors tests ; `clippy::pedantic` en warn sur les crates `gr-*`. `module_name_repetitions`, `must_use_candidate` et `missing_errors_doc` autorisés (décision du 17/12), les autres avertissements corrigés ou autorisés au cas par cas avec un commentaire. `just lint` reste vert.
+2. `gr-store` et `gr-ingest` passent par le trait `RoomParser` et `detect()` ; dépendance directe à `gr-parser-winamax` retirée de `gr-store` si plus rien ne l'utilise.
+3. Test de routage pour chaque entrée du menu, le détail d'un tournoi, le Replayer et le Glossaire.
+4. Test d'écran minimal (données factices, état vide, état d'erreur) pour Accueil, Résultats, Tournois, Mains, Rapports, Replayer, Paramètres.
+5. Test d'import : progression, annulation, refus d'un second import.
+- Points 1 et 2 à la fin du lot 1 ; points 3 à 5 au fil du lot 2 (chaque story ajoute les tests de son écran), vérifiés en clôture.
+- Aucun changement de comportement ; benchs sans régression.
 
 ---
 
