@@ -67,6 +67,8 @@ class Hand:
     dealt: set[str] = field(default_factory=set)
     actions: dict[str, list[tuple[str, str]]] = field(default_factory=dict)  # street -> [(pseudo, verb)]
     collected: set[str] = field(default_factory=set)
+    small_blind: str | None = None
+    big_blind: str | None = None
     has_flop: bool = False
     has_showdown: bool = False
 
@@ -125,6 +127,10 @@ def parse_hand(block: str) -> Hand | None:
         pseudo, rest = actor
         if rest.startswith("posts "):
             hand.dealt.add(pseudo)
+            if rest.startswith("posts small blind") and hand.small_blind is None:
+                hand.small_blind = pseudo
+            elif rest.startswith("posts big blind") and hand.big_blind is None:
+                hand.big_blind = pseudo
         elif rest.startswith("collected "):
             hand.collected.add(pseudo)
         else:
@@ -136,18 +142,41 @@ def parse_hand(block: str) -> Hand | None:
 
 
 def positions(hand: Hand) -> dict[str, str]:
-    """BTN/SB/BB/CO from the button and the dealt players only (PRD 10.4)."""
-    dealt_seats = sorted(s for s, p in hand.seats.items() if p in hand.dealt)
-    if hand.button is None or hand.button not in dealt_seats or len(dealt_seats) < 2:
+    """BTN/SB/BB/CO from the dealt players only (PRD 10.4).
+
+    M9-3: anchored on the posted blinds; the button is the dealt player just
+    before the small blind (or before the big blind when the small blind is
+    dead). Falls back to the announced button when no big blind was posted.
+    """
+    dealt = [hand.seats[s] for s in sorted(hand.seats) if hand.seats[s] in hand.dealt]
+    n = len(dealt)
+    if n < 2:
         return {}
-    i = dealt_seats.index(hand.button)
-    ring = dealt_seats[i:] + dealt_seats[:i]
-    names = [hand.seats[s] for s in ring]
-    if len(names) == 2:
-        return {names[0]: "BTN", names[1]: "BB"}  # heads-up: button is also the SB
-    out = {names[0]: "BTN", names[1]: "SB", names[2]: "BB"}
-    if len(names) >= 4:
-        out[names[-1]] = "CO"
+    bb, sb = hand.big_blind, hand.small_blind
+    if bb in dealt:
+        b = dealt.index(bb)
+        if sb is not None and sb in dealt:
+            if dealt[(b - 1) % n] != sb:
+                return {}
+            start = (b - 1) % n if n == 2 else (b - 2) % n
+        else:
+            sb = None
+            start = (b - 1) % n
+    else:
+        if hand.button is None or hand.seats.get(hand.button) not in dealt:
+            return {}
+        start = dealt.index(hand.seats[hand.button])
+        sb = dealt[(start + 1) % n] if n > 2 else None
+        bb = dealt[(start + 2) % n] if n > 2 else dealt[(start + 1) % n]
+    ring = dealt[start:] + dealt[:start]
+    if n == 2:
+        return {ring[0]: "BTN", ring[1]: "BB"}  # heads-up: button is also the SB
+    out = {ring[0]: "BTN", bb: "BB"}
+    if sb is not None:
+        out[sb] = "SB"
+    # Table size counts the empty small blind seat; from 4 seats, CO before BTN.
+    if n + (0 if sb is not None else 1) >= 4 and ring[-1] not in out:
+        out[ring[-1]] = "CO"
     return out
 
 

@@ -1,0 +1,35 @@
+Winamax Poker - Tournament "Kill The Fish" buyIn: 1.80€ + 0.20€ level: 13 - HandId: #4448614743082532874-109-1769004208 - Holdem no limit (200/800/1600) - 2026/01/21 14:03:28 UTC
+Table: 'Kill The Fish(1035773834)#009' 6-max (real money) Seat #5 is the button
+Seat 1: P0001 (73542, 1.35€ bounty)
+Seat 2: P0002 (33152, 1.80€ bounty)
+Seat 3: Hero (92382, 1.80€ bounty)
+Seat 4: P0003 (73859, 2.02€ bounty)
+Seat 6: P0004 (38834, 1.80€ bounty)
+*** ANTE/BLINDS ***
+P0004 posts ante 200
+P0001 posts ante 200
+P0002 posts ante 200
+Hero posts ante 200
+P0003 posts ante 200
+P0004 posts small blind 800
+P0001 posts big blind 1600
+Dealt to Hero [7h 8d]
+*** PRE-FLOP *** 
+P0002 calls 1600
+Hero folds
+P0003 folds
+P0004 folds
+P0001 checks
+*** FLOP *** [Ks 2d 3d]
+P0001 checks
+P0002 checks
+*** TURN *** [Ks 2d 3d][Jc]
+P0001 bets 3250
+P0002 folds
+P0001 collected 8250 from pot
+*** SUMMARY ***
+Total pot 8250 | No rake
+Board: [Ks 2d 3d Jc]
+Seat 1: P0001 (big blind) won 8250
+
+

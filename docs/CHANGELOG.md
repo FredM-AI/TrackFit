@@ -8,6 +8,7 @@
 - fix(ui): le « + » n'apparaît plus que sur les écarts (profit, ROI, €/h, écart EV, résultat d'une main) ; buy-in, frais, ABI, gains, stats en %, profondeur et équité s'affichent sans signe ; axes sans centimes (M9-1).
 - fix(ui): les erreurs renvoyées par le backend sont des codes traduits en FR/EN (`CommandError`) ; détail technique dans le journal ; libellés traduits dans l'écran Logs (M9-5).
 - fix(ingest): les mains Omaha sont reconnues à leur en-tête et ignorées à l'import sans créer d'erreur ; rattrapage au démarrage des 10 906 erreurs Omaha existantes. Écran Logs sans préchargement : compteurs à l'ouverture, liste groupée par fichier puis code chargée à la demande, détail paginé, actions de groupe ; le compteur de l'Accueil mène à Logs (M9-2).
+- fix(stats): positions ancrées sur les blindes réellement postées (bouton mort, joueur non servi au bouton, petite blinde morte) et CO à 4 joueurs ; recalcul unique de toutes les mains au démarrage. 0 main de Hero sans position (1 479 avant) ; contrôle croisé M4-8 sans aucun désaccord (M9-3).
 
 ## [1.0.0] — décembre 2026
 

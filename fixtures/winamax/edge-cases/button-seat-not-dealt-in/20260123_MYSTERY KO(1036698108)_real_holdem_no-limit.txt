@@ -1,0 +1,33 @@
+Winamax Poker - Tournament "MYSTERY KO" buyIn: 1.80€ + 0.20€ level: 9 - HandId: #4452584469685075973-73-1769202589 - Holdem no limit (100/400/800) - 2026/01/23 21:09:49 UTC
+Table: 'MYSTERY KO(1036698108)#0004' 5-max (real money) Seat #1 is the button
+Seat 1: P0001 (20000)
+Seat 2: Hero (18112)
+Seat 3: P0002 (25098)
+Seat 4: P0003 (20776)
+Seat 5: P0004 (32239)
+*** ANTE/BLINDS ***
+Hero posts ante 100
+P0002 posts ante 100
+P0003 posts ante 100
+P0004 posts ante 100
+Hero posts small blind 400
+P0002 posts big blind 800
+Dealt to Hero [Ks 9d]
+*** PRE-FLOP *** 
+P0003 folds
+P0004 folds
+Hero calls 400
+P0002 checks
+*** FLOP *** [Ac Ah 3d]
+Hero checks
+P0002 checks
+*** TURN *** [Ac Ah 3d][Qh]
+Hero bets 1300
+P0002 folds
+Hero collected 3300 from pot
+*** SUMMARY ***
+Total pot 3300 | No rake
+Board: [Ac Ah 3d Qh]
+Seat 2: Hero (small blind) won 3300
+
+

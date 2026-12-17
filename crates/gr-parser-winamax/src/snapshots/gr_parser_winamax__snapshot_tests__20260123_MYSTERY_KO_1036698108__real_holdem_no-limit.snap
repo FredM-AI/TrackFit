@@ -1,0 +1,336 @@
+---
+source: crates/gr-parser-winamax/src/snapshot_tests.rs
+expression: hands
+---
+[
+    HandRecord {
+        room_hand_id: "#4452584469685075973-73-1769202589",
+        tournament_name: "MYSTERY KO",
+        tournament_room_id: "1036698108",
+        table_name: "MYSTERY KO(1036698108)#0004",
+        table_max_seats: 5,
+        button_seat: 1,
+        level: 9,
+        sb: Chips(
+            400,
+        ),
+        bb: Chips(
+            800,
+        ),
+        ante: Chips(
+            100,
+        ),
+        played_at: 1769202589000,
+        seats: [
+            SeatInfo {
+                seat: 1,
+                pseudo: "P0001",
+                starting_stack: Chips(
+                    20000,
+                ),
+                bounty: None,
+                dealt_in: false,
+            },
+            SeatInfo {
+                seat: 2,
+                pseudo: "Hero",
+                starting_stack: Chips(
+                    18112,
+                ),
+                bounty: None,
+                dealt_in: true,
+            },
+            SeatInfo {
+                seat: 3,
+                pseudo: "P0002",
+                starting_stack: Chips(
+                    25098,
+                ),
+                bounty: None,
+                dealt_in: true,
+            },
+            SeatInfo {
+                seat: 4,
+                pseudo: "P0003",
+                starting_stack: Chips(
+                    20776,
+                ),
+                bounty: None,
+                dealt_in: true,
+            },
+            SeatInfo {
+                seat: 5,
+                pseudo: "P0004",
+                starting_stack: Chips(
+                    32239,
+                ),
+                bounty: None,
+                dealt_in: true,
+            },
+        ],
+        actions: [
+            ActionRecord {
+                street: Preflop,
+                pseudo: "Hero",
+                kind: PostAnte,
+                amount: Some(
+                    Chips(
+                        100,
+                    ),
+                ),
+                to_amount: None,
+                is_all_in: false,
+                pot: None,
+                shown_cards: None,
+                shown_label: None,
+            },
+            ActionRecord {
+                street: Preflop,
+                pseudo: "P0002",
+                kind: PostAnte,
+                amount: Some(
+                    Chips(
+                        100,
+                    ),
+                ),
+                to_amount: None,
+                is_all_in: false,
+                pot: None,
+                shown_cards: None,
+                shown_label: None,
+            },
+            ActionRecord {
+                street: Preflop,
+                pseudo: "P0003",
+                kind: PostAnte,
+                amount: Some(
+                    Chips(
+                        100,
+                    ),
+                ),
+                to_amount: None,
+                is_all_in: false,
+                pot: None,
+                shown_cards: None,
+                shown_label: None,
+            },
+            ActionRecord {
+                street: Preflop,
+                pseudo: "P0004",
+                kind: PostAnte,
+                amount: Some(
+                    Chips(
+                        100,
+                    ),
+                ),
+                to_amount: None,
+                is_all_in: false,
+                pot: None,
+                shown_cards: None,
+                shown_label: None,
+            },
+            ActionRecord {
+                street: Preflop,
+                pseudo: "Hero",
+                kind: PostSmallBlind,
+                amount: Some(
+                    Chips(
+                        400,
+                    ),
+                ),
+                to_amount: None,
+                is_all_in: false,
+                pot: None,
+                shown_cards: None,
+                shown_label: None,
+            },
+            ActionRecord {
+                street: Preflop,
+                pseudo: "P0002",
+                kind: PostBigBlind,
+                amount: Some(
+                    Chips(
+                        800,
+                    ),
+                ),
+                to_amount: None,
+                is_all_in: false,
+                pot: None,
+                shown_cards: None,
+                shown_label: None,
+            },
+            ActionRecord {
+                street: Preflop,
+                pseudo: "P0003",
+                kind: Fold,
+                amount: None,
+                to_amount: None,
+                is_all_in: false,
+                pot: None,
+                shown_cards: None,
+                shown_label: None,
+            },
+            ActionRecord {
+                street: Preflop,
+                pseudo: "P0004",
+                kind: Fold,
+                amount: None,
+                to_amount: None,
+                is_all_in: false,
+                pot: None,
+                shown_cards: None,
+                shown_label: None,
+            },
+            ActionRecord {
+                street: Preflop,
+                pseudo: "Hero",
+                kind: Call,
+                amount: Some(
+                    Chips(
+                        400,
+                    ),
+                ),
+                to_amount: None,
+                is_all_in: false,
+                pot: None,
+                shown_cards: None,
+                shown_label: None,
+            },
+            ActionRecord {
+                street: Preflop,
+                pseudo: "P0002",
+                kind: Check,
+                amount: None,
+                to_amount: None,
+                is_all_in: false,
+                pot: None,
+                shown_cards: None,
+                shown_label: None,
+            },
+            ActionRecord {
+                street: Flop,
+                pseudo: "Hero",
+                kind: Check,
+                amount: None,
+                to_amount: None,
+                is_all_in: false,
+                pot: None,
+                shown_cards: None,
+                shown_label: None,
+            },
+            ActionRecord {
+                street: Flop,
+                pseudo: "P0002",
+                kind: Check,
+                amount: None,
+                to_amount: None,
+                is_all_in: false,
+                pot: None,
+                shown_cards: None,
+                shown_label: None,
+            },
+            ActionRecord {
+                street: Turn,
+                pseudo: "Hero",
+                kind: Bet,
+                amount: Some(
+                    Chips(
+                        1300,
+                    ),
+                ),
+                to_amount: None,
+                is_all_in: false,
+                pot: None,
+                shown_cards: None,
+                shown_label: None,
+            },
+            ActionRecord {
+                street: Turn,
+                pseudo: "P0002",
+                kind: Fold,
+                amount: None,
+                to_amount: None,
+                is_all_in: false,
+                pot: None,
+                shown_cards: None,
+                shown_label: None,
+            },
+            ActionRecord {
+                street: Turn,
+                pseudo: "Hero",
+                kind: Collected,
+                amount: Some(
+                    Chips(
+                        3300,
+                    ),
+                ),
+                to_amount: None,
+                is_all_in: false,
+                pot: Some(
+                    Pot,
+                ),
+                shown_cards: None,
+                shown_label: None,
+            },
+        ],
+        board: [
+            Card {
+                rank: Ace,
+                suit: Clubs,
+            },
+            Card {
+                rank: Ace,
+                suit: Hearts,
+            },
+            Card {
+                rank: Three,
+                suit: Diamonds,
+            },
+            Card {
+                rank: Queen,
+                suit: Hearts,
+            },
+        ],
+        pots: [
+            PotResult {
+                pot: Pot,
+                amount: Chips(
+                    3300,
+                ),
+                winners: [
+                    (
+                        "Hero",
+                        Chips(
+                            3300,
+                        ),
+                    ),
+                ],
+            },
+        ],
+        total_pot: Chips(
+            3300,
+        ),
+        rake: Chips(
+            0,
+        ),
+        uncalled_excess: Chips(
+            1300,
+        ),
+        hero_pseudo: Some(
+            "Hero",
+        ),
+        hero_cards: Some(
+            (
+                Card {
+                    rank: King,
+                    suit: Spades,
+                },
+                Card {
+                    rank: Nine,
+                    suit: Diamonds,
+                },
+            ),
+        ),
+        parser_version: "1.0.0",
+    },
+]
