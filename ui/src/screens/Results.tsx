@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
+import { SortButton } from '@/components/SortButton'
 import type {
   DayOfWeekPivotRowPayload,
   HourPivotRowPayload,
@@ -16,6 +17,7 @@ import { RoiByBuyinChart } from '@/components/RoiByBuyinChart'
 import { VolumeChart } from '@/components/VolumeChart'
 import { getResultsSnapshot } from '@/lib/api'
 import { resolveDateRange, useFilterStore } from '@/lib/filters'
+import { ariaSort, type SortValue, sortRows, useSortState } from '@/lib/sort'
 import { formatCentsAmount, formatCentsDelta, formatCount, formatPercentDelta, formatPercentRate } from '@/lib/format'
 
 function downloadCsv(csv: string, filename: string) {
@@ -36,6 +38,44 @@ interface PivotDisplayRow {
   key: string
   label: string
   kpis: PivotKpisPayload
+}
+
+/** Colonnes du pivot, dans l'ordre d'affichage (M9-4 : toutes triables). */
+const PIVOT_COLUMNS = [
+  { key: 'label', labelKey: '' },
+  { key: 'tournaments', labelKey: 'results.pivot.tournamentsColumn' },
+  { key: 'cost', labelKey: 'results.pivot.costColumn' },
+  { key: 'fees', labelKey: 'results.pivot.feesColumn' },
+  { key: 'profit', labelKey: 'results.pivot.profitColumn' },
+  { key: 'roi', labelKey: 'results.pivot.roiColumn' },
+  { key: 'itm', labelKey: 'results.pivot.itmColumn' },
+  { key: 'abi', labelKey: 'results.pivot.abiColumn' },
+] as const
+
+/** Valeur de tri d'une colonne du pivot : la dimension garde son ordre
+ * naturel (tranches de buy-in, jours, heures, mois), les mesures sont
+ * comparees par valeur. */
+function pivotSortValue(row: PivotDisplayRow & { order: number }, key: string): SortValue {
+  switch (key) {
+    case 'label':
+      return row.order
+    case 'tournaments':
+      return row.kpis.tournaments_count
+    case 'cost':
+      return row.kpis.cost_cents
+    case 'fees':
+      return row.kpis.fees_cents
+    case 'profit':
+      return row.kpis.profit_cents
+    case 'roi':
+      return row.kpis.roi
+    case 'itm':
+      return row.kpis.itm_rate
+    case 'abi':
+      return row.kpis.abi_cents
+    default:
+      return null
+  }
 }
 
 function buyinKoRows(rows: PivotRowPayload[], t: (key: string) => string): PivotDisplayRow[] {
@@ -118,7 +158,9 @@ export function Results() {
 
   const snapshot = snapshotQuery.data
 
-  const pivotRows = useMemo<PivotDisplayRow[]>(() => {
+  const [pivotSort, togglePivotSort] = useSortState('results', null)
+
+  const unsortedPivotRows = useMemo<PivotDisplayRow[]>(() => {
     if (!snapshot) return []
     switch (pivotDimension) {
       case 'buyinKo':
@@ -135,6 +177,16 @@ export function Results() {
         return []
     }
   }, [snapshot, pivotDimension, t])
+
+  const pivotRows = useMemo(
+    () =>
+      sortRows(
+        unsortedPivotRows.map((row, order) => ({ ...row, order })),
+        pivotSort,
+        pivotSortValue,
+      ),
+    [unsortedPivotRows, pivotSort],
+  )
 
   const pivotCsv = useMemo(() => {
     if (!snapshot) return ''
@@ -263,14 +315,27 @@ export function Results() {
           <table className="w-full text-xs [font-variant-numeric:tabular-nums]">
             <thead>
               <tr className="text-left text-[var(--color-text-secondary)]">
-                <th className="py-1 pr-3">{t(dimensionButtons.find((d) => d.id === pivotDimension)?.labelKey ?? '')}</th>
-                <th className="py-1 pr-3 text-right">{t('results.pivot.tournamentsColumn')}</th>
-                <th className="py-1 pr-3 text-right">{t('results.pivot.costColumn')}</th>
-                <th className="py-1 pr-3 text-right">{t('results.pivot.feesColumn')}</th>
-                <th className="py-1 pr-3 text-right">{t('results.pivot.profitColumn')}</th>
-                <th className="py-1 pr-3 text-right">{t('results.pivot.roiColumn')}</th>
-                <th className="py-1 pr-3 text-right">{t('results.pivot.itmColumn')}</th>
-                <th className="py-1 text-right">{t('results.pivot.abiColumn')}</th>
+                {PIVOT_COLUMNS.map((col, i) => {
+                  const first = i === 0
+                  const label = first
+                    ? t(dimensionButtons.find((d) => d.id === pivotDimension)?.labelKey ?? '')
+                    : t(col.labelKey)
+                  return (
+                    <th
+                      key={col.key}
+                      aria-sort={ariaSort(pivotSort, col.key)}
+                      className={`py-1 ${i < PIVOT_COLUMNS.length - 1 ? 'pr-3' : ''} ${first ? '' : 'text-right'}`}
+                    >
+                      <SortButton
+                        label={label}
+                        sortKey={col.key}
+                        sort={pivotSort}
+                        onSort={togglePivotSort}
+                        alignRight={!first}
+                      />
+                    </th>
+                  )
+                })}
               </tr>
             </thead>
             <tbody>

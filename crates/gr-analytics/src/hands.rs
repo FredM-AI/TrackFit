@@ -107,11 +107,15 @@ pub fn fetch_hero_hands_page(
     offset: i64,
     since_ms: Option<i64>,
     until_ms: Option<i64>,
+    oldest_first: bool,
 ) -> Result<Vec<HandListRow>, AnalyticsError> {
     let player_ids = resolve_hero_player_ids(conn, hero_profile_id)?;
     if player_ids.is_empty() {
         return Ok(Vec::new());
     }
+    // M9-4 : en-tete Date triable ; le meme index sert dans les deux sens.
+    // Le sens est une constante, jamais une valeur venue de l'UI.
+    let direction = if oldest_first { "ASC" } else { "DESC" };
 
     // Delibrement sans le LEFT JOIN vers hand_tags/tags ici : un GROUP BY
     // sur l'ensemble filtre AVANT la LIMIT forcait SQLite a materialiser et
@@ -136,7 +140,7 @@ pub fn fetch_hero_hands_page(
          WHERE h.hero_player_id IN ({placeholders})
            AND (? IS NULL OR h.played_at >= ?)
            AND (? IS NULL OR h.played_at < ?)
-         ORDER BY h.played_at DESC, h.id DESC
+         ORDER BY h.played_at {direction}, h.id {direction}
          LIMIT ? OFFSET ?"
     );
     let mut stmt = conn.prepare(&sql)?;

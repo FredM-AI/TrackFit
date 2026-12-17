@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { ReportRowPayload } from '@/bindings'
 import { HandClassGrid } from '@/components/HandClassGrid'
@@ -11,6 +11,7 @@ import {
   getStartingHandsGridReport,
 } from '@/lib/api'
 import { formatCount, formatPercentRate } from '@/lib/format'
+import { orderReportRows } from '@/lib/reportOrder'
 import { useMinSampleSize } from '@/lib/settings'
 
 /** Sous le seuil d'echantillon, la valeur est grisee plutot que masquee
@@ -91,7 +92,9 @@ function TableReportSection({ report }: { report: ReportConfig }) {
     queryFn: report.queryFn,
   })
 
-  const rows = reportQuery.data ?? []
+  // M9-4 : ordre fixe (positions de la table, tranches de profondeur par
+  // borne), sans tri par colonne.
+  const rows = useMemo(() => orderReportRows(reportQuery.data ?? []), [reportQuery.data])
   const dimensionCount = report.dimensionLabelKeys.length
 
   return (

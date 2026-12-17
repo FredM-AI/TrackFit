@@ -11,6 +11,7 @@
 - fix(stats): positions ancrées sur les blindes réellement postées (bouton mort, joueur non servi au bouton, petite blinde morte) et CO à 4 joueurs ; recalcul unique de toutes les mains au démarrage. 0 main de Hero sans position (1 479 avant) ; contrôle croisé M4-8 sans aucun désaccord (M9-3).
 - feat(app): la fenêtre s'ouvre sur la moitié de l'écran au premier lancement (minimum 1024 × 700), puis retrouve sa taille, sa position et son état agrandi ; recentrée si elle était sur un écran absent (M9-15).
 - fix(ui): tableaux Tournois et Mains dans un composant commun `VirtualTable` : une seule barre de défilement, en-tête collé et aligné, pleine largeur (M9-6).
+- feat(ui): tournois du plus récent au plus ancien ; en-têtes triables dans Tournois, le pivot de Résultats et la Date des Mains (tri par valeur, mémorisé par écran) ; rapports dans un ordre fixe (positions de la table, profondeurs par borne) (M9-4).
 
 ## [1.0.0] — décembre 2026
 

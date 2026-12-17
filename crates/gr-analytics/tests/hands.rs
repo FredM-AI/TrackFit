@@ -125,17 +125,45 @@ fn count_and_page_reflect_the_total_and_return_the_most_recent_hands_first() {
     let total = count_hero_hands(&reader, profile_id, None, None).expect("count should succeed");
     assert_eq!(total, 5);
 
-    let page = fetch_hero_hands_page(&reader, profile_id, 2, 0, None, None)
+    let page = fetch_hero_hands_page(&reader, profile_id, 2, 0, None, None, false)
         .expect("page 0 should succeed");
     assert_eq!(page.len(), 2);
     assert_eq!(page[0].played_at, 4_000, "la plus recente d'abord");
     assert_eq!(page[1].played_at, 3_000);
     assert_eq!(page[0].tournament_name.as_deref(), Some("T"));
 
-    let page2 = fetch_hero_hands_page(&reader, profile_id, 2, 4, None, None)
+    let page2 = fetch_hero_hands_page(&reader, profile_id, 2, 4, None, None, false)
         .expect("page 2 should succeed");
     assert_eq!(page2.len(), 1, "dernier reste : la plus ancienne");
     assert_eq!(page2[0].played_at, 0);
+}
+
+/// M9-4 : en-tete Date triable dans l'ecran Mains, la plus ancienne d'abord.
+#[test]
+fn the_page_can_start_from_the_oldest_hand() {
+    let (_db_dir, store, profile_id) = open_store();
+    let hands: Vec<HandRecord> = (0..5)
+        .map(|i| base_hand(&format!("#{i}"), i * 1_000))
+        .collect();
+    let inserts: Vec<HandInsert<'_>> = hands
+        .iter()
+        .map(|hand| HandInsert {
+            hand,
+            raw_text: "irrelevant",
+        })
+        .collect();
+    store
+        .insert_hands(Room::Winamax, &inserts)
+        .expect("insertion should succeed");
+
+    let reader = store.reader().expect("reader connection");
+    let page = fetch_hero_hands_page(&reader, profile_id, 2, 0, None, None, true)
+        .expect("page should succeed");
+    let dates: Vec<i64> = page.iter().map(|r| r.played_at).collect();
+    assert_eq!(dates, vec![0, 1_000]);
+    let last = fetch_hero_hands_page(&reader, profile_id, 2, 4, None, None, true)
+        .expect("last page should succeed");
+    assert_eq!(last[0].played_at, 4_000);
 }
 
 #[test]
@@ -162,7 +190,7 @@ fn count_and_page_respect_the_since_until_range_from_the_m6_1_filter_panel() {
         .expect("count should succeed");
     assert_eq!(total, 2);
 
-    let page = fetch_hero_hands_page(&reader, profile_id, 10, 0, Some(1_000), Some(3_000))
+    let page = fetch_hero_hands_page(&reader, profile_id, 10, 0, Some(1_000), Some(3_000), false)
         .expect("page should succeed");
     let played_ats: Vec<i64> = page.iter().map(|r| r.played_at).collect();
     assert_eq!(played_ats, vec![2_000, 1_000]);
@@ -184,7 +212,7 @@ fn tags_applied_to_a_hand_are_returned_as_their_label_keys() {
         .expect("insertion should succeed");
 
     let reader = store.reader().expect("reader connection");
-    let hand_id = fetch_hero_hands_page(&reader, profile_id, 1, 0, None, None)
+    let hand_id = fetch_hero_hands_page(&reader, profile_id, 1, 0, None, None, false)
         .expect("page should succeed")[0]
         .hand_id;
     drop(reader);
@@ -206,8 +234,8 @@ fn tags_applied_to_a_hand_are_returned_as_their_label_keys() {
         .expect("tag hand again with a second tag");
 
     let reader = store.reader().expect("reader connection");
-    let page =
-        fetch_hero_hands_page(&reader, profile_id, 1, 0, None, None).expect("page should succeed");
+    let page = fetch_hero_hands_page(&reader, profile_id, 1, 0, None, None, false)
+        .expect("page should succeed");
     let mut tag_keys = page[0].tag_label_keys.clone();
     tag_keys.sort();
     assert_eq!(

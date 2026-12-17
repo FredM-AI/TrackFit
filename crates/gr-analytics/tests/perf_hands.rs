@@ -89,7 +89,7 @@ fn perf_hands_first_page_stays_under_500ms_at_1m_hands() {
 
     let total =
         count_hero_hands(&reader, profile_id, None, None).expect("count_hero_hands should succeed");
-    let page = fetch_hero_hands_page(&reader, profile_id, PAGE_SIZE, 0, None, None)
+    let page = fetch_hero_hands_page(&reader, profile_id, PAGE_SIZE, 0, None, None, false)
         .expect("fetch_hero_hands_page should succeed");
 
     let elapsed = start.elapsed();
