@@ -6,7 +6,7 @@ import { useTranslation } from 'react-i18next'
 import type { HandListRowPayload } from '@/bindings'
 import { getHandsCount, getHandsPage, listTags, tagHands } from '@/lib/api'
 import { resolveDateRange, useFilterStore } from '@/lib/filters'
-import { formatBb, formatCount, formatDate, signedValueClassName } from '@/lib/format'
+import { formatBbAmount, formatBbDelta, formatCount, formatDate, signedValueClassName } from '@/lib/format'
 
 /** Taille de page cote frontend (pas liee a une valeur backend) : assez
  * grande pour couvrir plusieurs ecrans de defilement sans multiplier les
@@ -193,14 +193,14 @@ export function Hands() {
                         <div className="truncate">{row.tournament_name ?? '—'}</div>
                         <div className="text-right">{formatCount(row.level)}</div>
                         <div>{row.position ?? '—'}</div>
-                        <div className="text-right">{formatBb(row.eff_stack_bb)}</div>
+                        <div className="text-right">{formatBbAmount(row.eff_stack_bb)}</div>
                         <div className="truncate">{row.hole_cards ?? '—'}</div>
                         <div className="truncate">{row.preflop_line ?? '—'}</div>
                         <div className="truncate">{row.board || '—'}</div>
                         <div className={`text-right ${signedValueClassName(row.net_bb ?? 0)}`}>
-                          {formatBb(row.net_bb)}
+                          {formatBbDelta(row.net_bb)}
                         </div>
-                        <div className="text-right">{formatBb(row.allin_ev_diff_bb)}</div>
+                        <div className="text-right">{formatBbDelta(row.allin_ev_diff_bb)}</div>
                         <div className="truncate">
                           {row.tag_label_keys.map((key) => t(key)).join(', ')}
                         </div>

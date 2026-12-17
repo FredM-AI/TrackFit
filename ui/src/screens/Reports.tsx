@@ -10,7 +10,7 @@ import {
   getPreflopByPositionReport,
   getStartingHandsGridReport,
 } from '@/lib/api'
-import { formatCount, formatPercent } from '@/lib/format'
+import { formatCount, formatPercentRate } from '@/lib/format'
 import { useMinSampleSize } from '@/lib/settings'
 
 /** Sous le seuil d'echantillon, la valeur est grisee plutot que masquee
@@ -130,7 +130,7 @@ function TableReportSection({ report }: { report: ReportConfig }) {
                       cell.opportunities < minSampleSize ? 'text-[var(--color-text-secondary)]' : ''
                     }`}
                   >
-                    {formatPercent(cell.percentage)}{' '}
+                    {formatPercentRate(cell.percentage)}{' '}
                     <span className="text-[var(--color-text-secondary)]">
                       ({formatCount(cell.opportunities)})
                     </span>

@@ -6,12 +6,14 @@ import { ProfitCurveChart } from '@/components/ProfitCurveChart'
 import { getHomeSnapshot, onHandsNew } from '@/lib/api'
 import { resolveDateRange, useFilterStore } from '@/lib/filters'
 import {
-  formatBb,
-  formatCents,
-  formatCentsPerHour,
+  formatBbDelta,
+  formatCentsAmount,
+  formatCentsDelta,
+  formatCentsPerHourDelta,
   formatCount,
   formatDurationMs,
-  formatPercent,
+  formatPercentDelta,
+  formatPercentRate,
   signedValueClassName,
 } from '@/lib/format'
 
@@ -92,25 +94,25 @@ export function Home() {
   const kpis: KpiCardProps[] = [
     {
       label: t('home.kpis.profit'),
-      valueText: formatCents(current.profit_cents),
-      previousValueText: previous && formatCents(previous.profit_cents),
+      valueText: formatCentsDelta(current.profit_cents),
+      previousValueText: previous && formatCentsDelta(previous.profit_cents),
       signedValue: current.profit_cents,
     },
     {
       label: t('home.kpis.roi'),
-      valueText: formatPercent(current.roi),
-      previousValueText: previous && formatPercent(previous.roi),
+      valueText: formatPercentDelta(current.roi),
+      previousValueText: previous && formatPercentDelta(previous.roi),
       signedValue: current.roi ?? undefined,
     },
     {
       label: t('home.kpis.itm'),
-      valueText: formatPercent(current.itm_rate),
-      previousValueText: previous && formatPercent(previous.itm_rate),
+      valueText: formatPercentRate(current.itm_rate),
+      previousValueText: previous && formatPercentRate(previous.itm_rate),
     },
     {
       label: t('home.kpis.abi'),
-      valueText: formatCents(current.abi_cents),
-      previousValueText: previous && formatCents(previous.abi_cents),
+      valueText: formatCentsAmount(current.abi_cents),
+      previousValueText: previous && formatCentsAmount(previous.abi_cents),
     },
     {
       label: t('home.kpis.tournamentsCount'),
@@ -119,19 +121,19 @@ export function Home() {
     },
     {
       label: t('home.kpis.fees'),
-      valueText: formatCents(current.fees_cents),
-      previousValueText: previous && formatCents(previous.fees_cents),
+      valueText: formatCentsAmount(current.fees_cents),
+      previousValueText: previous && formatCentsAmount(previous.fees_cents),
     },
     {
       label: t('home.kpis.allinEvDiff'),
-      valueText: formatBb(current.allin_ev_diff_bb),
-      previousValueText: previous && formatBb(previous.allin_ev_diff_bb),
+      valueText: formatBbDelta(current.allin_ev_diff_bb),
+      previousValueText: previous && formatBbDelta(previous.allin_ev_diff_bb),
       signedValue: current.allin_ev_diff_bb,
     },
     {
       label: t('home.kpis.dollarsPerHour'),
-      valueText: formatCentsPerHour(current.dollars_per_hour_cents),
-      previousValueText: previous && formatCentsPerHour(previous.dollars_per_hour_cents),
+      valueText: formatCentsPerHourDelta(current.dollars_per_hour_cents),
+      previousValueText: previous && formatCentsPerHourDelta(previous.dollars_per_hour_cents),
       signedValue: current.dollars_per_hour_cents ?? undefined,
     },
   ]
@@ -168,13 +170,13 @@ export function Home() {
                 </li>
                 <li>{t('home.lastSession.handsCount', { count: lastSession.hands })}</li>
                 <li className={signedValueClassName(lastSession.profit_cents)}>
-                  {t('home.lastSession.profit', { value: formatCents(lastSession.profit_cents) })}
+                  {t('home.lastSession.profit', { value: formatCentsDelta(lastSession.profit_cents) })}
                 </li>
                 {lastSession.best_tournament_name != null && (
                   <li>
                     {t('home.lastSession.best', {
                       name: lastSession.best_tournament_name,
-                      value: formatCents(lastSession.best_tournament_profit_cents),
+                      value: formatCentsDelta(lastSession.best_tournament_profit_cents),
                     })}
                   </li>
                 )}
@@ -182,7 +184,7 @@ export function Home() {
                   <li>
                     {t('home.lastSession.worst', {
                       name: lastSession.worst_tournament_name,
-                      value: formatCents(lastSession.worst_tournament_profit_cents),
+                      value: formatCentsDelta(lastSession.worst_tournament_profit_cents),
                     })}
                   </li>
                 )}

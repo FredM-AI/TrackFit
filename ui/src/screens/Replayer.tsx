@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ReplayerTable } from '@/components/ReplayerTable'
 import { getHandReplay, listTags, tagHands } from '@/lib/api'
-import { formatCount, formatDate, formatPercent } from '@/lib/format'
+import { formatCount, formatDate, formatPercentRate } from '@/lib/format'
 
 const SPEEDS = [0.5, 1, 2, 4] as const
 const BASE_STEP_MS = 1200
@@ -285,7 +285,7 @@ function ReplayerForHand({ numericHandId }: { numericHandId: number }) {
             {step.spr_before != null && (
               <>{t('replayer.spr', { value: step.spr_before.toFixed(1) })} </>
             )}
-            {step.bet_pct_pot != null && <>{t('replayer.betPctPot', { value: formatPercent(step.bet_pct_pot) })}</>}
+            {step.bet_pct_pot != null && <>{t('replayer.betPctPot', { value: formatPercentRate(step.bet_pct_pot) })}</>}
           </div>
         )}
       </div>
@@ -330,7 +330,7 @@ function ReplayerForHand({ numericHandId }: { numericHandId: number }) {
                   {replay.all_in.players.map((p) => (
                     <tr key={p.pseudo} className="border-t border-[var(--color-border)]">
                       <td className="py-1 pr-3">{p.pseudo}</td>
-                      <td className="py-1 pr-3 text-right">{formatPercent(p.equity)}</td>
+                      <td className="py-1 pr-3 text-right">{formatPercentRate(p.equity)}</td>
                       <td className="py-1 text-right">{formatCount(Math.round(p.ev_chips))}</td>
                     </tr>
                   ))}

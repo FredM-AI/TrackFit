@@ -12,35 +12,78 @@ export function appLocale(): string {
 
 const DASH = '—'
 
-export function formatCents(cents: number | null | undefined): string {
-  if (cents == null) return DASH
+/* M9-1 : chaque valeur affichee est soit une QUANTITE (buy-in, frais, ABI,
+ * gains, stats en %, profondeur, equite…), soit un ECART qui peut etre un
+ * gain ou une perte (profit, ROI, €/h, ecart EV, resultat d'une main). Le
+ * « + » n'apparait que sur les ecarts ; le « − » est toujours affiche. Pas
+ * de fonction « par defaut » : chaque appel choisit explicitement. */
+
+type Sign = 'auto' | 'exceptZero'
+type Maybe = number | null | undefined
+
+function euros(cents: number, sign: Sign, fractionDigits: number): string {
   return new Intl.NumberFormat(appLocale(), {
     style: 'currency',
     currency: 'EUR',
-    signDisplay: 'exceptZero',
+    signDisplay: sign,
+    minimumFractionDigits: fractionDigits,
+    maximumFractionDigits: fractionDigits,
   }).format(cents / 100)
 }
 
-export function formatCentsPerHour(centsPerHour: number | null | undefined): string {
-  if (centsPerHour == null) return DASH
-  return `${formatCents(centsPerHour)}/h`
-}
-
-export function formatPercent(ratio: number | null | undefined): string {
-  if (ratio == null) return DASH
+function percent(ratio: number, sign: Sign): string {
   return new Intl.NumberFormat(appLocale(), {
     style: 'percent',
     maximumFractionDigits: 1,
-    signDisplay: 'exceptZero',
+    signDisplay: sign,
   }).format(ratio)
 }
 
-export function formatBb(bb: number | null | undefined): string {
-  if (bb == null) return DASH
+function bigBlinds(bb: number, sign: Sign): string {
   return `${new Intl.NumberFormat(appLocale(), {
     maximumFractionDigits: 1,
-    signDisplay: 'exceptZero',
+    signDisplay: sign,
   }).format(bb)} bb`
+}
+
+/** Montant en euros sans « + » (buy-in, coût, frais, ABI, gains…). */
+export function formatCentsAmount(cents: Maybe): string {
+  return cents == null ? DASH : euros(cents, 'auto', 2)
+}
+
+/** Gain ou perte en euros, signé (profit, résultat d'une session…). */
+export function formatCentsDelta(cents: Maybe): string {
+  return cents == null ? DASH : euros(cents, 'exceptZero', 2)
+}
+
+/** Graduation d'axe en euros : ni « + » ni centimes. */
+export function formatCentsAxis(cents: number): string {
+  return euros(cents, 'auto', 0)
+}
+
+/** Gain horaire, signé. */
+export function formatCentsPerHourDelta(centsPerHour: Maybe): string {
+  return centsPerHour == null ? DASH : `${euros(centsPerHour, 'exceptZero', 2)}/h`
+}
+
+/** Taux sans « + » (ITM, stats, équité…). */
+export function formatPercentRate(ratio: Maybe): string {
+  return ratio == null ? DASH : percent(ratio, 'auto')
+}
+
+/** Rendement signé (ROI et variantes). */
+export function formatPercentDelta(ratio: Maybe): string {
+  return ratio == null ? DASH : percent(ratio, 'exceptZero')
+}
+
+/** Quantité en bb sans « + » (profondeur, tapis). */
+export function formatBbAmount(bb: Maybe): string {
+  return bb == null ? DASH : bigBlinds(bb, 'auto')
+}
+
+/** Gain ou perte en bb, signé (résultat d'une main, écart EV). */
+export function formatBbDelta(bb: Maybe): string {
+  return bb == null ? DASH : bigBlinds(bb, 'exceptZero')
 }
 
 export function formatCount(n: number | null | undefined): string {
@@ -65,7 +108,7 @@ export function formatDurationMs(ms: number): string {
 /** Classe de couleur signee (D15) : les tokens `--color-positive/negative`
  * valent la meme couleur monochrome par defaut et ne divergent qu'en mode
  * "couleurs semantiques" optionnel — le signe reste toujours visible via
- * `signDisplay: 'exceptZero'` ci-dessus, jamais uniquement via la couleur. */
+ * les formats `…Delta` ci-dessus, jamais uniquement via la couleur. */
 export function signedValueClassName(value: number): string {
   if (value > 0) return 'text-[var(--color-positive)] font-semibold'
   if (value < 0) return 'text-[var(--color-negative)] font-semibold'

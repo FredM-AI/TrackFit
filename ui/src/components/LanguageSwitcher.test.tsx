@@ -2,7 +2,7 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import i18next from '@/lib/i18n'
 import * as api from '@/lib/api'
-import { formatCents } from '@/lib/format'
+import { formatCentsDelta } from '@/lib/format'
 import { LanguageSwitcher } from './LanguageSwitcher'
 
 vi.mock('@/lib/api', () => ({ setUiLanguage: vi.fn().mockResolvedValue(undefined) }))
@@ -17,15 +17,15 @@ describe('LanguageSwitcher', () => {
 
   it('persists the chosen language and switches number formats', async () => {
     render(<LanguageSwitcher />)
-    expect(formatCents(123456)).toContain('1')
-    expect(formatCents(123456)).toContain('€')
+    expect(formatCentsDelta(123456)).toContain('1')
+    expect(formatCentsDelta(123456)).toContain('€')
 
     fireEvent.change(screen.getByRole('combobox'), { target: { value: 'en' } })
 
     expect(vi.mocked(api.setUiLanguage)).toHaveBeenCalledWith('en')
     expect(i18next.language).toBe('en')
-    expect(formatCents(123456)).toBe('+€1,234.56')
+    expect(formatCentsDelta(123456)).toBe('+€1,234.56')
     await i18next.changeLanguage('fr')
-    expect(formatCents(123456)).toMatch(/^\+1\s234,56\s€$/)
+    expect(formatCentsDelta(123456)).toMatch(/^\+1\s234,56\s€$/)
   })
 })
