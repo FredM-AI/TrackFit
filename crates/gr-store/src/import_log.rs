@@ -256,6 +256,43 @@ pub(crate) fn set_import_error_status(
     Ok(())
 }
 
+/// Ids des erreurs `OPEN` enregistrees par une autre version du parser que
+/// `current_version`, au-dela de `after_id`, par ordre d'id (M9-0, reparse
+/// automatique au demarrage, par lots).
+pub(crate) fn list_stale_open_import_error_ids(
+    conn: &Connection,
+    current_version: &str,
+    after_id: i64,
+    limit: usize,
+) -> Result<Vec<i64>, StoreError> {
+    let mut stmt = conn.prepare(
+        "SELECT id FROM import_errors
+         WHERE status = 'OPEN' AND parser_version <> ?1 AND id > ?2
+         ORDER BY id LIMIT ?3",
+    )?;
+    let limit = i64::try_from(limit).unwrap_or(i64::MAX);
+    let rows = stmt.query_map(params![current_version, after_id, limit], |row| row.get(0))?;
+    let mut out = Vec::new();
+    for row in rows {
+        out.push(row?);
+    }
+    Ok(out)
+}
+
+/// Date une erreur de la version du parser qui l'a retentee, sans toucher au
+/// code ni au message (M9-0, erreur sans texte brut a relire).
+pub(crate) fn update_import_error_version(
+    conn: &Connection,
+    id: i64,
+    parser_version: &str,
+) -> Result<(), StoreError> {
+    conn.execute(
+        "UPDATE import_errors SET parser_version = ?1 WHERE id = ?2",
+        params![parser_version, id],
+    )?;
+    Ok(())
+}
+
 /// Met a jour le code/message/version d'une erreur apres une nouvelle
 /// tentative de reparse toujours infructueuse (le statut reste `OPEN`).
 pub(crate) fn update_import_error_failure(

@@ -4,6 +4,7 @@
 
 - docs: roadmap post-v1.0 (`docs/ROADMAP.md`) avec l'audit UX/UI du 17/12 (A-1 à A-15) ; PRD 1.2 (leaks en v1.2, iPoker/888 en V3+) ; M8-6 clôturée ; décision « CO » à 4 joueurs.
 - docs: jalon M9 (v1.1) dans le backlog, 18 stories revues avec Frédéric ; M8-4 reprise en M9-13.
+- fix(ingest): les erreurs d'import enregistrées par un parser plus ancien sont reparsées automatiquement au démarrage (M9-0) ; récupère 623 mains du compte JamHeroCalI et résout 1 214 erreurs périmées.
 
 ## [1.0.0] — décembre 2026
 
