@@ -20,16 +20,14 @@ Références : `§x` = section de `docs/PRD.md`.
 
 Le calendrier est serré. En cas de retard, les stories **C** glissent d'abord en V1.1, puis les **S**.
 
-## Point d'étape — 16/12/2026 (fin de journée)
+## Point d'étape — 17/12/2026
 
-- **Fait :** M0 à M7 (certaines stories en périmètre réduit ou différées en V2, voir `docs/V2.md` et PRD 1.1) ; M4-8 et M5-5 ; M8-0, M8-2, M8-3, M8-7, M8-8, M8-9, M8-10, M8-11, M8-12 ; M8-1 (périmètre v1.0). Dernières PR fusionnées : #64 à #74.
-- **Reste pour la v1.0 :**
-  - **M8-6** : README, notes de version et écran Logs prêts ; reste le tag `v1.0.0` et le test du zip sur deux PC.
-  - M8-4 (campagne de performance) et M8-5 (spike `gr-winmon`, C) : glissent en V1.1 si le temps manque.
-- **À vérifier par Frédéric via `just dev` :** annulation d'un import (Paramètres › Dossiers), restauration d'une sauvegarde (redémarrage), passage en anglais (le choix doit survivre à un redémarrage).
-- **Décision en attente :** nommage « CO » des tables à 4 joueurs (voir « Idées / à trier », M4-8).
-- **Noté pour la V1.1 :** refonte de l'affichage des filtres et filtres restants (§11), double barre de défilement (Tournois, Mains), messages d'erreur du backend traduits (voir « Idées / à trier »).
-- **Hors git :** `images/` (cartes à jouer pour la V2), volontairement non versionné.
+- **v1.0.0 publiée** le 16/12 (zip portable de 15,3 Mo, DuckDB inclus) et validée par Frédéric le 17/12 (M8-6 `DONE`).
+- **Roadmap post-v1.0 validée le 17/12 : `docs/ROADMAP.md`.** v1.1 = fiabilité, cohérence et filtres ; v1.2 = leaks et benchmarks + lisibilité des mains ; autres rooms en idée V3+. Elle intègre l'audit UX/UI du 17/12 (constats A-1 à A-15).
+- **Décision du 17/12 :** position « CO » à 4 joueurs alignée sur PokerTracker/HM3 (v1.1, item 7).
+- M8-4 (campagne de performance) passe en v1.1 ; M8-5 (spike `gr-winmon`) passe dans « Ensuite ».
+- **Prochaine étape :** découper la v1.1 en stories dans ce fichier (jalon M9).
+- **Hors git :** `images/` (cartes à jouer, prévues pour le Replayer en v1.2), volontairement non versionné.
 
 ---
 
@@ -765,7 +763,7 @@ Trouvé le 16/12 pendant M8-1 : `gr-ingest::watch::scan_once` ne découvre que l
 
 **CA :** outil de diagnostic (Paramètres > Maintenance) qui liste les tables ouvertes et leur tournoi associé.
 
-### M8-6 · README utilisateur + release v1.0.0 · M · `DOING` — préparée le 16/12, tag en attente de Frédéric
+### M8-6 · README utilisateur + release v1.0.0 · M · `DONE` — tag `v1.0.0` le 16/12, zip validé par Frédéric le 17/12
 Guide d'installation portable (dézipper, lancer, assistant), FAQ (langue du client, dossier History, WebView2), notes de version.
 
 **CA :** tag `v1.0.0` → zip portable testé sur le PC de Frédéric et sur le PC d'un ami.
@@ -775,7 +773,7 @@ Guide d'installation portable (dézipper, lancer, assistant), FAQ (langue du cli
 - Notes de version `docs/release-notes/v1.0.0.md`, utilisées comme description de la release (`release.yml`, `body_path`).
 - Version 1.0.0 : workspace Cargo, `tauri.conf.json`, `ui/package.json` ; CHANGELOG daté.
 - **Écran Logs réalisé** (décision de Frédéric le 16/12, différé depuis M2-5) : erreurs d'import ouvertes (ou toutes), Reparser / Ignorer / Copier, emplacement du journal ; 2 tests UI.
-- **Reste :** tag `v1.0.0` (sur confirmation de Frédéric), puis test du zip sur son PC et sur celui d'un ami.
+- **Publié (16/12) :** tag `v1.0.0` sur le merge de la PR #78 ; workflow de release vert ; asset `graphite-v1.0.0-portable.zip` de 15 280 864 octets. Test du zip validé par Frédéric le 17/12.
 
 ### M8-7 · Correctif : les journaux applicatifs restent vides · M · `DONE` — le 16/12 (D32, §13.10)
 Revue du 16/12 : `logs::init` installe un subscriber `tracing` vers le fichier tournant, mais tout le code journalise avec les macros `log::` (`log::info!`/`log::warn!` dans `src-tauri/src/lib.rs` et `analytics_duckdb.rs`), sans pont `log` → `tracing`. `tauri_plugin_log` n'est branché qu'en debug et n'écrit pas dans ce fichier. Résultat : `graphite.log.2026-12-16` fait 0 octet après démarrage ; en release, aucun avertissement ni erreur ne serait jamais enregistré. `gr-store`/`gr-ingest` ne journalisent rien.
@@ -842,10 +840,8 @@ Revue du 16/12 : le PRD n'a pas changé depuis le 26/09 alors que le périmètre
 
 ---
 
-## V1.1 et au-delà (non planifié)
-- V1.1 : parsers iPoker (€) et 888 (€) ; simulateur de downswing (G7) ; affinage des benchmarks.
-- V2 : recherche de joueur + fiche détaillée ; HUD overlay (statique puis contextuel), popups, notes ; tiling des tables. **Prérequis : confirmation écrite de Winamax (R-COMP-2).**
-- V3+ : ICM et push/fold post-session ; export de mains ; diagnostic IA.
+## Après la v1.0
+Voir `docs/ROADMAP.md` (validée le 17/12) : v1.1, v1.2, « Ensuite », V2 et V3+.
 
 ## Idées / à trier
 _(Claude Code ajoute ici les idées hors périmètre rencontrées en cours de route.)_
@@ -864,7 +860,7 @@ _(Claude Code ajoute ici les idées hors périmètre rencontrées en cours de ro
 - **Revue du 16/12 — `gr-synth` preflop-only et campagne M8-4** : rappel de l'entrée ci-dessus, la campagne de performance M8-4 ne mesurerait ni le postflop ni les all-in (calcul d'équité) tant que `gr-synth` ne génère pas de mains multi-rues.
 - **Revue du 16/12 — calculs redondants dans `gr-stats`** : chaque fonction `compute_<code>` reconstruit la chronologie preflop (`preflop_steps`) et réappelle `assign_positions` ; ~11 fois par joueur et par main. Sans gravité aujourd'hui (import > 1000 mains/s), piste si M8-4 révèle un problème.
 - **Revue du 16/12 — R-NOPANIC non vérifié mécaniquement** : la règle est respectée (aucun `unwrap`/`expect` hors tests dans les crates `gr-*`), mais seulement par discipline. Ajouter `clippy::unwrap_used` et `clippy::expect_used` en `deny` (hors `cfg(test)`) le garantirait en CI.
-- **M4-8 (16/12) — position « CO » absente à 4 joueurs servis** : `gr-stats::position_labels` retire toutes les positions intermédiaires à 4 joueurs et nomme le siège avant le bouton `UTG`. PokerTracker/HM3 le nomment `CO` ; Graphite ne compte donc pas de tentative de steal (ATS) depuis ce siège, ni la défense correspondante (FSTEAL/RSTEAL). Impact mesuré < 0,1 point sur les mains de Frédéric. Changer l'ordre de retrait (garder `CO` avant `UTG`) modifierait les rapports par position : **à valider par Frédéric**.
+- **M4-8 (16/12) — position « CO » absente à 4 joueurs servis** : `gr-stats::position_labels` retire toutes les positions intermédiaires à 4 joueurs et nomme le siège avant le bouton `UTG`. PokerTracker/HM3 le nomment `CO` ; Graphite ne compte donc pas de tentative de steal (ATS) depuis ce siège, ni la défense correspondante (FSTEAL/RSTEAL). Impact mesuré < 0,1 point sur les mains de Frédéric. Changer l'ordre de retrait (garder `CO` avant `UTG`) modifierait les rapports par position. **Décision de Frédéric (17/12) : aligner sur PokerTracker/HM3** (roadmap v1.1, item 7).
 - **M4-8 (16/12) — blinde morte** : sur une main sans small blind postée, la position est dérivée de l'ordre des sièges depuis le bouton ; le joueur qui poste la grosse blinde peut être étiqueté `SB`. Rare ; à traiter avec le cas « bouton mort » déjà noté (M4-3).
 - **M8-11 (16/12) — refonte de l'affichage des filtres (V1.1)** : décision de Frédéric, tous les filtres au-delà de dates + profil Hero + presets arrivent en V1.1, **avec une refonte de l'affichage du panneau pour une UX plus conviviale** (rejoint la demande du 30/09 : périodes en liste déroulante, période libre enregistrée sous un nom). Liste des dimensions dans `docs/V2.md`.
 - **M8-3 (16/12) — messages d'erreur du backend non traduits** : les erreurs renvoyées par les commandes Tauri (`StoreError`, `IngestError`… via `e.to_string()`) sont en français et affichées telles quelles dans l'UI, même en anglais. À remplacer par des codes d'erreur traduits côté UI (comme `import_already_running`) ; candidat V1.1.
