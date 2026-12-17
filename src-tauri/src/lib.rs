@@ -72,7 +72,17 @@ pub fn run() {
             // ne gele plus) ; sans effet une fois chaque passe terminee.
             {
                 let store = Arc::clone(&store);
-                std::thread::spawn(move || run_startup_backfills(&store));
+                let app_handle = app.handle().clone();
+                std::thread::spawn(move || {
+                    run_startup_backfills(&store);
+                    // M9-0 : erreurs d'import d'un parser plus ancien, apres les
+                    // rattrapages pour que les mains reprises soient completes.
+                    if reparse_stale_import_errors(&store) {
+                        if let Some(sync) = app_handle.try_state::<AnalyticsSyncState>() {
+                            sync.notify();
+                        }
+                    }
+                });
             }
 
             // M8-2 : sauvegarde mensuelle (le 1er a 12:00 Paris, ou au
@@ -188,6 +198,28 @@ fn run_startup_backfills(store: &gr_store::Store) {
                 }
             }
             Err(e) => tracing::warn!("echec du rattrapage {name} : {e}"),
+        }
+    }
+}
+
+/// Reparse au demarrage des erreurs d'import enregistrees par un parser plus
+/// ancien (M9-0). Journalise des nombres seulement (R-PRIVACY). Renvoie
+/// `true` si des mains ont ete ajoutees.
+fn reparse_stale_import_errors(store: &gr_store::Store) -> bool {
+    match gr_ingest::reparse_stale_import_errors(store) {
+        Ok(report) => {
+            if report.resolved > 0 || report.still_failing > 0 {
+                tracing::info!(
+                    "reparse des erreurs d'import : {} resolue(s), {} toujours en echec",
+                    report.resolved,
+                    report.still_failing
+                );
+            }
+            report.resolved > 0
+        }
+        Err(e) => {
+            tracing::warn!("echec du reparse des erreurs d'import : {e}");
+            false
         }
     }
 }

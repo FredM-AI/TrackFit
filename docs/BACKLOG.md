@@ -849,7 +849,7 @@ Stories revues une par une avec Frédéric le 17/12. **Livraison : une seule rel
 - **Lot 2, filtres :** M9-8 → M9-9 → M9-12 → M9-10 → M9-11 → M9-11b (C).
 - **Lot 3, socle :** M9-13 ; M9-14 (points 3 à 5) au fil de l'eau, clôturée en dernier.
 
-### M9-0 · Correctif : mains Hold'em rejetées par le parser · M · `TODO` (§8.1)
+### M9-0 · Correctif : mains Hold'em rejetées par le parser · M · `DONE` — le 17/12, test `just dev` par Frédéric à faire (§8.1)
 Trouvé le 17/12 en cadrant M9-2 : 1 151 erreurs d'import ouvertes viennent de 10 fichiers Hold'em MTT normaux, donc ~1 150 mains absentes des stats, des all-in et de l'EV (les résultats en euros, issus des summaries, sont justes).
 - 9 fichiers (« Hold'em [180 Max] », « Deepstack Hold'em ») : le nom de table est entre apostrophes et le nom du tournoi en contient une (`Table: 'Hold'em [180 Max](…)#16' 6-max …`) ; le parser coupe au premier `'` (erreur « parenthèse ouvrante de l'ID tournoi »).
 - « Super Freeroll Stade 3 » (15 mains, erreur sur la big blind) et « TRIDENT SPACE KO » à 3 joueurs (8 mains, erreur sur « bets ») : causes à analyser.
@@ -859,6 +859,17 @@ Trouvé le 17/12 en cadrant M9-2 : 1 151 erreurs d'import ouvertes viennent de 1
 - Pour chaque cas : fixture minimal anonymisé (`tools/anonymize`) dans `fixtures/winamax/edge-cases/`, snapshot `insta`, `docs/formats/winamax.md` mis à jour (R-FORMAT, R-PRIVACY).
 - Après mise à jour, les erreurs ouvertes sont reparsées automatiquement au démarrage (par lots, sans bloquer l'UI) : les mains arrivent en base, les erreurs passent en « résolues ».
 - `cargo bench -p gr-parser-winamax` sans régression (avant/après dans la PR).
+
+**Diagnostic (17/12) : le parser n'était plus en cause.** Les 3 motifs (apostrophe dans le nom, blindes sans ante, pseudo contenant un verbe d'action) ont été corrigés le 28/09 (PR #27, M3-1), avec fixtures et documentation. Le parser actuel lit les 10 fichiers sans erreur (1 371 mains). Les 1 151 erreurs dataient de l'import du 28/09 (parser 0.0.1) et n'avaient jamais été reprises :
+- 5 fichiers (528 erreurs) : mains déjà réimportées depuis, erreurs simplement périmées ;
+- 5 fichiers du compte **JamHeroCalI** (623 erreurs, **623 mains réellement absentes**) : ce dossier n'est plus surveillé depuis le 16/12 (fichiers `MISSING` dans `import_files`), donc jamais relus.
+
+**Réalisé (17/12) :**
+- `gr_ingest::reparse_stale_import_errors` : reparse par lots de 500 les erreurs `OPEN` enregistrées par une autre version du parser (`Store::list_stale_open_import_error_ids`). Une erreur toujours en échec reçoit la version actuelle (retentée seulement à la prochaine version du parser) ; sessions recalculées si des mains sont ajoutées.
+- Lancée au démarrage dans le thread des rattrapages (après eux), puis notification de l'index DuckDB ; journal en nombres seulement (R-PRIVACY).
+- Tests : erreur ancienne résolue une seule fois ; erreur toujours en échec non retentée avant la version suivante.
+- **Sur une copie de la base de Frédéric :** 1 214 erreurs résolues (1 151 Hold'em + 63 Expresso déjà en base), 10 906 toujours en échec (Omaha, M9-2), en 19 s ; +623 mains (79 694 → 80 317), sans doublon ni nouveau tournoi ; second passage sans effet.
+- Pas de changement du parser : fixtures, snapshots et bench inchangés (CA déjà couverts par M3-1).
 
 ### M9-1 · Format des nombres : un signe seulement sur les écarts · M · `TODO` (A-1)
 `formatCents`, `formatPercent` et `formatBb` (`ui/src/lib/format.ts`) utilisent `signDisplay: 'exceptZero'` : 60 appels dans 12 fichiers affichent un « + » même sur un buy-in ou un VPIP.
@@ -1034,10 +1045,10 @@ Ces filtres agissent sur les mains (Mains, Rapports, grille 13×13, écart EV), 
 - Résultats dans `docs/validation/perf-v1.1.md` (machine, versions, méthode, chiffres bruts) ; `tools/perf.ps1` rejoue toute la campagne.
 
 ### M9-14 · Socle technique · S · `TODO` (revue du 16/12)
-Constat du 17/12 : aucun lint n'est configuré dans les `Cargo.toml` (CLAUDE.md demande `clippy::pedantic` en warn) ; `gr-store` (4 fichiers) et `gr-ingest` (3 fichiers) appellent directement `gr_parser_winamax` ; 9 fichiers de tests UI, aucun test d'écran pour Accueil, Résultats, Tournois, Mains, Rapports, Replayer, Paramètres.
+Constat du 17/12 (corrigé pendant M9-0) : les 10 crates `gr-*` activent déjà `clippy::pedantic` par `#![warn(clippy::pedantic)]` dans leur `lib.rs`, mais rien n'interdit `unwrap`/`expect` et rien n'est centralisé dans les `Cargo.toml` ; `gr-store` (4 fichiers) et `gr-ingest` (3 fichiers) appellent directement `gr_parser_winamax` ; 9 fichiers de tests UI, aucun test d'écran pour Accueil, Résultats, Tournois, Mains, Rapports, Replayer, Paramètres.
 
 **CA :**
-1. `[workspace.lints]` dans le `Cargo.toml` racine : `clippy::unwrap_used`, `expect_used` et `panic` en deny hors tests ; `clippy::pedantic` en warn sur les crates `gr-*`. `module_name_repetitions`, `must_use_candidate` et `missing_errors_doc` autorisés (décision du 17/12), les autres avertissements corrigés ou autorisés au cas par cas avec un commentaire. `just lint` reste vert.
+1. `[workspace.lints]` dans le `Cargo.toml` racine : `clippy::unwrap_used`, `expect_used` et `panic` en deny hors tests ; `clippy::pedantic` en warn sur les crates `gr-*`, déplacé depuis les `lib.rs`. `module_name_repetitions`, `must_use_candidate` et `missing_errors_doc` autorisés s'ils posent problème (décision du 17/12), les autres avertissements corrigés ou autorisés au cas par cas avec un commentaire. `just lint` reste vert.
 2. `gr-store` et `gr-ingest` passent par le trait `RoomParser` et `detect()` ; dépendance directe à `gr-parser-winamax` retirée de `gr-store` si plus rien ne l'utilise.
 3. Test de routage pour chaque entrée du menu, le détail d'un tournoi, le Replayer et le Glossaire.
 4. Test d'écran minimal (données factices, état vide, état d'erreur) pour Accueil, Résultats, Tournois, Mains, Rapports, Replayer, Paramètres.

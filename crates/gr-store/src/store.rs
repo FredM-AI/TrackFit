@@ -219,6 +219,21 @@ impl Store {
         import_log::get_import_error(&reader, id)
     }
 
+    /// Ids des erreurs d'import ouvertes enregistrees par une autre version du
+    /// parser que `current_version`, apres `after_id`, au plus `limit` (M9-0).
+    ///
+    /// # Errors
+    /// Renvoie une [`StoreError`] si la lecture SQLite echoue.
+    pub fn list_stale_open_import_error_ids(
+        &self,
+        current_version: &str,
+        after_id: i64,
+        limit: usize,
+    ) -> Result<Vec<i64>, StoreError> {
+        let reader = self.reader()?;
+        import_log::list_stale_open_import_error_ids(&reader, current_version, after_id, limit)
+    }
+
     /// Change le statut d'une erreur d'import (M2-5, action Ignorer/Reparser).
     ///
     /// # Errors
@@ -307,6 +322,19 @@ impl Store {
         parser_version: &str,
     ) -> Result<(), StoreError> {
         import_log::update_import_error_failure(&self.writer(), id, code, message, parser_version)
+    }
+
+    /// Date une erreur d'import de la version du parser qui l'a retentee
+    /// (M9-0), sans changer son code, son message ni son statut.
+    ///
+    /// # Errors
+    /// Renvoie une [`StoreError`] si l'ecriture SQLite echoue.
+    pub fn update_import_error_version(
+        &self,
+        id: i64,
+        parser_version: &str,
+    ) -> Result<(), StoreError> {
+        import_log::update_import_error_version(&self.writer(), id, parser_version)
     }
 
     /// Rattache un summary deja parse a son tournoi (M2-6, PRD §8.5) : cree

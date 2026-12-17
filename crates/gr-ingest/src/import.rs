@@ -317,6 +317,54 @@ pub fn reparse_import_error(store: &Store, error_id: i64) -> Result<ReparseOutco
     }
 }
 
+/// Bilan d'un reparse automatique des erreurs perimees (M9-0).
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct StaleReparseReport {
+    /// Erreurs desormais lues : main inseree (ou deja presente), erreur resolue.
+    pub resolved: usize,
+    /// Erreurs toujours en echec, marquees avec la version actuelle du parser.
+    pub still_failing: usize,
+}
+
+/// Nombre d'erreurs relues par lot ; chaque reparse ne tient le writer que
+/// le temps d'une ecriture (M8-0), la fenetre reste fluide.
+const STALE_REPARSE_BATCH: usize = 500;
+
+/// Reparse les erreurs d'import ouvertes enregistrees par une version plus
+/// ancienne du parser (M9-0). Une erreur toujours en echec recoit la version
+/// actuelle : elle ne sera retentee qu'apres la prochaine mise a jour du
+/// parser. Recalcule les sessions si des mains ont ete ajoutees.
+///
+/// # Errors
+/// Renvoie une [`IngestError`] si une lecture ou une ecriture en base echoue.
+pub fn reparse_stale_import_errors(store: &Store) -> Result<StaleReparseReport, IngestError> {
+    let current = env!("CARGO_PKG_VERSION");
+    let mut report = StaleReparseReport::default();
+    let mut after_id = 0;
+    loop {
+        let ids = store.list_stale_open_import_error_ids(current, after_id, STALE_REPARSE_BATCH)?;
+        let Some(&last) = ids.last() else { break };
+        for id in ids {
+            match reparse_import_error(store, id) {
+                Ok(ReparseOutcome::Resolved) => report.resolved += 1,
+                Ok(ReparseOutcome::StillFailing { .. }) => report.still_failing += 1,
+                // Sans texte brut conserve, rien a relire : on la date de la
+                // version actuelle pour ne plus la reprendre.
+                Err(IngestError::NoRawExcerpt(_)) => {
+                    store.update_import_error_version(id, current)?;
+                    report.still_failing += 1;
+                }
+                Err(e) => return Err(e),
+            }
+        }
+        after_id = last;
+    }
+    if report.resolved > 0 {
+        store.recompute_hero_sessions()?;
+    }
+    Ok(report)
+}
+
 #[cfg(test)]
 mod tests {
     use std::path::Path;
@@ -581,6 +629,109 @@ mod tests {
             .query_row("SELECT COUNT(*) FROM hands", [], |row| row.get(0))
             .expect("hands should be readable");
         assert_eq!(hand_count, 1, "the reparsed hand should have been inserted");
+    }
+
+    /// M9-0 : erreurs ouvertes enregistrees par un parser plus ancien (ex. les
+    /// erreurs du 28/09, parser 0.0.1, dont la cause a ete corrigee le jour
+    /// meme) : reparsees automatiquement, une seule fois.
+    #[test]
+    fn stale_open_errors_are_reparsed_once_the_parser_is_newer() {
+        let (_db_dir, store) = open_store();
+        let files_dir = tempfile::tempdir().expect("temp dir for the fixture file");
+        write_single_hand_file(files_dir.path(), "corrupted.txt", CORRUPTED_HAND);
+        run_import(
+            &store,
+            &[files_dir.path().to_path_buf()],
+            &CancelToken::new(),
+            |_| {},
+        )
+        .expect("import should not hit a storage error");
+        let error_id = store.list_import_errors(Some("OPEN")).unwrap()[0].id;
+
+        // Simule une erreur ancienne dont la cause est corrigee depuis.
+        let corrected_hand =
+            CORRUPTED_HAND.replace("Hero does something invalid\n", "Hero folds\n");
+        store
+            .writer()
+            .execute(
+                &format!(
+                    "UPDATE import_errors SET raw_excerpt = ?1, parser_version = '0.0.1' \
+                     WHERE id = {error_id}"
+                ),
+                [corrected_hand.as_str()],
+            )
+            .expect("simulate an old error whose cause is fixed");
+
+        let report = reparse_stale_import_errors(&store).expect("stale reparse should not error");
+        assert_eq!(
+            report,
+            StaleReparseReport {
+                resolved: 1,
+                still_failing: 0
+            }
+        );
+        assert_eq!(
+            store.get_import_error(error_id).unwrap().unwrap().status,
+            "RESOLVED"
+        );
+        let hand_count: i64 = store
+            .writer()
+            .query_row("SELECT COUNT(*) FROM hands", [], |row| row.get(0))
+            .expect("hands should be readable");
+        assert_eq!(hand_count, 1, "the reparsed hand should have been inserted");
+
+        let again = reparse_stale_import_errors(&store).expect("second run should not error");
+        assert_eq!(
+            again,
+            StaleReparseReport::default(),
+            "nothing left to retry"
+        );
+    }
+
+    /// M9-0 : une erreur toujours en echec n'est retentee qu'apres une
+    /// nouvelle version du parser, pas a chaque demarrage.
+    #[test]
+    fn stale_errors_still_failing_are_not_retried_until_the_next_parser_version() {
+        let (_db_dir, store) = open_store();
+        let files_dir = tempfile::tempdir().expect("temp dir for the fixture file");
+        write_single_hand_file(files_dir.path(), "corrupted.txt", CORRUPTED_HAND);
+        run_import(
+            &store,
+            &[files_dir.path().to_path_buf()],
+            &CancelToken::new(),
+            |_| {},
+        )
+        .expect("import should not hit a storage error");
+        let error_id = store.list_import_errors(Some("OPEN")).unwrap()[0].id;
+
+        let fresh = reparse_stale_import_errors(&store).expect("stale reparse should not error");
+        assert_eq!(
+            fresh,
+            StaleReparseReport::default(),
+            "an error recorded by the current parser is not stale"
+        );
+
+        store
+            .writer()
+            .execute(
+                "UPDATE import_errors SET parser_version = '0.0.1' WHERE id = ?1",
+                [error_id],
+            )
+            .expect("simulate an old error");
+        let report = reparse_stale_import_errors(&store).expect("stale reparse should not error");
+        assert_eq!(
+            report,
+            StaleReparseReport {
+                resolved: 0,
+                still_failing: 1
+            }
+        );
+        let row = store.get_import_error(error_id).unwrap().unwrap();
+        assert_eq!(row.status, "OPEN");
+        assert_eq!(row.parser_version, env!("CARGO_PKG_VERSION"));
+
+        let again = reparse_stale_import_errors(&store).expect("second run should not error");
+        assert_eq!(again, StaleReparseReport::default());
     }
 
     #[test]
