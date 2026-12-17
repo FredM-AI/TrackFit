@@ -16,8 +16,9 @@ mod watch;
 pub use accounts::{detect_winamax_accounts, WinamaxAccount};
 pub use error::IngestError;
 pub use import::{
-    reparse_import_error, reparse_stale_import_errors, run_import, CancelToken, ImportFailure,
-    ImportProgress, ImportSummary, ReparseOutcome, StaleReparseReport,
+    ignore_out_of_scope_import_errors, reparse_import_error, reparse_import_error_group,
+    reparse_stale_import_errors, run_import, CancelToken, ImportFailure, ImportProgress,
+    ImportSummary, ReparseOutcome, ReparseReport,
 };
 pub use scan::{discover_hand_files, discover_summary_files};
 pub use summary::{import_new_or_changed_summaries, import_summaries, SummaryImportSummary};

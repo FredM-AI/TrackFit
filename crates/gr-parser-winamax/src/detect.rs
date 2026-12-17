@@ -1,5 +1,5 @@
 use gr_core::{HandRecord, TournamentSummary};
-use gr_parser_api::{strip_bom, Detection, Language, ParseError, Room, RoomParser};
+use gr_parser_api::{strip_bom, Detection, Game, Language, ParseError, Room, RoomParser};
 
 use crate::hand;
 use crate::summary;
@@ -8,18 +8,35 @@ use crate::summary;
 /// et de summary (`Winamax Poker - Tournament summary : ...`), §4.1/§5.1.
 const SIGNATURE: &str = "Winamax Poker - Tournament";
 
+/// Variantes de jeu de l'en-tete de main (§4.1) : ` - Holdem no limit (`
+/// (tout le corpus MTT) et ` - Omaha pot limit (` (fichiers
+/// `*_real_omaha_pot-limit.txt`, `fixtures/out-of-scope/winamax/omaha-pot-limit/`).
+const GAME_MARKERS: [(&str, Game); 2] = [
+    (" - Holdem no limit (", Game::HoldemNoLimit),
+    (" - Omaha pot limit (", Game::OmahaPotLimit),
+];
+
 fn detect_impl(input: &[u8]) -> Option<Detection> {
     let bytes = strip_bom(input);
-    let text = std::str::from_utf8(bytes).ok()?;
-    let first_line = text.lines().next()?;
-    if first_line.starts_with(SIGNATURE) {
-        Some(Detection {
-            room: Room::Winamax,
-            language: Language::English,
-        })
-    } else {
-        None
+    // Seule la premiere ligne compte : on ne valide pas l'UTF-8 du reste
+    // (detect est appele sur chaque main a l'import, M9-2).
+    let first_line_bytes = bytes
+        .iter()
+        .position(|&b| b == b'\n')
+        .map_or(bytes, |end| &bytes[..end]);
+    let first_line = std::str::from_utf8(first_line_bytes).ok()?;
+    if !first_line.starts_with(SIGNATURE) {
+        return None;
     }
+    let game = GAME_MARKERS
+        .iter()
+        .find(|(marker, _)| first_line.contains(marker))
+        .map(|&(_, game)| game);
+    Some(Detection {
+        room: Room::Winamax,
+        language: Language::English,
+        game,
+    })
 }
 
 /// Parser du format Winamax (fichiers en anglais meme avec un client FR, ADR-005).
@@ -76,12 +93,27 @@ mod tests {
         let detection = WinamaxParser::detect(header.as_bytes()).unwrap();
         assert_eq!(detection.room, Room::Winamax);
         assert_eq!(detection.language, Language::English);
+        assert_eq!(detection.game, Some(Game::HoldemNoLimit));
+        assert!(!detection.is_out_of_scope());
+    }
+
+    #[test]
+    fn detects_an_omaha_hand_as_out_of_scope() {
+        let path = Path::new(env!("CARGO_MANIFEST_DIR")).join(
+            "../../fixtures/out-of-scope/winamax/omaha-pot-limit/20260126_Deepstack Omaha(1038063555)_real_omaha_pot-limit.txt",
+        );
+        let bytes = std::fs::read(path).unwrap();
+        let detection = WinamaxParser::detect(&bytes).unwrap();
+        assert_eq!(detection.game, Some(Game::OmahaPotLimit));
+        assert!(detection.is_out_of_scope());
     }
 
     #[test]
     fn detects_a_summary_file_header() {
         let header = "Winamax Poker - Tournament summary : VELOCITY(1174075270)\n";
-        assert!(WinamaxParser::detect(header.as_bytes()).is_some());
+        let detection = WinamaxParser::detect(header.as_bytes()).unwrap();
+        assert_eq!(detection.game, None);
+        assert!(!detection.is_out_of_scope());
     }
 
     #[test]

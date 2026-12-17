@@ -50,6 +50,8 @@ pub struct ImportProgressPayload {
     pub hands_inserted: usize,
     pub hands_duplicate: usize,
     pub hands_failed: usize,
+    /// Mains hors perimetre (Omaha) ignorees sans erreur (M9-2).
+    pub hands_skipped: usize,
 }
 
 impl From<&ImportProgress> for ImportProgressPayload {
@@ -60,6 +62,7 @@ impl From<&ImportProgress> for ImportProgressPayload {
             hands_inserted: progress.hands_inserted,
             hands_duplicate: progress.hands_duplicate,
             hands_failed: progress.hands_failed,
+            hands_skipped: progress.hands_skipped,
         }
     }
 }
@@ -72,6 +75,8 @@ pub struct ImportSummaryPayload {
     pub hands_inserted: usize,
     pub hands_duplicate: usize,
     pub hands_failed: usize,
+    /// Mains hors perimetre (Omaha) ignorees sans erreur (M9-2).
+    pub hands_skipped: usize,
     pub summaries_attached: usize,
     pub summaries_failed: usize,
     pub cancelled: bool,
@@ -85,6 +90,7 @@ impl From<ImportSummary> for ImportSummaryPayload {
             hands_inserted: summary.hands_inserted,
             hands_duplicate: summary.hands_duplicate,
             hands_failed: summary.hands_failed,
+            hands_skipped: summary.hands_skipped,
             summaries_attached: summary.summaries_attached,
             summaries_failed: summary.summaries_failed,
             cancelled: summary.cancelled,

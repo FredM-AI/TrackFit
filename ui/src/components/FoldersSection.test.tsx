@@ -25,6 +25,7 @@ const SUMMARY: ImportSummaryPayload = {
   hands_inserted: 40,
   hands_duplicate: 0,
   hands_failed: 0,
+  hands_skipped: 0,
   summaries_attached: 1,
   summaries_failed: 0,
   cancelled: true,
@@ -89,6 +90,7 @@ describe('FoldersSection', () => {
         hands_inserted: 40,
         hands_duplicate: 0,
         hands_failed: 0,
+        hands_skipped: 0,
       }),
     )
     expect(await screen.findByRole('progressbar')).toHaveAttribute('aria-valuenow', '50')

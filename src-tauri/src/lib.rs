@@ -76,6 +76,9 @@ pub fn run() {
                 let app_handle = app.handle().clone();
                 std::thread::spawn(move || {
                     run_startup_backfills(&store);
+                    // M9-2 : erreurs Omaha consignees avant que l'import ne
+                    // les ignore, avant le reparse pour ne pas les relire.
+                    ignore_out_of_scope_import_errors(&store);
                     // M9-0 : erreurs d'import d'un parser plus ancien, apres les
                     // rattrapages pour que les mains reprises soient completes.
                     if reparse_stale_import_errors(&store) {
@@ -116,7 +119,11 @@ pub fn run() {
             import::import_paths,
             import::cancel_import,
             import::is_import_running,
-            import_errors::list_import_errors,
+            import_errors::count_import_errors,
+            import_errors::list_import_error_groups,
+            import_errors::list_import_errors_in_group,
+            import_errors::reparse_import_error_group,
+            import_errors::ignore_import_error_group,
             import_errors::reparse_import_error_cmd,
             import_errors::ignore_import_error,
             setup::detect_winamax_accounts,
@@ -200,6 +207,16 @@ fn run_startup_backfills(store: &gr_store::Store) {
             }
             Err(e) => tracing::warn!("echec du rattrapage {name} : {e}"),
         }
+    }
+}
+
+/// Rattrapage unique des erreurs d'import hors perimetre (M9-2, Omaha).
+/// Journalise un nombre seulement (R-PRIVACY).
+fn ignore_out_of_scope_import_errors(store: &gr_store::Store) {
+    match gr_ingest::ignore_out_of_scope_import_errors(store) {
+        Ok(0) => {}
+        Ok(n) => tracing::info!("{n} erreur(s) d'import hors perimetre (Omaha) ignoree(s)"),
+        Err(e) => tracing::warn!("echec du rattrapage des erreurs hors perimetre : {e}"),
     }
 }
 

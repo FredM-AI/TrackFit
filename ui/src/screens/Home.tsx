@@ -1,4 +1,5 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { Link } from '@tanstack/react-router'
 import { useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { PeriodKpis } from '@/bindings'
@@ -208,9 +209,12 @@ export function Home() {
                 {t('home.importStatus.totalHands', { count: importStatus?.total_hands ?? 0 })}
               </li>
               <li>
-                {t('home.importStatus.unresolvedErrors', {
-                  count: importStatus?.unresolved_errors_count ?? 0,
-                })}
+                {/* M9-2 : le compteur mene a l'ecran Logs. */}
+                <Link to="/logs" className="underline">
+                  {t('home.importStatus.unresolvedErrors', {
+                    count: importStatus?.unresolved_errors_count ?? 0,
+                  })}
+                </Link>
               </li>
             </ul>
           </div>

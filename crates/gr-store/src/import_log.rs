@@ -309,6 +309,172 @@ pub(crate) fn update_import_error_failure(
     Ok(())
 }
 
+/// Nombre d'erreurs d'import par code et par statut (M9-2, compteurs de
+/// l'ecran Logs, charges sans la liste detaillee).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ImportErrorCount {
+    pub code: String,
+    pub status: String,
+    pub count: i64,
+}
+
+pub(crate) fn count_import_errors(conn: &Connection) -> Result<Vec<ImportErrorCount>, StoreError> {
+    let mut stmt = conn.prepare(
+        "SELECT COALESCE(code, ''), COALESCE(status, 'OPEN'), COUNT(*) FROM import_errors
+         GROUP BY 1, 2 ORDER BY 1, 2",
+    )?;
+    let rows = stmt.query_map([], |row| {
+        Ok(ImportErrorCount {
+            code: row.get(0)?,
+            status: row.get(1)?,
+            count: row.get(2)?,
+        })
+    })?;
+    let mut out = Vec::new();
+    for row in rows {
+        out.push(row?);
+    }
+    Ok(out)
+}
+
+/// Un groupe d'erreurs d'import : meme fichier, meme code (M9-2).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ImportErrorGroup {
+    pub file_id: i64,
+    pub file_path: String,
+    pub code: String,
+    pub count: i64,
+    pub last_created_at: i64,
+}
+
+/// Groupes d'erreurs par fichier puis par code, tries par chemin puis code.
+/// `status` filtre optionnellement (`Some("OPEN")` par defaut a l'ecran).
+pub(crate) fn list_import_error_groups(
+    conn: &Connection,
+    status: Option<&str>,
+) -> Result<Vec<ImportErrorGroup>, StoreError> {
+    let mut stmt = conn.prepare(
+        "SELECT e.file_id, f.path, COALESCE(e.code, ''), COUNT(*), MAX(e.created_at)
+         FROM import_errors e JOIN import_files f ON f.id = e.file_id
+         WHERE (?1 IS NULL OR e.status = ?1)
+         GROUP BY e.file_id, e.code
+         ORDER BY f.path, e.code",
+    )?;
+    let rows = stmt.query_map(params![status], |row| {
+        Ok(ImportErrorGroup {
+            file_id: row.get(0)?,
+            file_path: row.get(1)?,
+            code: row.get(2)?,
+            count: row.get(3)?,
+            last_created_at: row.get(4)?,
+        })
+    })?;
+    let mut out = Vec::new();
+    for row in rows {
+        out.push(row?);
+    }
+    Ok(out)
+}
+
+/// Une page des erreurs d'un groupe, par ordre d'id (M9-2, liste paginee).
+pub(crate) fn list_import_errors_in_group(
+    conn: &Connection,
+    file_id: i64,
+    code: &str,
+    status: Option<&str>,
+    offset: usize,
+    limit: usize,
+) -> Result<Vec<ImportErrorRow>, StoreError> {
+    let sql = format!(
+        "{SELECT_IMPORT_ERROR} WHERE e.file_id = ?1 AND COALESCE(e.code, '') = ?2 \
+         AND (?3 IS NULL OR e.status = ?3) ORDER BY e.id LIMIT ?4 OFFSET ?5"
+    );
+    let mut stmt = conn.prepare(&sql)?;
+    let limit = i64::try_from(limit).unwrap_or(i64::MAX);
+    let offset = i64::try_from(offset).unwrap_or(i64::MAX);
+    let rows = stmt.query_map(
+        params![file_id, code, status, limit, offset],
+        row_to_import_error,
+    )?;
+    let mut out = Vec::new();
+    for row in rows {
+        out.push(row?);
+    }
+    Ok(out)
+}
+
+/// Ids des erreurs `OPEN` d'un groupe (M9-2, action "Reparser le groupe").
+pub(crate) fn list_open_import_error_ids_in_group(
+    conn: &Connection,
+    file_id: i64,
+    code: &str,
+) -> Result<Vec<i64>, StoreError> {
+    let mut stmt = conn.prepare(
+        "SELECT id FROM import_errors
+         WHERE file_id = ?1 AND COALESCE(code, '') = ?2 AND status = 'OPEN' ORDER BY id",
+    )?;
+    let rows = stmt.query_map(params![file_id, code], |row| row.get(0))?;
+    let mut out = Vec::new();
+    for row in rows {
+        out.push(row?);
+    }
+    Ok(out)
+}
+
+/// Passe `IGNORED` toutes les erreurs `OPEN` d'un groupe (M9-2, action
+/// "Ignorer le groupe"). Renvoie le nombre d'erreurs modifiees.
+pub(crate) fn ignore_import_error_group(
+    conn: &Connection,
+    file_id: i64,
+    code: &str,
+) -> Result<usize, StoreError> {
+    Ok(conn.execute(
+        "UPDATE import_errors SET status = 'IGNORED'
+         WHERE file_id = ?1 AND COALESCE(code, '') = ?2 AND status = 'OPEN'",
+        params![file_id, code],
+    )?)
+}
+
+/// Debut (premiere ligne comprise) du texte brut des erreurs `OPEN`, apres
+/// `after_id`, par ordre d'id (M9-2, rattrapage des mains hors perimetre).
+pub(crate) fn list_open_import_error_headers(
+    conn: &Connection,
+    after_id: i64,
+    limit: usize,
+) -> Result<Vec<(i64, String)>, StoreError> {
+    let mut stmt = conn.prepare(
+        "SELECT id, substr(raw_excerpt, 1, 1000) FROM import_errors
+         WHERE status = 'OPEN' AND raw_excerpt IS NOT NULL AND id > ?1
+         ORDER BY id LIMIT ?2",
+    )?;
+    let limit = i64::try_from(limit).unwrap_or(i64::MAX);
+    let rows = stmt.query_map(params![after_id, limit], |row| {
+        Ok((row.get(0)?, row.get(1)?))
+    })?;
+    let mut out = Vec::new();
+    for row in rows {
+        out.push(row?);
+    }
+    Ok(out)
+}
+
+/// Change le statut de plusieurs erreurs en une transaction (M9-2).
+pub(crate) fn set_import_errors_status(
+    conn: &mut Connection,
+    ids: &[i64],
+    status: &str,
+) -> Result<(), StoreError> {
+    let tx = conn.transaction()?;
+    {
+        let mut stmt = tx.prepare("UPDATE import_errors SET status = ?1 WHERE id = ?2")?;
+        for id in ids {
+            stmt.execute(params![status, id])?;
+        }
+    }
+    tx.commit()?;
+    Ok(())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -458,6 +624,106 @@ mod tests {
         assert_eq!(
             tracked,
             vec!["C:/hands/a.txt".to_string(), "C:/hands/b.txt".to_string()]
+        );
+    }
+
+    #[test]
+    fn counts_and_groups_errors_by_file_then_code() {
+        let conn = migrated_connection();
+        let a = upsert_import_file(&conn, "C:/b.txt", "HANDS", 1, 1, 1).unwrap();
+        let b = upsert_import_file(&conn, "C:/a.txt", "HANDS", 1, 1, 1).unwrap();
+        for _ in 0..3 {
+            record_import_error(&conn, &sample_error(a)).unwrap();
+        }
+        let chip = NewImportError {
+            code: "CHIP_MISMATCH",
+            ..sample_error(a)
+        };
+        let chip_id = record_import_error(&conn, &chip).unwrap();
+        record_import_error(&conn, &sample_error(b)).unwrap();
+        set_import_error_status(&conn, chip_id, "IGNORED").unwrap();
+
+        let counts = count_import_errors(&conn).unwrap();
+        assert_eq!(
+            counts,
+            vec![
+                ImportErrorCount {
+                    code: "CHIP_MISMATCH".into(),
+                    status: "IGNORED".into(),
+                    count: 1
+                },
+                ImportErrorCount {
+                    code: "UNKNOWN_LINE".into(),
+                    status: "OPEN".into(),
+                    count: 4
+                },
+            ]
+        );
+
+        let open = list_import_error_groups(&conn, Some("OPEN")).unwrap();
+        let summary: Vec<_> = open
+            .iter()
+            .map(|g| (g.file_path.as_str(), g.code.as_str(), g.count))
+            .collect();
+        assert_eq!(
+            summary,
+            vec![
+                ("C:/a.txt", "UNKNOWN_LINE", 1),
+                ("C:/b.txt", "UNKNOWN_LINE", 3)
+            ]
+        );
+        assert_eq!(list_import_error_groups(&conn, None).unwrap().len(), 3);
+    }
+
+    #[test]
+    fn pages_through_a_group_and_ignores_it_at_once() {
+        let mut conn = migrated_connection();
+        let file = upsert_import_file(&conn, "C:/a.txt", "HANDS", 1, 1, 1).unwrap();
+        let ids: Vec<i64> = (0..5)
+            .map(|_| record_import_error(&conn, &sample_error(file)).unwrap())
+            .collect();
+
+        let page =
+            list_import_errors_in_group(&conn, file, "UNKNOWN_LINE", Some("OPEN"), 2, 2).unwrap();
+        assert_eq!(
+            page.iter().map(|r| r.id).collect::<Vec<_>>(),
+            ids[2..4].to_vec()
+        );
+        assert_eq!(
+            list_open_import_error_ids_in_group(&conn, file, "UNKNOWN_LINE").unwrap(),
+            ids
+        );
+
+        set_import_errors_status(&mut conn, &ids[..1], "RESOLVED").unwrap();
+        assert_eq!(
+            ignore_import_error_group(&conn, file, "UNKNOWN_LINE").unwrap(),
+            4
+        );
+        assert!(list_import_error_groups(&conn, Some("OPEN"))
+            .unwrap()
+            .is_empty());
+        assert_eq!(
+            get_import_error(&conn, ids[0]).unwrap().unwrap().status,
+            "RESOLVED"
+        );
+    }
+
+    #[test]
+    fn lists_the_headers_of_open_errors_after_an_id() {
+        let conn = migrated_connection();
+        let file = upsert_import_file(&conn, "C:/a.txt", "HANDS", 1, 1, 1).unwrap();
+        let first = record_import_error(&conn, &sample_error(file)).unwrap();
+        let no_raw = NewImportError {
+            raw_excerpt: None,
+            ..sample_error(file)
+        };
+        record_import_error(&conn, &no_raw).unwrap();
+        let third = record_import_error(&conn, &sample_error(file)).unwrap();
+
+        let headers = list_open_import_error_headers(&conn, first, 10).unwrap();
+        assert_eq!(
+            headers,
+            vec![(third, "Winamax Poker - ...corrompu...".to_string())]
         );
     }
 }

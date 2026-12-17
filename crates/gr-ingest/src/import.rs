@@ -52,6 +52,8 @@ pub struct ImportProgress {
     pub hands_inserted: usize,
     pub hands_duplicate: usize,
     pub hands_failed: usize,
+    /// Mains d'une variante hors perimetre (Omaha), ignorees sans erreur (M9-2).
+    pub hands_skipped: usize,
 }
 
 /// Une main (ou un fichier) qui n'a pas pu etre importee, destinee a
@@ -71,6 +73,8 @@ pub struct ImportSummary {
     pub hands_inserted: usize,
     pub hands_duplicate: usize,
     pub hands_failed: usize,
+    /// Mains d'une variante hors perimetre (Omaha), ignorees sans erreur (M9-2).
+    pub hands_skipped: usize,
     /// Fichiers summary rattaches a leur tournoi (M2-6).
     pub summaries_attached: usize,
     pub summaries_failed: usize,
@@ -83,6 +87,7 @@ pub(crate) struct FileImportReport {
     pub(crate) inserted: usize,
     pub(crate) duplicates: usize,
     pub(crate) failed: usize,
+    pub(crate) skipped: usize,
     pub(crate) failures: Vec<ImportFailure>,
 }
 
@@ -113,6 +118,7 @@ pub fn run_import(
         hands_inserted: 0,
         hands_duplicate: 0,
         hands_failed: 0,
+        hands_skipped: 0,
     };
 
     for file in files {
@@ -126,12 +132,14 @@ pub fn run_import(
         summary.hands_inserted += file_report.inserted;
         summary.hands_duplicate += file_report.duplicates;
         summary.hands_failed += file_report.failed;
+        summary.hands_skipped += file_report.skipped;
         summary.failures.extend(file_report.failures);
 
         progress.files_done += 1;
         progress.hands_inserted = summary.hands_inserted;
         progress.hands_duplicate = summary.hands_duplicate;
         progress.hands_failed = summary.hands_failed;
+        progress.hands_skipped = summary.hands_skipped;
         on_progress(&progress);
     }
 
@@ -188,6 +196,7 @@ fn import_one_file(store: &Store, path: &Path) -> Result<FileImportReport, Inges
     report.inserted += block_report.inserted;
     report.duplicates += block_report.duplicates;
     report.failed += block_report.failed;
+    report.skipped += block_report.skipped;
     report.failures.extend(block_report.failures);
     Ok(report)
 }
@@ -208,6 +217,10 @@ pub(crate) fn insert_blocks(
     let mut hands: Vec<HandRecord> = Vec::with_capacity(blocks.len());
     let mut raw_texts: Vec<&str> = Vec::with_capacity(blocks.len());
     for block in blocks {
+        if is_out_of_scope_hand(block) {
+            report.skipped += 1;
+            continue;
+        }
         match WinamaxParser::parse_hand(block) {
             Ok(hand) => {
                 hands.push(hand);
@@ -248,6 +261,12 @@ pub(crate) fn insert_blocks(
     Ok(report)
 }
 
+/// Main d'une variante hors perimetre (Omaha, PRD D2), reconnue a son en-tete
+/// par `detect()` : ignoree a l'import et au reparse, sans erreur (M9-2).
+fn is_out_of_scope_hand(block: &str) -> bool {
+    WinamaxParser::detect(block.as_bytes()).is_some_and(|d| d.is_out_of_scope())
+}
+
 pub(crate) fn file_size_and_mtime(path: &Path, fallback: i64) -> (i64, i64) {
     let Ok(metadata) = std::fs::metadata(path) else {
         return (0, fallback);
@@ -278,6 +297,9 @@ pub enum ReparseOutcome {
     /// `code` est le code d'erreur d'import (ex. `UNKNOWN_LINE`, traduit cote
     /// UI, M9-5) ; `message` le detail technique.
     StillFailing { code: String, message: String },
+    /// Main d'une variante hors perimetre (Omaha) : l'erreur passe `IGNORED`
+    /// sans reparse (M9-2).
+    Ignored,
 }
 
 /// Reprend le texte brut conserve (`raw_excerpt`) d'une erreur d'import et
@@ -296,6 +318,11 @@ pub fn reparse_import_error(store: &Store, error_id: i64) -> Result<ReparseOutco
         .raw_excerpt
         .as_deref()
         .ok_or(IngestError::NoRawExcerpt(error_id))?;
+
+    if is_out_of_scope_hand(raw_excerpt) {
+        store.set_import_error_status(error_id, "IGNORED")?;
+        return Ok(ReparseOutcome::Ignored);
+    }
 
     match WinamaxParser::parse_hand(raw_excerpt) {
         Ok(hand) => {
@@ -323,13 +350,16 @@ pub fn reparse_import_error(store: &Store, error_id: i64) -> Result<ReparseOutco
     }
 }
 
-/// Bilan d'un reparse automatique des erreurs perimees (M9-0).
+/// Bilan d'un reparse par lot : erreurs perimees au demarrage (M9-0) ou
+/// groupe d'erreurs d'un fichier (M9-2).
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
-pub struct StaleReparseReport {
+pub struct ReparseReport {
     /// Erreurs desormais lues : main inseree (ou deja presente), erreur resolue.
     pub resolved: usize,
     /// Erreurs toujours en echec, marquees avec la version actuelle du parser.
     pub still_failing: usize,
+    /// Erreurs d'une variante hors perimetre (Omaha), passees `IGNORED` (M9-2).
+    pub ignored: usize,
 }
 
 /// Nombre d'erreurs relues par lot ; chaque reparse ne tient le writer que
@@ -343,9 +373,9 @@ const STALE_REPARSE_BATCH: usize = 500;
 ///
 /// # Errors
 /// Renvoie une [`IngestError`] si une lecture ou une ecriture en base echoue.
-pub fn reparse_stale_import_errors(store: &Store) -> Result<StaleReparseReport, IngestError> {
+pub fn reparse_stale_import_errors(store: &Store) -> Result<ReparseReport, IngestError> {
     let current = env!("CARGO_PKG_VERSION");
-    let mut report = StaleReparseReport::default();
+    let mut report = ReparseReport::default();
     let mut after_id = 0;
     loop {
         let ids = store.list_stale_open_import_error_ids(current, after_id, STALE_REPARSE_BATCH)?;
@@ -354,6 +384,7 @@ pub fn reparse_stale_import_errors(store: &Store) -> Result<StaleReparseReport, 
             match reparse_import_error(store, id) {
                 Ok(ReparseOutcome::Resolved) => report.resolved += 1,
                 Ok(ReparseOutcome::StillFailing { .. }) => report.still_failing += 1,
+                Ok(ReparseOutcome::Ignored) => report.ignored += 1,
                 // Sans texte brut conserve, rien a relire : on la date de la
                 // version actuelle pour ne plus la reprendre.
                 Err(IngestError::NoRawExcerpt(_)) => {
@@ -369,6 +400,65 @@ pub fn reparse_stale_import_errors(store: &Store) -> Result<StaleReparseReport, 
         store.recompute_hero_sessions()?;
     }
     Ok(report)
+}
+
+/// Reparse toutes les erreurs ouvertes d'un groupe (meme fichier, meme code),
+/// action "Reparser le groupe" de l'ecran Logs (M9-2). Recalcule les sessions
+/// si des mains ont ete ajoutees.
+///
+/// # Errors
+/// Renvoie une [`IngestError`] si une lecture ou une ecriture en base echoue.
+pub fn reparse_import_error_group(
+    store: &Store,
+    file_id: i64,
+    code: &str,
+) -> Result<ReparseReport, IngestError> {
+    let current = env!("CARGO_PKG_VERSION");
+    let mut report = ReparseReport::default();
+    for id in store.list_open_import_error_ids_in_group(file_id, code)? {
+        match reparse_import_error(store, id) {
+            Ok(ReparseOutcome::Resolved) => report.resolved += 1,
+            Ok(ReparseOutcome::StillFailing { .. }) => report.still_failing += 1,
+            Ok(ReparseOutcome::Ignored) => report.ignored += 1,
+            Err(IngestError::NoRawExcerpt(_)) => {
+                store.update_import_error_version(id, current)?;
+                report.still_failing += 1;
+            }
+            Err(e) => return Err(e),
+        }
+    }
+    if report.resolved > 0 {
+        store.recompute_hero_sessions()?;
+    }
+    Ok(report)
+}
+
+/// Rattrapage unique (M9-2) : les erreurs ouvertes dont la main est d'une
+/// variante hors perimetre (Omaha), consignees avant que l'import ne les
+/// ignore, passent `IGNORED`. Sans effet une fois fait. Renvoie leur nombre.
+///
+/// # Errors
+/// Renvoie une [`IngestError`] si une lecture ou une ecriture en base echoue.
+pub fn ignore_out_of_scope_import_errors(store: &Store) -> Result<usize, IngestError> {
+    let mut ignored = 0;
+    let mut after_id = 0;
+    loop {
+        let headers = store.list_open_import_error_headers(after_id, STALE_REPARSE_BATCH)?;
+        let Some(&(last, _)) = headers.last() else {
+            break;
+        };
+        let ids: Vec<i64> = headers
+            .iter()
+            .filter(|(_, header)| is_out_of_scope_hand(header))
+            .map(|&(id, _)| id)
+            .collect();
+        if !ids.is_empty() {
+            store.set_import_errors_status(&ids, "IGNORED")?;
+            ignored += ids.len();
+        }
+        after_id = last;
+    }
+    Ok(ignored)
 }
 
 #[cfg(test)]
@@ -671,9 +761,10 @@ mod tests {
         let report = reparse_stale_import_errors(&store).expect("stale reparse should not error");
         assert_eq!(
             report,
-            StaleReparseReport {
+            ReparseReport {
                 resolved: 1,
-                still_failing: 0
+                still_failing: 0,
+                ignored: 0
             }
         );
         assert_eq!(
@@ -687,11 +778,7 @@ mod tests {
         assert_eq!(hand_count, 1, "the reparsed hand should have been inserted");
 
         let again = reparse_stale_import_errors(&store).expect("second run should not error");
-        assert_eq!(
-            again,
-            StaleReparseReport::default(),
-            "nothing left to retry"
-        );
+        assert_eq!(again, ReparseReport::default(), "nothing left to retry");
     }
 
     /// M9-0 : une erreur toujours en echec n'est retentee qu'apres une
@@ -713,7 +800,7 @@ mod tests {
         let fresh = reparse_stale_import_errors(&store).expect("stale reparse should not error");
         assert_eq!(
             fresh,
-            StaleReparseReport::default(),
+            ReparseReport::default(),
             "an error recorded by the current parser is not stale"
         );
 
@@ -727,9 +814,10 @@ mod tests {
         let report = reparse_stale_import_errors(&store).expect("stale reparse should not error");
         assert_eq!(
             report,
-            StaleReparseReport {
+            ReparseReport {
                 resolved: 0,
-                still_failing: 1
+                still_failing: 1,
+                ignored: 0
             }
         );
         let row = store.get_import_error(error_id).unwrap().unwrap();
@@ -737,7 +825,7 @@ mod tests {
         assert_eq!(row.parser_version, env!("CARGO_PKG_VERSION"));
 
         let again = reparse_stale_import_errors(&store).expect("second run should not error");
-        assert_eq!(again, StaleReparseReport::default());
+        assert_eq!(again, ReparseReport::default());
     }
 
     #[test]
@@ -822,5 +910,140 @@ mod tests {
             hands_per_sec >= 1000.0,
             "cible PRD/BACKLOG M2-3 : >= 1000 mains/s, mesure {hands_per_sec:.0}"
         );
+    }
+
+    fn omaha_fixture_dir() -> PathBuf {
+        Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../../fixtures/out-of-scope/winamax/omaha-pot-limit")
+    }
+
+    fn omaha_hand() -> String {
+        let dir = omaha_fixture_dir();
+        let file = std::fs::read_dir(&dir)
+            .unwrap()
+            .next()
+            .unwrap()
+            .unwrap()
+            .path();
+        let text = std::fs::read_to_string(file).unwrap();
+        let (blocks, _) = split_hand_blocks(&text);
+        blocks[0].to_string()
+    }
+
+    /// M9-2 : une main Omaha (hors perimetre, PRD D2) est ignoree sans erreur
+    /// et comptee dans le resume d'import.
+    #[test]
+    fn an_omaha_file_is_skipped_without_any_import_error() {
+        let (_dir, store) = open_store();
+        let mut last_progress = None;
+        let summary = run_import(&store, &[omaha_fixture_dir()], &CancelToken::new(), |p| {
+            last_progress = Some(p.clone());
+        })
+        .unwrap();
+
+        assert_eq!(summary.hands_skipped, 2);
+        assert_eq!(summary.hands_failed, 0);
+        assert_eq!(summary.hands_inserted, 0);
+        assert_eq!(last_progress.unwrap().hands_skipped, 2);
+        assert!(store.list_import_errors(None).unwrap().is_empty());
+    }
+
+    /// M9-2 : rattrapage des erreurs Omaha consignees avant M9-2, et reparse
+    /// d'une erreur Omaha qui la passe `IGNORED`.
+    #[test]
+    fn existing_omaha_errors_are_ignored_and_holdem_errors_stay_open() {
+        let (_db_dir, store) = open_store();
+        let files_dir = tempfile::tempdir().unwrap();
+        write_single_hand_file(files_dir.path(), "corrupted.txt", CORRUPTED_HAND);
+        run_import(
+            &store,
+            &[files_dir.path().to_path_buf()],
+            &CancelToken::new(),
+            |_| {},
+        )
+        .unwrap();
+        let holdem_error = store.list_import_errors(Some("OPEN")).unwrap()[0].clone();
+
+        let omaha = omaha_hand();
+        let omaha_error = NewImportError {
+            file_id: holdem_error.file_id,
+            file_offset: None,
+            line_no: Some(1),
+            code: "UNKNOWN_LINE",
+            message: "marqueur",
+            raw_excerpt: Some(&omaha),
+            parser_version: env!("CARGO_PKG_VERSION"),
+            created_at: 1,
+        };
+        let first = store.record_import_error(&omaha_error).unwrap();
+        let second = store.record_import_error(&omaha_error).unwrap();
+
+        assert_eq!(
+            reparse_import_error(&store, second).unwrap(),
+            ReparseOutcome::Ignored
+        );
+        assert_eq!(ignore_out_of_scope_import_errors(&store).unwrap(), 1);
+        assert_eq!(ignore_out_of_scope_import_errors(&store).unwrap(), 0);
+
+        assert_eq!(
+            store.get_import_error(first).unwrap().unwrap().status,
+            "IGNORED"
+        );
+        assert_eq!(
+            store.get_import_error(second).unwrap().unwrap().status,
+            "IGNORED"
+        );
+        assert_eq!(
+            store
+                .get_import_error(holdem_error.id)
+                .unwrap()
+                .unwrap()
+                .status,
+            "OPEN"
+        );
+    }
+
+    /// M9-2 : "Reparser le groupe" relit toutes les erreurs ouvertes d'un
+    /// fichier pour un code donne.
+    #[test]
+    fn reparsing_a_group_resolves_every_fixed_error_of_the_file() {
+        let (_db_dir, store) = open_store();
+        let files_dir = tempfile::tempdir().unwrap();
+        let second = CORRUPTED_HAND.replacen('#', "#9", 1);
+        let path = files_dir.path().join("corrupted.txt");
+        let first = CORRUPTED_HAND.trim_end_matches('\n');
+        let second = second.trim_end_matches('\n');
+        std::fs::write(&path, format!("{first}\n\n\n{second}\n\n\n")).unwrap();
+        run_import(
+            &store,
+            &[files_dir.path().to_path_buf()],
+            &CancelToken::new(),
+            |_| {},
+        )
+        .unwrap();
+        let errors = store.list_import_errors(Some("OPEN")).unwrap();
+        assert_eq!(errors.len(), 2);
+
+        store
+            .writer()
+            .execute(
+                "UPDATE import_errors SET raw_excerpt = replace(raw_excerpt, \
+                 'Hero does something invalid', 'Hero folds')",
+                [],
+            )
+            .unwrap();
+        let report = reparse_import_error_group(&store, errors[0].file_id, "UNKNOWN_LINE").unwrap();
+        assert_eq!(
+            report,
+            ReparseReport {
+                resolved: 2,
+                still_failing: 0,
+                ignored: 0
+            }
+        );
+        assert!(store
+            .list_import_error_groups(Some("OPEN"))
+            .unwrap()
+            .is_empty());
     }
 }

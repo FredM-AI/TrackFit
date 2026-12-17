@@ -1,8 +1,11 @@
 import { invoke } from '@tauri-apps/api/core'
 import { listen } from '@tauri-apps/api/event'
 import type {
+  ImportErrorCountPayload,
+  ImportErrorGroupPayload,
   ImportErrorPayload,
   ReparseOutcomePayload,
+  ReparseReportPayload,
   AppSettingsPayload,
   MaintenanceInfoPayload,
   BackupPayload,
@@ -78,9 +81,42 @@ export function isImportRunning() {
   return invoke<boolean>('is_import_running')
 }
 
-/** M2-5/M8-6 : erreurs d'import (`status` : `OPEN`, ou toutes si absent). */
-export function listImportErrors(status?: string) {
-  return invoke<ImportErrorPayload[]>('list_import_errors', { status: status ?? null })
+/** M9-2 : nombre d'erreurs d'import par code et par statut (sans la liste). */
+export function countImportErrors() {
+  return invoke<ImportErrorCountPayload[]>('count_import_errors')
+}
+
+/** M9-2 : groupes d'erreurs par fichier puis par code (`status` : `OPEN`, ou
+ * toutes si absent). */
+export function listImportErrorGroups(status?: string) {
+  return invoke<ImportErrorGroupPayload[]>('list_import_error_groups', { status: status ?? null })
+}
+
+/** M9-2 : une page des erreurs d'un groupe (fichier, code). */
+export function listImportErrorsInGroup(
+  fileId: number,
+  code: string,
+  status: string | undefined,
+  offset: number,
+  limit: number,
+) {
+  return invoke<ImportErrorPayload[]>('list_import_errors_in_group', {
+    fileId,
+    code,
+    status: status ?? null,
+    offset,
+    limit,
+  })
+}
+
+/** M9-2 : reparse toutes les erreurs ouvertes d'un groupe. */
+export function reparseImportErrorGroup(fileId: number, code: string) {
+  return invoke<ReparseReportPayload>('reparse_import_error_group', { fileId, code })
+}
+
+/** M9-2 : ignore toutes les erreurs ouvertes d'un groupe ; renvoie leur nombre. */
+export function ignoreImportErrorGroup(fileId: number, code: string) {
+  return invoke<number>('ignore_import_error_group', { fileId, code })
 }
 
 /** M2-5/M8-6 : retente le parsing d'une erreur d'import. */

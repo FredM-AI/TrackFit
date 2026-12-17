@@ -7,7 +7,7 @@ mod detection;
 mod encoding;
 mod error;
 
-pub use detection::{Detection, Language, Room};
+pub use detection::{Detection, Game, Language, Room};
 pub use encoding::strip_bom;
 pub use error::{ParseError, ParseErrorCode};
 

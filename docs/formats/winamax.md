@@ -13,6 +13,7 @@
 > | `edge-cases/special-pseudos/` | EDGE CASE - SPECIAL PSEUDOS (2222222222), fictif | 1 | **Fixture synthétique (M1-4)** : pseudos avec espace (« Jean Dupont ») et points/tirets/underscores (« Marie-Claire.99_x »). L'anonymisation remplace les vrais pseudos par des `P0001` génériques dans tous les autres fixtures, effaçant ces caractères ; ce fixture les réintroduit délibérément (aucune identité réelle) pour tester la regex de `Seat N: ...` sur les motifs déjà documentés en §4.3. |
 > | `edge-cases/apostrophe-in-tournament-name/` | Hold'em Test (1234567890), fictif | 1 | **Fixture synthétique (M3-1)**, motif observé réellement (« Hold'em [180 Max] », « Deepstack Hold'em ») : apostrophe dans le nom du tournoi, casse le découpage naïf de la ligne `Table:` (§4.2). |
 > | `edge-cases/no-ante-blinds/` | Freeroll No Ante (1234567891), fictif | 1 | **Fixture synthétique (M3-1)**, motif observé réellement (freerolls/Expresso niveau 1) : en-tête `(SB/BB)` sans ante, ante = 0 (§4.1). |
+> | `fixtures/out-of-scope/winamax/omaha-pot-limit/` | Deepstack Omaha (1038063555), 26/01/2026 | 2 | **Hors périmètre (D2), M9-2** : 2 mains réelles anonymisées d'un fichier `*_real_omaha_pot-limit.txt`, en-tête ` - Omaha pot limit (` (§4.1). Rangé hors de `fixtures/winamax/` car les tests de snapshot, de fuzz et d'import y supposent du Hold'em MTT. |
 > | `edge-cases/pseudo-contains-action-verb/` | Verb Pseudo Test (1234567892), fictif | 1 | **Fixture synthétique (M3-1)**, motif observé réellement (pseudo `Big Bets 99`) : un pseudo contenant un mot d'action casse le découpage par sous-chaîne des lignes d'action (§4.5). |
 >
 > **Invariant de conservation des jetons vérifié sur 445/445 mains** (`space-ko/` + `space-ko-3max-itm-reentry/`, PAR-11). Timestamp du HandId = date de l'en-tête sur 445/445 mains. **Les 1143 mains des 5 nouveaux fixtures (M0-4, 27/09) ne sont pas encore vérifiées programmatiquement : à faire en M1-5** dès que le parser existe.
@@ -54,6 +55,7 @@ Winamax Poker - Tournament "OBELISK - TRIDENT SPACE KO" buyIn: 1.80€ + 0.20€
 | `HandId: #X-Y-Z` | ⚠️ **X = identifiant de la TABLE** (et non du tournoi : 9 valeurs de X pour les 9 tables d'OBELISK) ; Y = n° de main **sur cette table** (il n'est pas unique dans le tournoi) ; Z = **timestamp Unix (s)** de la main. **Clé d'unicité = chaîne complète `X-Y-Z`.** |
 | `(ante/SB/BB)` | avec ante : `(3/10/20)`, `(25/100/200)`. ✅ **Sans ante (2 composantes `(SB/BB)`, ex. `(10/25)`)** : observé réellement au niveau 1 de freerolls et d'Expresso, corrigé en M3-1 (`fixtures/winamax/edge-cases/no-ante-blinds/`). Ante vaut alors 0. |
 | date | `AAAA/MM/JJ HH:MM:SS UTC` |
+| variante de jeu | ` - Holdem no limit (` sur tout le corpus MTT. ✅ **` - Omaha pot limit (`** sur les fichiers `*_real_omaha_pot-limit.txt` (33 fichiers réels de Frédéric, `fixtures/out-of-scope/winamax/omaha-pot-limit/`) : `detect()` renvoie `Game::OmahaPotLimit` et la main est ignorée à l'import (M9-2). |
 
 ### 4.2 Table ✅
 ```
@@ -198,7 +200,7 @@ You won 34.79€ + Bounty 17.40€
 5. **Phases (méthode A) :** structure `Levels` réelle ; ignorer les durées ≤ 1.
 6. **Table finale :** pas de marqueur fiable pour l'instant — confirmé sur `final-table-heads-up/` : le `X-max` du nom de table reste celui d'origine même à 2 joueurs restants (§4.3). Le % de tables finales se calcule sur la **place** (≤ taille de la table finale paramétrée).
 7. **Multi-flights (`Type: flight`) :** `Flight ID` réel non nul identifie le flight de départ (ex. `4199`). Traiter comme un tournoi normal jusqu'à ce qu'un fichier « Day 2 » de consolidation soit observé (❓, non rencontré).
-8. **Formats hors périmètre à détecter et ignorer (D2) :** `Mode : sng` (Expresso, mini-freerolls à table unique) et les fichiers `*_real_omaha_pot-limit*` (Omaha/PLO). Le `detect()` du parser (PAR-1/PAR-2) doit reconnaître ces cas et les rejeter proprement plutôt que tenter de les parser comme du Hold'em MTT.
+8. **Formats hors périmètre à détecter et ignorer (D2) :** `Mode : sng` (Expresso, mini-freerolls à table unique) et les fichiers `*_real_omaha_pot-limit*` (Omaha/PLO). ✅ **Omaha (M9-2)** : `detect()` lit la variante dans l'en-tête de chaque main (§4.1) ; une main Omaha est ignorée sans erreur. ⚠️ **Expresso** : l'en-tête de main d'un Expresso est identique à celui d'un MTT (` - Holdem no limit (`, observé sur les 4 Expresso de Frédéric) ; seul le summary porte `Mode : sng`. Les mains Expresso se parsent correctement et restent importées (décision de Frédéric, 17/12).
 
 ## 7. Fichiers encore nécessaires (M0-4)
 ✅ Couverts (26/09 puis 27/09, corpus élargi de 620+ tournois réels) : ITM · re-entry · changements de table · KO (Space KO) · **classique sans KO** (`classic-itm/`) · **Mystery KO** (`mystery-ko/`) · **freeroll** (`freeroll/`) · **vraie table finale + heads-up** (`final-table-heads-up/`) · **multi-flights** (`multi-flight-day1/`, bonus non prévu initialement).

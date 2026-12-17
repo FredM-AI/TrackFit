@@ -258,6 +258,7 @@ export function FoldersSection() {
                 inserted: result.hands_inserted,
                 duplicate: result.hands_duplicate,
                 failed: result.hands_failed,
+                skipped: result.hands_skipped,
                 summaries: result.summaries_attached,
               })}
         </p>
