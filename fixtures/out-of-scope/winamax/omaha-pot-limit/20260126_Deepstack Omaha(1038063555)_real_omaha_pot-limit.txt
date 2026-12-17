@@ -1,0 +1,59 @@
+Winamax Poker - Tournament "Deepstack Omaha" buyIn: 1.80€ + 0.20€ level: 2 - HandId: #4458449019894497281-12-1769457661 - Omaha pot limit (30/125/250) - 2026/01/26 20:01:01 UTC
+Table: 'Deepstack Omaha(1038063555)#000' 6-max (real money) Seat #4 is the button
+Seat 2: Hero (20000)
+Seat 4: P0001 (32272)
+Seat 5: P0002 (50374)
+Seat 6: P0003 (21786)
+*** ANTE/BLINDS ***
+P0002 posts ante 30
+P0003 posts ante 30
+Hero posts ante 30
+P0001 posts ante 30
+P0002 posts small blind 125
+P0003 posts big blind 250
+Dealt to Hero [Qs Tc Ah 6d]
+*** PRE-FLOP *** 
+Hero folds
+P0001 raises 745 to 995
+P0002 folds
+P0003 folds
+P0001 collected 1490 from pot
+*** SUMMARY ***
+Total pot 1490 | No rake
+Seat 4: P0001 (button) won 1490
+
+
+Winamax Poker - Tournament "Deepstack Omaha" buyIn: 1.80€ + 0.20€ level: 2 - HandId: #4458449019894497281-13-1769457729 - Omaha pot limit (30/125/250) - 2026/01/26 20:02:09 UTC
+Table: 'Deepstack Omaha(1038063555)#000' 6-max (real money) Seat #5 is the button
+Seat 2: Hero (19970)
+Seat 4: P0001 (32737)
+Seat 5: P0002 (50219)
+Seat 6: P0003 (21506)
+*** ANTE/BLINDS ***
+P0003 posts ante 30
+Hero posts ante 30
+P0001 posts ante 30
+P0002 posts ante 30
+P0003 posts small blind 125
+Hero posts big blind 250
+Dealt to Hero [9d Kc 6c 4h]
+*** PRE-FLOP *** 
+P0001 raises 745 to 995
+P0002 calls 995
+P0003 folds
+Hero folds
+*** FLOP *** [Th 8d 9c]
+P0001 bets 2485
+P0002 raises 2485 to 4970
+P0001 calls 2485
+*** TURN *** [Th 8d 9c][6h]
+P0001 checks
+P0002 bets 8076
+P0001 folds
+P0002 collected 20501 from pot
+*** SUMMARY ***
+Total pot 20501 | No rake
+Board: [Th 8d 9c 6h]
+Seat 5: P0002 (button) won 20501
+
+

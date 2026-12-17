@@ -12,7 +12,9 @@ use crate::backfill::{self, BackfillReport};
 use crate::backup::{self, BackupInfo, BackupKind, DEFAULT_BACKUP_RETENTION};
 use crate::error::StoreError;
 use crate::hero::{self, HeroProfileRow};
-use crate::import_log::{self, ImportErrorRow, ImportFileProgress, NewImportError};
+use crate::import_log::{
+    self, ImportErrorCount, ImportErrorGroup, ImportErrorRow, ImportFileProgress, NewImportError,
+};
 use crate::migrate::{self, run_migrations};
 use crate::replay::{self, HandReplay};
 use crate::repo::{self, HandInsert, ImportReport};
@@ -232,6 +234,85 @@ impl Store {
     ) -> Result<Vec<i64>, StoreError> {
         let reader = self.reader()?;
         import_log::list_stale_open_import_error_ids(&reader, current_version, after_id, limit)
+    }
+
+    /// Nombre d'erreurs d'import par code et par statut (M9-2).
+    ///
+    /// # Errors
+    /// Renvoie une [`StoreError`] si la lecture SQLite echoue.
+    pub fn count_import_errors(&self) -> Result<Vec<ImportErrorCount>, StoreError> {
+        let reader = self.reader()?;
+        import_log::count_import_errors(&reader)
+    }
+
+    /// Groupes d'erreurs d'import par fichier puis par code (M9-2).
+    ///
+    /// # Errors
+    /// Renvoie une [`StoreError`] si la lecture SQLite echoue.
+    pub fn list_import_error_groups(
+        &self,
+        status: Option<&str>,
+    ) -> Result<Vec<ImportErrorGroup>, StoreError> {
+        let reader = self.reader()?;
+        import_log::list_import_error_groups(&reader, status)
+    }
+
+    /// Une page des erreurs d'un groupe (fichier, code), par ordre d'id (M9-2).
+    ///
+    /// # Errors
+    /// Renvoie une [`StoreError`] si la lecture SQLite echoue.
+    pub fn list_import_errors_in_group(
+        &self,
+        file_id: i64,
+        code: &str,
+        status: Option<&str>,
+        offset: usize,
+        limit: usize,
+    ) -> Result<Vec<ImportErrorRow>, StoreError> {
+        let reader = self.reader()?;
+        import_log::list_import_errors_in_group(&reader, file_id, code, status, offset, limit)
+    }
+
+    /// Ids des erreurs ouvertes d'un groupe (M9-2, "Reparser le groupe").
+    ///
+    /// # Errors
+    /// Renvoie une [`StoreError`] si la lecture SQLite echoue.
+    pub fn list_open_import_error_ids_in_group(
+        &self,
+        file_id: i64,
+        code: &str,
+    ) -> Result<Vec<i64>, StoreError> {
+        let reader = self.reader()?;
+        import_log::list_open_import_error_ids_in_group(&reader, file_id, code)
+    }
+
+    /// Ignore toutes les erreurs ouvertes d'un groupe (M9-2). Renvoie leur nombre.
+    ///
+    /// # Errors
+    /// Renvoie une [`StoreError`] si l'ecriture SQLite echoue.
+    pub fn ignore_import_error_group(&self, file_id: i64, code: &str) -> Result<usize, StoreError> {
+        import_log::ignore_import_error_group(&self.writer(), file_id, code)
+    }
+
+    /// Debut du texte brut des erreurs ouvertes apres `after_id` (M9-2).
+    ///
+    /// # Errors
+    /// Renvoie une [`StoreError`] si la lecture SQLite echoue.
+    pub fn list_open_import_error_headers(
+        &self,
+        after_id: i64,
+        limit: usize,
+    ) -> Result<Vec<(i64, String)>, StoreError> {
+        let reader = self.reader()?;
+        import_log::list_open_import_error_headers(&reader, after_id, limit)
+    }
+
+    /// Change le statut de plusieurs erreurs d'import en une transaction (M9-2).
+    ///
+    /// # Errors
+    /// Renvoie une [`StoreError`] si l'ecriture SQLite echoue.
+    pub fn set_import_errors_status(&self, ids: &[i64], status: &str) -> Result<(), StoreError> {
+        import_log::set_import_errors_status(&mut self.writer(), ids, status)
     }
 
     /// Change le statut d'une erreur d'import (M2-5, action Ignorer/Reparser).

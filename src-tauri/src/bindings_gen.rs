@@ -20,7 +20,10 @@ use crate::home::{
     HomeSnapshotPayload, ImportStatusPayload, LastSessionPayload, PeriodKpis, ProfitCurvePoint,
 };
 use crate::import::{ImportProgressPayload, ImportSummaryPayload};
-use crate::import_errors::{ImportErrorPayload, ReparseOutcomePayload};
+use crate::import_errors::{
+    ImportErrorCountPayload, ImportErrorGroupPayload, ImportErrorPayload, ReparseOutcomePayload,
+    ReparseReportPayload,
+};
 use crate::maintenance::MaintenanceInfoPayload;
 use crate::replayer::{
     HandReplayPayload, ReplayAllInPayload, ReplayAllInPlayerPayload, ReplayPotPayload,
@@ -51,6 +54,9 @@ fn generate_ui_bindings() {
         MaintenanceInfoPayload::decl(),
         ImportErrorPayload::decl(),
         ReparseOutcomePayload::decl(),
+        ImportErrorCountPayload::decl(),
+        ImportErrorGroupPayload::decl(),
+        ReparseReportPayload::decl(),
         ImportProgressPayload::decl(),
         ImportSummaryPayload::decl(),
         HandsNewPayload::decl(),

@@ -26,7 +26,9 @@ pub use backup::{
 };
 pub use error::StoreError;
 pub use hero::HeroProfileRow;
-pub use import_log::{ImportErrorRow, ImportFileProgress, NewImportError};
+pub use import_log::{
+    ImportErrorCount, ImportErrorGroup, ImportErrorRow, ImportFileProgress, NewImportError,
+};
 pub use paths::resolve_data_dir;
 pub use replay::{
     HandReplay, ReplayAllIn, ReplayAllInPlayer, ReplayPot, ReplaySeatState, ReplaySeatSummary,

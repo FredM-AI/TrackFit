@@ -49,17 +49,29 @@ previous_period: PeriodKpis | null, profit_curve: Array<ProfitCurvePoint>, last_
 
 export type HourPivotRowPayload = { hour: number, kpis: PivotKpisPayload, };
 
+export type ImportErrorCountPayload = { code: string, status: string, count: number, };
+
+export type ImportErrorGroupPayload = { file_id: number, file_path: string, code: string, count: number, last_created_at: number, };
+
 export type ImportErrorPayload = { id: number, file_path: string, line_no: number | null, code: string, message: string, raw_excerpt: string | null, 
 /**
  * `OPEN` | `RESOLVED` | `IGNORED`.
  */
 status: string, created_at: number, };
 
-export type ImportProgressPayload = { files_total: number, files_done: number, hands_inserted: number, hands_duplicate: number, hands_failed: number, };
+export type ImportProgressPayload = { files_total: number, files_done: number, hands_inserted: number, hands_duplicate: number, hands_failed: number, 
+/**
+ * Mains hors perimetre (Omaha) ignorees sans erreur (M9-2).
+ */
+hands_skipped: number, };
 
 export type ImportStatusPayload = { watched_roots_count: number, total_hands: number, unresolved_errors_count: number, };
 
-export type ImportSummaryPayload = { files_scanned: number, files_imported: number, hands_inserted: number, hands_duplicate: number, hands_failed: number, summaries_attached: number, summaries_failed: number, cancelled: boolean, };
+export type ImportSummaryPayload = { files_scanned: number, files_imported: number, hands_inserted: number, hands_duplicate: number, hands_failed: number, 
+/**
+ * Mains hors perimetre (Omaha) ignorees sans erreur (M9-2).
+ */
+hands_skipped: number, summaries_attached: number, summaries_failed: number, cancelled: boolean, };
 
 export type LastSessionPayload = { started_at: number, ended_at: number, hands: number, tournaments: number, profit_cents: number, best_tournament_name: string | null, best_tournament_profit_cents: number | null, worst_tournament_name: string | null, worst_tournament_profit_cents: number | null, };
 
@@ -93,7 +105,9 @@ export type ProfitCurvePoint = { tournament_id: number, started_at: number, cumu
  */
 cumulative_profit_excluding_bounty_cents: number, };
 
-export type ReparseOutcomePayload = { "kind": "Resolved" } | { "kind": "StillFailing", code: string, message: string, };
+export type ReparseOutcomePayload = { "kind": "Resolved" } | { "kind": "StillFailing", code: string, message: string, } | { "kind": "Ignored" };
+
+export type ReparseReportPayload = { resolved: number, still_failing: number, ignored: number, };
 
 export type ReplayAllInPayload = { street: string, is_estimated: boolean, players: Array<ReplayAllInPlayerPayload>, };
 
