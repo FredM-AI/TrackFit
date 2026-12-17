@@ -1,63 +1,88 @@
 //! Attribution des positions a table (PRD §10.4, M4-1, BACKLOG). Calculee a
-//! partir du bouton et des sieges **distribues** (`SeatInfo::dealt_in`),
-//! jamais des sieges theoriques ni des joueurs assis mais non distribues.
+//! partir des sieges **distribues** (`SeatInfo::dealt_in`), jamais des
+//! sieges theoriques ni des joueurs assis mais non distribues.
+//!
+//! M9-3 : l'ancrage est fait sur les **blindes reellement postees** (petite
+//! puis grosse blinde), le bouton etant le siege servi qui les precede
+//! (« bouton virtuel »). Trois motifs reels l'imposent (fixtures
+//! `edge-cases/dead-button-empty-seat`, `button-seat-not-dealt-in`,
+//! `dead-small-blind`) : siege du bouton vide, joueur arrive sur le siege du
+//! bouton sans etre servi, petite blinde absente. Pour une main normale, le
+//! bouton virtuel est le bouton annonce (verifie sur tout le corpus). Sans
+//! grosse blinde postee (jamais observe), repli sur le bouton annonce.
 //!
 //! Convention de reduction du nombre de positions nommees quand la table
-//! retrecit de 9 a 4 joueurs (aucune convention explicite dans le PRD au-
-//! dela du cas 3-max) : les positions "du milieu" sont retirees dans cet
-//! ordre, une a une : LJ, UTG+2, UTG+1, HJ, CO. Deduite des deux seuls
-//! points d'ancrage fournis par le PRD/la pratique et verifiee coherente
-//! avec les deux : le cas **3-max** explicite (§10.4, aucune position du
-//! milieu) et la convention **6-max** universellement admise (UTG, HJ,
-//! CO). Confirmee avec Frederic (29/09) que les tables Winamax ne
-//! depassent jamais 9-max en pratique — au-dela, l'enum `Position` (9
-//! etiquettes) ne suffirait de toute facon pas a nommer chaque siege.
+//! retrecit de 9 a 4 joueurs : les positions "du milieu" sont retirees dans
+//! cet ordre, une a une : LJ, UTG+2, UTG+1, HJ, UTG. Le cas **3-max**
+//! (§10.4, aucune position du milieu) et la convention **6-max** (UTG, HJ,
+//! CO) servent de points d'ancrage ; a 4 joueurs, le siege avant le bouton
+//! est **CO** (decision de Frederic du 17/12, alignement PokerTracker/HM3 ;
+//! UTG jusqu'en v1.0). Les tables Winamax ne depassent jamais 9-max
+//! (confirme avec Frederic, 29/09).
 
 use std::collections::HashMap;
 
-use gr_core::{HandRecord, Position};
+use gr_core::{ActionKind, HandRecord, Position};
 
 /// Attribue une position a chaque siege distribue de `hand`. Cle : numero
 /// de siege (`SeatInfo::seat`). Les sieges non distribues (`dealt_in ==
 /// false`) sont absents du resultat. Renvoie une map vide si moins de 2
-/// sieges sont distribues (aucune position n'a de sens) ou si plus de 9 le
-/// sont (au-dela de ce que l'enum `Position` peut nommer distinctement,
-/// jamais observe sur Winamax — BACKLOG M4-1).
-///
-/// **Limite connue :** ne gere pas le bouton mort (`button_seat` absent des
-/// sieges distribues) : jamais observe dans le corpus, a traiter si un
-/// exemple reel apparait.
+/// sieges sont distribues, si plus de 9 le sont (jamais observe sur
+/// Winamax, BACKLOG M4-1), ou si ni les blindes ni le bouton annonce ne
+/// permettent de placer le bouton.
 #[must_use]
 pub fn assign_positions(hand: &HandRecord) -> HashMap<u8, Position> {
-    let Some(ordered) = ordered_dealt_in_seats(hand) else {
+    let Some(layout) = table_layout(hand) else {
         return HashMap::new();
     };
-    let n = ordered.len();
-    ordered.into_iter().zip(position_labels(n)).collect()
+    let labels = if layout.has_small_blind {
+        position_labels(layout.ordered.len())
+    } else {
+        // Petite blinde morte : la table compte une place de plus (la petite
+        // blinde vide), sans personne pour l'occuper.
+        let Some(n) = layout.ordered.len().checked_add(1).filter(|n| *n <= 9) else {
+            return HashMap::new();
+        };
+        position_labels(n)
+            .into_iter()
+            .filter(|p| *p != Position::Sb)
+            .collect()
+    };
+    layout.ordered.into_iter().zip(labels).collect()
 }
 
 /// Sieges qui postent la petite et la grosse blinde (dans cet ordre),
-/// utile independamment du nommage complet des positions (ex. `gr-stats`
-/// lui-meme, ou le DSL de test `hand!{}`, M4-2). `None` dans les memes cas
-/// que [`assign_positions`] (moins de 2 ou plus de 9 sieges distribues,
-/// bouton mort).
+/// utile independamment du nommage complet des positions (ex. le DSL de
+/// test `hand!{}`, M4-2, qui s'en sert pour generer les postes). `None`
+/// dans les memes cas que [`assign_positions`], ou sans petite blinde.
 #[must_use]
 pub fn sb_bb_seats(hand: &HandRecord) -> Option<(u8, u8)> {
-    let ordered = ordered_dealt_in_seats(hand)?;
-    if ordered.len() == 2 {
+    let layout = table_layout(hand)?;
+    if !layout.has_small_blind {
+        return None;
+    }
+    if layout.ordered.len() == 2 {
         // Heads-up : le bouton poste la petite blinde (PRD §10.4).
-        Some((ordered[0], ordered[1]))
+        Some((layout.ordered[0], layout.ordered[1]))
     } else {
-        Some((ordered[1], ordered[2]))
+        Some((layout.ordered[1], layout.ordered[2]))
     }
 }
 
-/// Sieges distribues de `hand`, tries a partir du bouton dans le sens du
-/// jeu (numeros de siege croissants, verifie sur deux vrais fixtures —
-/// voir le commentaire de module). `None` si moins de 2 ou plus de 9
-/// sieges sont distribues, ou si le bouton n'est pas parmi eux (bouton
-/// mort, jamais observe).
-fn ordered_dealt_in_seats(hand: &HandRecord) -> Option<Vec<u8>> {
+/// Sieges servis tries a partir du bouton (reel ou virtuel) dans le sens du
+/// jeu (numeros de siege croissants), et presence d'une petite blinde.
+struct TableLayout {
+    ordered: Vec<u8>,
+    has_small_blind: bool,
+}
+
+fn table_layout(hand: &HandRecord) -> Option<TableLayout> {
+    let seats = dealt_in_seats(hand)?;
+    layout_from_blinds(hand, &seats).or_else(|| layout_from_button(hand, &seats))
+}
+
+/// Sieges servis, tries ; `None` hors de 2 a 9.
+fn dealt_in_seats(hand: &HandRecord) -> Option<Vec<u8>> {
     let mut seats: Vec<u8> = hand
         .seats
         .iter()
@@ -66,22 +91,68 @@ fn ordered_dealt_in_seats(hand: &HandRecord) -> Option<Vec<u8>> {
         .collect();
     seats.sort_unstable();
     seats.dedup();
+    (2..=9).contains(&seats.len()).then_some(seats)
+}
 
+/// Siege servi du premier joueur ayant poste `kind`.
+fn poster_seat(hand: &HandRecord, kind: ActionKind, seats: &[u8]) -> Option<u8> {
+    let pseudo = &hand.actions.iter().find(|a| a.kind == kind)?.pseudo;
+    hand.seats
+        .iter()
+        .find(|s| &s.pseudo == pseudo)
+        .map(|s| s.seat)
+        .filter(|seat| seats.contains(seat))
+}
+
+/// Rotation de `seats` qui commence a l'index `start`.
+fn rotated(seats: &[u8], start: usize) -> Vec<u8> {
+    seats
+        .iter()
+        .copied()
+        .cycle()
+        .skip(start)
+        .take(seats.len())
+        .collect()
+}
+
+/// M9-3 : bouton virtuel = siege servi qui precede la petite blinde (ou la
+/// grosse blinde si la petite est morte). `None` sans grosse blinde postee,
+/// ou si la petite blinde ne precede pas directement la grosse.
+fn layout_from_blinds(hand: &HandRecord, seats: &[u8]) -> Option<TableLayout> {
     let n = seats.len();
-    if !(2..=9).contains(&n) {
-        return None;
+    let bb = poster_seat(hand, ActionKind::PostBigBlind, seats)?;
+    let bb_index = seats.iter().position(|&s| s == bb)?;
+    let before_bb = (bb_index + n - 1) % n;
+    match poster_seat(hand, ActionKind::PostSmallBlind, seats) {
+        Some(sb) => {
+            if seats[before_bb] != sb {
+                return None;
+            }
+            // Heads-up : le bouton est la petite blinde.
+            let button_index = if n == 2 {
+                before_bb
+            } else {
+                (bb_index + n - 2) % n
+            };
+            Some(TableLayout {
+                ordered: rotated(seats, button_index),
+                has_small_blind: true,
+            })
+        }
+        None => Some(TableLayout {
+            ordered: rotated(seats, before_bb),
+            has_small_blind: false,
+        }),
     }
+}
 
+/// Repli (M4-1) : a partir du bouton annonce, s'il est servi.
+fn layout_from_button(hand: &HandRecord, seats: &[u8]) -> Option<TableLayout> {
     let button_index = seats.iter().position(|&s| s == hand.button_seat)?;
-    Some(
-        seats
-            .iter()
-            .copied()
-            .cycle()
-            .skip(button_index)
-            .take(n)
-            .collect(),
-    )
+    Some(TableLayout {
+        ordered: rotated(seats, button_index),
+        has_small_blind: true,
+    })
 }
 
 /// Regroupement d'une position (PRD §10.4) : EP (UTG a UTG+2), MP (LJ, HJ),
@@ -108,7 +179,7 @@ fn position_labels(n: usize) -> Vec<Position> {
         3 => vec![Btn, Sb, Bb],
         _ => {
             let full_middle = [Utg, Utg1, Utg2, Lj, Hj, Co];
-            let drop_order = [Lj, Utg2, Utg1, Hj, Co];
+            let drop_order = [Lj, Utg2, Utg1, Hj, Utg];
             let to_drop = (9 - n).min(drop_order.len());
             let dropped = &drop_order[..to_drop];
             let middle = full_middle.into_iter().filter(|p| !dropped.contains(p));
@@ -200,13 +271,13 @@ mod tests {
     }
 
     #[test]
-    fn four_max_adds_only_utg() {
+    fn four_max_adds_only_co() {
         let hand = hand_with(1, (1..=4).map(|n| seat(n, true)).collect());
         let positions = assign_positions(&hand);
         assert_eq!(positions[&1], Position::Btn);
         assert_eq!(positions[&2], Position::Sb);
         assert_eq!(positions[&3], Position::Bb);
-        assert_eq!(positions[&4], Position::Utg);
+        assert_eq!(positions[&4], Position::Co);
     }
 
     #[test]

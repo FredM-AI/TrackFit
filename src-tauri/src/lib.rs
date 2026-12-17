@@ -180,13 +180,17 @@ pub fn run() {
 /// seulement, jamais leur contenu (R-PRIVACY).
 fn run_startup_backfills(store: &gr_store::Store) {
     type Backfill = fn(&gr_store::Store) -> Result<gr_store::BackfillReport, gr_store::StoreError>;
-    let backfills: [(&str, Backfill); 4] = [
+    let backfills: [(&str, Backfill); 5] = [
         ("net_chips", gr_store::Store::backfill_net_chips),
         ("hand_class", gr_store::Store::backfill_hand_class),
         ("seat_stats", gr_store::Store::backfill_seat_stats),
         (
             "seat_stats_recompute_m4_8",
             gr_store::Store::recompute_seat_stats_after_m4_8,
+        ),
+        (
+            "seat_stats_recompute_m9_3",
+            gr_store::Store::recompute_seat_stats_after_m9_3,
         ),
     ];
     for (name, backfill) in backfills {

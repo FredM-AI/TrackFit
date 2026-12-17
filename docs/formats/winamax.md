@@ -76,6 +76,11 @@ Seat 1: CeBoLLuSSS (45494, 31.41€ bounty)
 - **Bounty courant** avec décimales (`18.38€`). Il évolue au fil des KO.
 - **Tapis de départ** : 20 000 (VELOCITY) et 500 (OBELISK). Il varie selon le tournoi.
 - ⚠️ **Joueurs assis mais non distribués** (aucune ligne posts ni action) : 7 cas dans chaque fichier. Ils sont **exclus de la main** (positions, stats).
+- ✅ **Bouton sans joueur servi (M9-3)** : sur les mains de Frédéric, 1 479 mains de Hero (1,8 %) ont un siège du bouton qui ne reçoit pas de cartes. Trois motifs réels :
+  - **siège du bouton vide** (`Seat #5 is the button`, aucune ligne `Seat 5:`) : le joueur du bouton vient d'être éliminé ; les blindes avancent normalement (`edge-cases/dead-button-empty-seat/`) ;
+  - **joueur arrivé sur le siège du bouton** : il est listé dans les sièges, mais ne paie ni ante ni blinde et ne reçoit pas de cartes (`edge-cases/button-seat-not-dealt-in/`) ;
+  - **petite blinde morte** : aucune ligne `posts small blind`, seule la grosse blinde est postée (bouton et petite blinde sur des sièges vides ou non servis, `edge-cases/dead-small-blind/`).
+  Les positions sont donc ancrées sur les **blindes réellement postées** : le bouton est le joueur servi qui précède la petite blinde (ou la grosse blinde si la petite est morte), sans SB dans ce dernier cas. Pour une main normale, ce bouton est le bouton annoncé (vérifié sur tout le corpus).
 - Nombre de joueurs dans la main : de 2 à N-max. **Heads-up à une table 3-max** : 48 mains dans OBELISK. **Heads-up sur une table 6/7-max** (déclarée `7-max`, occupée à 2) confirmé sur `final-table-heads-up/`, dernière main : le libellé `X-max` de la table reste celui d'origine, il ne redescend jamais avec le nombre de joueurs restants — ne pas s'en servir pour détecter une table finale ou un heads-up.
 
 ### 4.4 Sections ✅

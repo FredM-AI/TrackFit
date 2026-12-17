@@ -932,7 +932,7 @@ Base de Frédéric au 17/12 : 12 120 erreurs ouvertes, dont 10 906 Omaha (33 fic
   - **Expresso non ignoré à l'import.** L'en-tête de main d'un Expresso est identique à celui d'un MTT (seul le summary porte `Mode : sng`), et ses mains se parsent correctement depuis le 28/09 : elles ne créent plus d'erreur. Les ignorer contredirait la décision de garder les Expresso importés. Les 63 erreurs Expresso avaient été résolues par M9-0.
   - **Pagination plutôt que virtualisation** : 50 fichiers par page de la liste, 50 erreurs par page d'un groupe ; aucune liste ne dépasse 200 lignes (règle CLAUDE.md §6).
 
-### M9-3 · Positions : bouton mort, cas restants, CO à 4 joueurs, blinde morte · M · `TODO` (A-6, §10.4)
+### M9-3 · Positions : bouton mort, cas restants, CO à 4 joueurs, blinde morte · M · `DONE` — le 17/12, test `just dev` par Frédéric à faire (A-6, §10.4)
 Base de Frédéric au 17/12 : 1 461 mains de Hero sur 79 694 sans position (tous les joueurs de la main sans position). 1 097 ont un **bouton mort** (le siège du bouton n'est pas parmi les joueurs servis) ; 364 restent à analyser (surtout à 4 et 5 joueurs).
 
 **Décision de Frédéric (17/12) :** à 4 joueurs, le siège avant le bouton devient **CO** (aligné sur PokerTracker/HM3).
@@ -945,6 +945,24 @@ Base de Frédéric au 17/12 : 1 461 mains de Hero sur 79 694 sans position (tous
 - Positions et flags recalculés par lots au démarrage (`run_batched`, M8-0), sans bloquer l'UI. Objectif : 0 main de Hero sans position, ou un reste expliqué.
 - Contrôle croisé M4-8 rejoué, tableau des écarts avant/après dans la PR.
 - Après M9-0, pour que les mains récupérées passent dans le même recalcul.
+
+**Réalisé (17/12) :**
+- Analyse des 1 479 mains de Hero sans position (1 461 au 17/12, plus les mains récupérées par M9-0), relues dans les fichiers Winamax : **toutes** ont un siège du bouton qui ne reçoit pas de cartes. Siège du bouton vide (≈ 1 100 mains), joueur arrivé sur le siège du bouton sans être servi (≈ 370, les « 364 autres cas » : le bouton est bien listé dans les sièges, mais ne paie pas l'ante), et ≈ 25 mains sans petite blinde postée. Trois fixtures réelles anonymisées (`edge-cases/dead-button-empty-seat`, `button-seat-not-dealt-in`, `dead-small-blind`), documentées dans `docs/formats/winamax.md` §4.3.
+- `gr-stats::assign_positions` s'ancre sur les blindes postées : bouton virtuel = joueur servi avant la petite blinde (ou avant la grosse si la petite est morte, sans étiquette SB) ; repli sur le bouton annoncé si aucune grosse blinde n'est postée. À 4 joueurs, le siège avant le bouton est CO (ordre de retrait LJ, UTG+2, UTG+1, HJ, UTG).
+- Recalcul unique de toutes les mains au démarrage (`recompute_seat_stats_after_m9_3`, `run_batched`) : 80 317 mains en 7 min 45 s sur une copie de la base, en arrière-plan.
+- Résultat sur la copie : **0 main de Hero sans position** (1 479 avant). Répartition de Hero : CO 8 557 → 9 107, UTG 8 820 → 8 838, BTN 19 209 → 19 533, BB 18 888 → 19 216, SB 17 027 → 17 155, HJ 6 262 → 6 391.
+- Contrôle croisé M4-8 rejoué (script mis à jour avec la même règle, réécrite indépendamment) :
+
+  | stat | avant : Graphite / script (désaccords) | après : Graphite / script (désaccords) |
+  |---|---|---|
+  | ATS | 36,10 % / 36,03 % (197) | 36,00 % / 36,00 % (0) |
+  | FSTEAL | 60,88 % / 60,95 % (56) | 60,93 % / 60,93 % (0) |
+  | RSTEAL | 10,84 % / 10,82 % (56) | 10,77 % / 10,77 % (0) |
+  | 9 autres stats | identiques (0) | identiques (0) |
+
+  Écart maximal : 0,07 point avant, **0,00 après**.
+- Perf (R-PERF, l'import calcule les positions) : test 100k mains synthétiques à 984 mains/s, contre 885–896 sur la branche M9-2 le même jour ; pas de régression (le surcoût est un parcours des postes de blindes par main).
+- Tests : 6 tests `gr-stats/tests/positions.rs` (3 fixtures réelles, blinde morte avec bouton servi, CO à 4 joueurs avec steal et défense, tout le corpus : chaque joueur servi a une position et le bouton virtuel retombe sur le bouton annoncé pour les mains normales) ; test unitaire 4 joueurs → CO ; recalcul unique (`gr-store`) ; snapshots parser des 3 fixtures.
 
 ### M9-15 · Taille de la fenêtre : plus grande au premier lancement, mémorisée ensuite · S · `TODO`
 La fenêtre s'ouvre en 800 × 600 (défaut Tauri) ; avec la mise à l'échelle Windows de 176 %, elle occupe un tiers de l'écran. Rien n'est mémorisé.
@@ -1105,8 +1123,8 @@ _(Claude Code ajoute ici les idées hors périmètre rencontrées en cours de ro
 - **Revue du 16/12 — `gr-synth` preflop-only et campagne M8-4** : rappel de l'entrée ci-dessus, la campagne de performance M8-4 ne mesurerait ni le postflop ni les all-in (calcul d'équité) tant que `gr-synth` ne génère pas de mains multi-rues.
 - **Revue du 16/12 — calculs redondants dans `gr-stats`** : chaque fonction `compute_<code>` reconstruit la chronologie preflop (`preflop_steps`) et réappelle `assign_positions` ; ~11 fois par joueur et par main. Sans gravité aujourd'hui (import > 1000 mains/s), piste si M8-4 révèle un problème.
 - **Revue du 16/12 — R-NOPANIC non vérifié mécaniquement** : la règle est respectée (aucun `unwrap`/`expect` hors tests dans les crates `gr-*`), mais seulement par discipline. Ajouter `clippy::unwrap_used` et `clippy::expect_used` en `deny` (hors `cfg(test)`) le garantirait en CI.
-- **M4-8 (16/12) — position « CO » absente à 4 joueurs servis** : `gr-stats::position_labels` retire toutes les positions intermédiaires à 4 joueurs et nomme le siège avant le bouton `UTG`. PokerTracker/HM3 le nomment `CO` ; Graphite ne compte donc pas de tentative de steal (ATS) depuis ce siège, ni la défense correspondante (FSTEAL/RSTEAL). Impact mesuré < 0,1 point sur les mains de Frédéric. Changer l'ordre de retrait (garder `CO` avant `UTG`) modifierait les rapports par position. **Décision de Frédéric (17/12) : aligner sur PokerTracker/HM3** (roadmap v1.1, item 7).
-- **M4-8 (16/12) — blinde morte** : sur une main sans small blind postée, la position est dérivée de l'ordre des sièges depuis le bouton ; le joueur qui poste la grosse blinde peut être étiqueté `SB`. Rare ; à traiter avec le cas « bouton mort » déjà noté (M4-3).
+- **M4-8 (16/12) — position « CO » absente à 4 joueurs servis** : `gr-stats::position_labels` retire toutes les positions intermédiaires à 4 joueurs et nomme le siège avant le bouton `UTG`. PokerTracker/HM3 le nomment `CO` ; Graphite ne compte donc pas de tentative de steal (ATS) depuis ce siège, ni la défense correspondante (FSTEAL/RSTEAL). Impact mesuré < 0,1 point sur les mains de Frédéric. Changer l'ordre de retrait (garder `CO` avant `UTG`) modifierait les rapports par position. **Décision de Frédéric (17/12) : aligner sur PokerTracker/HM3** (roadmap v1.1, item 7). **Traité en M9-3 (17/12).**
+- **M4-8 (16/12) — blinde morte** : sur une main sans small blind postée, la position est dérivée de l'ordre des sièges depuis le bouton ; le joueur qui poste la grosse blinde peut être étiqueté `SB`. Rare ; à traiter avec le cas « bouton mort » déjà noté (M4-3). **Traité en M9-3 (17/12).**
 - **M8-11 (16/12) — refonte de l'affichage des filtres (V1.1)** : décision de Frédéric, tous les filtres au-delà de dates + profil Hero + presets arrivent en V1.1, **avec une refonte de l'affichage du panneau pour une UX plus conviviale** (rejoint la demande du 30/09 : périodes en liste déroulante, période libre enregistrée sous un nom). Liste des dimensions dans `docs/V2.md`.
 - **M9-2 (17/12) — import sous la cible de 1000 mains/s, déjà sur `main`** : le test `perf_100k` (ignoré par défaut) mesure 690 mains/s sur `main` et ~890 sur la branche M9-2, contre 1166–1330 lors des dernières mesures (M4-3 à M5-4, septembre). La baisse vient d'une story intermédiaire non mesurée (M6 à M8 ?) ou de la machine. À investiguer dans la campagne de perf M9-13 (bisect sur ce test).
 - **M9-2 (17/12) — 33 tournois Omaha comptés dans les résultats** : les summaries `*_real_omaha_pot-limit_summary.txt` (31 fichiers) sont rattachés comme des tournois MTT ; leurs buy-ins et gains entrent donc dans ROI, profit, ABI et nombre de tournois. Hors périmètre de M9-2 (qui ne traite que les mains). À trancher : les exclure des KPIs (filtre sur le nom du fichier ou la variante des mains), ou les garder comme dépenses réelles.

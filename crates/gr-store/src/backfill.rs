@@ -284,7 +284,25 @@ pub(crate) fn recompute_seat_stats_after_m4_8(store: &Store) -> Result<BackfillR
     )
 }
 
-/// Passe commune aux deux fonctions ci-dessus : recalcule et ecrit les
+/// Recalcule les stats de siege de **toutes** les mains, une seule fois
+/// (M9-3, 17/12) : les positions sont desormais ancrees sur les blindes
+/// postees (bouton mort, siege du bouton non servi, petite blinde morte) et
+/// le siege avant le bouton est CO a 4 joueurs. Les positions et les flags
+/// qui en dependent (ATS, FSTEAL/RSTEAL, profondeur effective...) sont remis
+/// en accord avec ce calcul.
+///
+/// # Errors
+/// Renvoie une [`StoreError`] si une lecture ou une ecriture SQLite echoue.
+pub(crate) fn recompute_seat_stats_after_m9_3(store: &Store) -> Result<BackfillReport, StoreError> {
+    run_seat_stats_pass(
+        store,
+        "backfill_done_seat_stats_recompute_m9_3",
+        "SELECT DISTINCT hand_id FROM hand_players
+         WHERE hand_id > ?1 ORDER BY hand_id LIMIT ?2",
+    )
+}
+
+/// Passe commune aux fonctions ci-dessus : recalcule et ecrit les
 /// stats de siege des mains candidates.
 fn run_seat_stats_pass(
     store: &Store,
@@ -875,6 +893,53 @@ mod tests {
         assert_eq!(seat_stats_snapshot(&store.writer()), before);
 
         let second = recompute_seat_stats_after_m4_8(&store).expect("second pass");
+        assert_eq!(second, BackfillReport::default());
+    }
+
+    /// M9-3 (17/12) : une main a bouton mort importee avant le correctif
+    /// (positions `NULL`) recoit ses positions, une seule fois.
+    #[test]
+    fn the_m9_3_recompute_assigns_positions_to_a_dead_button_hand_once() {
+        let (_dir, store) = open_store();
+        let path = Path::new(env!("CARGO_MANIFEST_DIR")).join(
+            "../../fixtures/winamax/edge-cases/dead-button-empty-seat/20260121_Kill The Fish(1035773834)_real_holdem_no-limit.txt",
+        );
+        let text = std::fs::read_to_string(path).expect("read fixture");
+        let raw_text = text.trim_end_matches('\n');
+        let hand = WinamaxParser::parse_hand(raw_text).expect("parse fixture");
+        store
+            .insert_hands(
+                Room::Winamax,
+                &[HandInsert {
+                    hand: &hand,
+                    raw_text,
+                }],
+            )
+            .expect("insertion should succeed");
+        let hero_position = |store: &Store| -> Option<String> {
+            store
+                .writer()
+                .query_row(
+                    "SELECT position FROM hand_players WHERE is_hero = 1",
+                    [],
+                    |row| row.get(0),
+                )
+                .expect("hero row")
+        };
+        assert_eq!(hero_position(&store).as_deref(), Some("CO"));
+        store
+            .writer()
+            .execute(
+                "UPDATE hand_players SET position = NULL, ats_opp = NULL",
+                [],
+            )
+            .expect("simulate a hand imported before M9-3");
+
+        let first = recompute_seat_stats_after_m9_3(&store).expect("recompute should succeed");
+        assert_eq!(first.processed, 1);
+        assert_eq!(hero_position(&store).as_deref(), Some("CO"));
+
+        let second = recompute_seat_stats_after_m9_3(&store).expect("second pass");
         assert_eq!(second, BackfillReport::default());
     }
 
