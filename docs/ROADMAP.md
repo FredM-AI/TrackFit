@@ -15,6 +15,8 @@ Trois thèmes : **[E]** amélioration de l'existant (fonctions, écran par écra
 
 Objectif : que tout ce qui existe soit juste, cohérent d'un écran à l'autre, et filtrable.
 
+**Découpée le 17/12 en jalon M9** (`docs/BACKLOG.md`, 18 stories, une seule release à la fin). La revue a ajouté le correctif parser **M9-0** (~1 150 mains Hold'em rejetées), la fenêtre mémorisée (**M9-15**) et l'écran Glossaire (M9-7). Le tableau ci-dessous est la version de départ ; le backlog fait foi.
+
 | # | Thème | Contenu | Audit |
 |---|---|---|---|
 | 1 | E | Formatage : plus de signe « + » sur les valeurs non signées (buy-in, coût, frais, ABI, profondeur, pourcentages de stats, équité) | A-1 |
