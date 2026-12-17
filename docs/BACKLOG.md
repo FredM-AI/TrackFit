@@ -1016,7 +1016,7 @@ La liste des tournois est triée par `t.id` (`gr-analytics/src/home.rs`), donc d
 - Rapports : ordre fixe (`ui/src/lib/reportOrder.ts`) — EP, MP, LP, Blinds, puis « — » ; profondeurs par borne basse (`<10`, `10-15`… `100+`), quelles que soient les bornes D24 configurées.
 - Tests : backend (tournois dans le désordre, page des mains la plus ancienne d'abord) ; `sort.test.ts` (sens, colonne en euros triée par valeur, absents en dernier, texte naturel) ; `reportOrder.test.ts` (positions, profondeurs, deux dimensions) ; `Tournaments.test.tsx` (ordre par défaut, tri Profit croissant puis décroissant, tri mémorisé et restauré).
 
-### M9-7 · Lisibilité : petits échantillons, titres, infobulles, Glossaire · S · `TODO` (A-7, A-8)
+### M9-7 · Lisibilité : petits échantillons, titres, infobulles, Glossaire · S · `DONE` — le 17/12, test `just dev` par Frédéric à faire (A-7, A-8)
 **CA :**
 - Nouveau réglage « Seuil d'échantillon des résultats (tournois) », 30 par défaut (Paramètres › Stats).
 - Sous ce seuil, ROI (toutes variantes), ITM, €/h, place moyenne et % de tables finales sont grisés, avec une infobulle « Échantillon faible : N tournois (seuil 30) » : cartes de l'Accueil, KPIs de Résultats, chaque ligne du pivot. Profit, frais, ABI et nombre de tournois ne sont jamais grisés.
@@ -1026,6 +1026,17 @@ La liste des tournois est triée par `t.id` (`gr-analytics/src/home.rs`), donc d
 - **Écran Glossaire** dans le menu (avant Paramètres) : toutes les définitions, regroupées par catégorie, avec recherche ; ouverture directe sur un terme.
 - Tests : grisage au-dessus et en dessous du seuil ; chaque acronyme affiché a une entrée FR et EN ; infobulles accessibles au clavier ; chaque terme d'infobulle présent dans l'écran Glossaire.
 - Exclu : intervalles de confiance du ROI.
+
+**Réalisé (17/12) :**
+- Réglage `min_results_sample` (30 par défaut, 1 à 10 000), Paramètres › Stats.
+- `LowSample` : sous le seuil, ROI, ITM et €/h (cartes de l'Accueil), place moyenne et % de tables finales (Résultats, nombre de tournois de la période = somme du pivot par mois), ROI et ITM de chaque ligne du pivot sont grisés, avec l'infobulle « Échantillon faible : N tournois (seuil S) » et le lien vers le Glossaire. Profit, frais, ABI, coût et nombre de tournois ne sont jamais grisés.
+- Titres des graphiques de Résultats sans « (G1) »… « (G6) ».
+- Glossaire : `ui/src/locales/{fr,en}/glossary.json` (espace de noms i18next `glossary`), 44 termes en 5 catégories (résultats, stats préflop, stats postflop, lignes préflop avec les 14 étiquettes de `gr-stats`, table et échantillon), définitions reprises du PRD §9.1 et §10.2 ; liste ordonnée dans `ui/src/lib/glossary.ts`.
+- `Tooltip`/`GlossaryTip` : survol et focus clavier, Échap pour fermer, `aria-describedby`, lien « Voir le glossaire » atteignable au clavier. Posé sur les titres des cartes KPI de l'Accueil, la place moyenne et le % de tables finales, les en-têtes des Rapports (mesures, position, profondeur), du pivot (le tri passe alors par une flèche à côté du libellé, pour ne pas imbriquer deux contrôles) et la colonne Préflop des Mains.
+- Écran **Glossaire** (`/glossary`, menu avant Paramètres) : définitions par catégorie, recherche sans accents ni casse, `?term=` ouvre l'écran sur le terme mis en évidence.
+- Au passage (`VirtualTable`) : la cellule d'en-tête ne tronque plus son contenu, ce qui coupait l'infobulle ; seul un en-tête texte est tronqué.
+- Tests : réglage (défaut, bornes) ; grisage sous et au seuil ; infobulle au clavier (focus, `aria-describedby`, lien, Échap) et au survol ; chaque terme défini en FR et EN, chaque mesure des rapports et chaque étiquette de ligne préflop a son entrée ; l'écran Glossaire montre chaque terme, filtre et ouvre sur un terme.
+- Vérification visuelle (copie de la base) : sur 7 jours (6 tournois), ROI, ITM et €/h grisés avec l'infobulle, profit et ABI normaux ; « Voir le glossaire » ouvre le Glossaire sur « Échantillon » ; infobulle de l'en-tête Préflop visible au-dessus des lignes.
 
 ### M9-8 · Période globale avec épinglage par écran · M · `TODO` (A-2, §11)
 Aujourd'hui, `ui/src/lib/filters.ts` garde une période par écran ; les 5 commandes de rapports ne reçoivent ni période ni profil Hero.

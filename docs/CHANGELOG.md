@@ -12,6 +12,7 @@
 - feat(app): la fenêtre s'ouvre sur la moitié de l'écran au premier lancement (minimum 1024 × 700), puis retrouve sa taille, sa position et son état agrandi ; recentrée si elle était sur un écran absent (M9-15).
 - fix(ui): tableaux Tournois et Mains dans un composant commun `VirtualTable` : une seule barre de défilement, en-tête collé et aligné, pleine largeur (M9-6).
 - feat(ui): tournois du plus récent au plus ancien ; en-têtes triables dans Tournois, le pivot de Résultats et la Date des Mains (tri par valeur, mémorisé par écran) ; rapports dans un ordre fixe (positions de la table, profondeurs par borne) (M9-4).
+- feat(ui): résultats grisés sous un seuil d'échantillon en tournois (réglable, 30 par défaut) ; infobulles accessibles sur les KPIs et en-têtes ; écran Glossaire (FR/EN, recherche) ; titres des graphiques sans codes G (M9-7).
 
 ## [1.0.0] — décembre 2026
 

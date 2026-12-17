@@ -3,6 +3,7 @@ import { useNavigate } from '@tanstack/react-router'
 import { useCallback, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { HandListRowPayload } from '@/bindings'
+import { GlossaryTip } from '@/components/Tooltip'
 import { VirtualTable, type VirtualTableColumn } from '@/components/VirtualTable'
 import { getHandsCount, getHandsPage, listTags, tagHands } from '@/lib/api'
 import { resolveDateRange, useFilterStore } from '@/lib/filters'
@@ -115,7 +116,11 @@ export function Hands() {
     { key: 'position', header: t('hands.columns.position'), width: '60px' },
     { key: 'depth', header: t('hands.columns.depth'), width: '80px', align: 'right' },
     { key: 'cards', header: t('hands.columns.cards'), width: '90px' },
-    { key: 'line', header: t('hands.columns.preflopLine'), width: '90px' },
+    {
+      key: 'line',
+      header: <GlossaryTip term="preflopLine">{t('hands.columns.preflopLine')}</GlossaryTip>,
+      width: '90px',
+    },
     { key: 'board', header: t('hands.columns.board'), width: 'minmax(130px, 1fr)' },
     { key: 'result', header: t('hands.columns.result'), width: '80px', align: 'right' },
     { key: 'evDiff', header: t('hands.columns.evDiff'), width: '80px', align: 'right' },

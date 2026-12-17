@@ -4,6 +4,11 @@ export type AdditionalKpisPayload = { avg_finish_position: number | null, final_
 
 export type AppSettingsPayload = { realtime_import: boolean, close_to_tray: boolean, session_gap_minutes: number, min_sample_size: number, 
 /**
+ * Nombre de tournois sous lequel ROI, ITM, €/h, place moyenne et % de
+ * tables finales sont grises (M9-7).
+ */
+min_results_sample: number, 
+/**
  * `face` (valeur faciale) | `zero`.
  */
 ticket_valuation: string, final_table_seats: number, backup_retention: number, backup_day: number, backup_hour: number, };

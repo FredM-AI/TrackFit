@@ -3,6 +3,7 @@ import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { ReportRowPayload } from '@/bindings'
 import { HandClassGrid } from '@/components/HandClassGrid'
+import { GlossaryTip } from '@/components/Tooltip'
 import {
   getBbDefenseByDepthReport,
   getOshoveByDepthAndPositionReport,
@@ -11,6 +12,7 @@ import {
   getStartingHandsGridReport,
 } from '@/lib/api'
 import { formatCount, formatPercentRate } from '@/lib/format'
+import { type GlossaryTerm, isGlossaryTerm } from '@/lib/glossary'
 import { orderReportRows } from '@/lib/reportOrder'
 import { useMinSampleSize } from '@/lib/settings'
 
@@ -84,6 +86,22 @@ const REPORTS: Record<TableReportId, ReportConfig> = {
   },
 }
 
+/** Entree du Glossaire d'un en-tete de rapport (M9-7) : les mesures portent
+ * le meme identifiant que leur terme ; les dimensions ont le leur. */
+function headerTerm(labelKey: string): GlossaryTerm | undefined {
+  if (labelKey === 'reports.dimensions.position') return 'positionGroups'
+  if (labelKey === 'reports.dimensions.depth') return 'depth'
+  const id = labelKey.replace('reports.measures.', '')
+  return isGlossaryTerm(id) ? id : undefined
+}
+
+/** En-tete de colonne, avec son infobulle quand le terme est defini. */
+function HeaderLabel({ labelKey }: { labelKey: string }) {
+  const { t } = useTranslation()
+  const term = headerTerm(labelKey)
+  return term ? <GlossaryTip term={term}>{t(labelKey)}</GlossaryTip> : <>{t(labelKey)}</>
+}
+
 function TableReportSection({ report }: { report: ReportConfig }) {
   const minSampleSize = useMinSampleSize()
   const { t } = useTranslation()
@@ -105,12 +123,12 @@ function TableReportSection({ report }: { report: ReportConfig }) {
             <tr className="text-left text-[var(--color-text-secondary)]">
               {report.dimensionLabelKeys.map((key) => (
                 <th key={key} className="py-1 pr-3">
-                  {t(key)}
+                  <HeaderLabel labelKey={key} />
                 </th>
               ))}
               {report.measureLabelKeys.map((key) => (
                 <th key={key} className="py-1 pr-3 text-right">
-                  {t(key)}
+                  <HeaderLabel labelKey={key} />
                 </th>
               ))}
             </tr>

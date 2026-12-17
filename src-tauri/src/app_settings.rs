@@ -19,6 +19,7 @@ pub(crate) const REALTIME_IMPORT_KEY: &str = "realtime_import";
 pub(crate) const CLOSE_TO_TRAY_KEY: &str = "close_to_tray";
 const SESSION_GAP_KEY: &str = "session_gap_minutes";
 const MIN_SAMPLE_SIZE_KEY: &str = "min_sample_size";
+const MIN_RESULTS_SAMPLE_KEY: &str = "min_results_sample";
 const TICKET_VALUATION_KEY: &str = "ticket_valuation";
 const FINAL_TABLE_SEATS_KEY: &str = "final_table_seats";
 const BACKUP_RETENTION_KEY: &str = "backup_retention";
@@ -27,6 +28,8 @@ const BACKUP_HOUR_KEY: &str = "backup_hour";
 
 const DEFAULT_SESSION_GAP_MINUTES: i64 = 30;
 const DEFAULT_MIN_SAMPLE_SIZE: i64 = 30;
+/// M9-7 : seuil d'echantillon des resultats, en tournois.
+const DEFAULT_MIN_RESULTS_SAMPLE: i64 = 30;
 const DEFAULT_FINAL_TABLE_SEATS: i64 = 9;
 
 /// Reglages affiches dans Parametres.
@@ -38,6 +41,10 @@ pub struct AppSettingsPayload {
     pub session_gap_minutes: i64,
     #[ts(type = "number")]
     pub min_sample_size: i64,
+    /// Nombre de tournois sous lequel ROI, ITM, €/h, place moyenne et % de
+    /// tables finales sont grises (M9-7).
+    #[ts(type = "number")]
+    pub min_results_sample: i64,
     /// `face` (valeur faciale) | `zero`.
     pub ticket_valuation: String,
     #[ts(type = "number")]
@@ -72,7 +79,7 @@ fn read_int(store: &Store, key: &str, default: i64, range: (i64, i64)) -> i64 {
 fn int_range(key: &str) -> Option<(i64, i64)> {
     match key {
         SESSION_GAP_KEY => Some((5, 600)),
-        MIN_SAMPLE_SIZE_KEY => Some((1, 10_000)),
+        MIN_SAMPLE_SIZE_KEY | MIN_RESULTS_SAMPLE_KEY => Some((1, 10_000)),
         FINAL_TABLE_SEATS_KEY => Some((2, 10)),
         BACKUP_RETENTION_KEY => Some((1, 50)),
         BACKUP_DAY_KEY => Some((1, 28)),
@@ -101,6 +108,11 @@ pub fn read(store: &Store) -> AppSettingsPayload {
         close_to_tray: read_bool(store, CLOSE_TO_TRAY_KEY, true),
         session_gap_minutes: read_int_setting(store, SESSION_GAP_KEY, DEFAULT_SESSION_GAP_MINUTES),
         min_sample_size: read_int_setting(store, MIN_SAMPLE_SIZE_KEY, DEFAULT_MIN_SAMPLE_SIZE),
+        min_results_sample: read_int_setting(
+            store,
+            MIN_RESULTS_SAMPLE_KEY,
+            DEFAULT_MIN_RESULTS_SAMPLE,
+        ),
         ticket_valuation: match store.get_setting(TICKET_VALUATION_KEY).ok().flatten() {
             Some(v) if v.trim_matches('"') == "zero" => "zero".to_string(),
             _ => "face".to_string(),
@@ -205,6 +217,7 @@ mod tests {
         assert!(settings.close_to_tray);
         assert_eq!(settings.session_gap_minutes, 30);
         assert_eq!(settings.min_sample_size, 30);
+        assert_eq!(settings.min_results_sample, 30);
         assert_eq!(settings.ticket_valuation, "face");
         assert_eq!(settings.final_table_seats, 9);
         assert_eq!(settings.backup_retention, 4);
@@ -220,6 +233,11 @@ mod tests {
         );
         assert_eq!(validate(FINAL_TABLE_SEATS_KEY, "11"), None);
         assert_eq!(validate(BACKUP_DAY_KEY, "29"), None);
+        assert_eq!(
+            validate(MIN_RESULTS_SAMPLE_KEY, "50"),
+            Some("50".to_string())
+        );
+        assert_eq!(validate(MIN_RESULTS_SAMPLE_KEY, "0"), None);
         assert_eq!(validate(BACKUP_HOUR_KEY, "23"), Some("23".to_string()));
         assert_eq!(
             validate(TICKET_VALUATION_KEY, "zero"),

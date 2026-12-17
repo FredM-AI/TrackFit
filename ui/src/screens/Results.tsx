@@ -1,7 +1,9 @@
 import { useMemo, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
+import { LowSample } from '@/components/LowSample'
 import { SortButton } from '@/components/SortButton'
+import { GlossaryTip } from '@/components/Tooltip'
 import type {
   DayOfWeekPivotRowPayload,
   HourPivotRowPayload,
@@ -17,6 +19,7 @@ import { RoiByBuyinChart } from '@/components/RoiByBuyinChart'
 import { VolumeChart } from '@/components/VolumeChart'
 import { getResultsSnapshot } from '@/lib/api'
 import { resolveDateRange, useFilterStore } from '@/lib/filters'
+import type { GlossaryTerm } from '@/lib/glossary'
 import { ariaSort, type SortValue, sortRows, useSortState } from '@/lib/sort'
 import { formatCentsAmount, formatCentsDelta, formatCount, formatPercentDelta, formatPercentRate } from '@/lib/format'
 
@@ -41,16 +44,16 @@ interface PivotDisplayRow {
 }
 
 /** Colonnes du pivot, dans l'ordre d'affichage (M9-4 : toutes triables). */
-const PIVOT_COLUMNS = [
+const PIVOT_COLUMNS: { key: string; labelKey: string; term?: GlossaryTerm }[] = [
   { key: 'label', labelKey: '' },
-  { key: 'tournaments', labelKey: 'results.pivot.tournamentsColumn' },
-  { key: 'cost', labelKey: 'results.pivot.costColumn' },
-  { key: 'fees', labelKey: 'results.pivot.feesColumn' },
-  { key: 'profit', labelKey: 'results.pivot.profitColumn' },
-  { key: 'roi', labelKey: 'results.pivot.roiColumn' },
-  { key: 'itm', labelKey: 'results.pivot.itmColumn' },
-  { key: 'abi', labelKey: 'results.pivot.abiColumn' },
-] as const
+  { key: 'tournaments', labelKey: 'results.pivot.tournamentsColumn', term: 'tournaments' },
+  { key: 'cost', labelKey: 'results.pivot.costColumn', term: 'cost' },
+  { key: 'fees', labelKey: 'results.pivot.feesColumn', term: 'fees' },
+  { key: 'profit', labelKey: 'results.pivot.profitColumn', term: 'profit' },
+  { key: 'roi', labelKey: 'results.pivot.roiColumn', term: 'roi' },
+  { key: 'itm', labelKey: 'results.pivot.itmColumn', term: 'itm' },
+  { key: 'abi', labelKey: 'results.pivot.abiColumn', term: 'abi' },
+]
 
 /** Valeur de tri d'une colonne du pivot : la dimension garde son ordre
  * naturel (tranches de buy-in, jours, heures, mois), les mesures sont
@@ -157,6 +160,11 @@ export function Results() {
   })
 
   const snapshot = snapshotQuery.data
+  // M9-7 : nombre de tournois de la periode (chaque tournoi a un mois).
+  const periodTournaments = (snapshot?.pivot_month ?? []).reduce(
+    (sum, row) => sum + row.kpis.tournaments_count,
+    0,
+  )
 
   const [pivotSort, togglePivotSort] = useSortState('results', null)
 
@@ -248,20 +256,26 @@ export function Results() {
       <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
         <div className="rounded border border-[var(--color-border)] bg-[var(--color-surface-2)] p-3">
           <p className="text-xs text-[var(--color-text-secondary)]">
-            {t('results.additionalKpis.avgFinishPosition')}
+            <GlossaryTip term="avgFinishPosition">
+              {t('results.additionalKpis.avgFinishPosition')}
+            </GlossaryTip>
           </p>
           <p className="mt-1 text-lg font-semibold [font-variant-numeric:tabular-nums]">
-            {snapshot?.additional_kpis.avg_finish_position == null
-              ? '—'
-              : formatCount(Math.round(snapshot.additional_kpis.avg_finish_position))}
+            <LowSample tournaments={periodTournaments}>
+              {snapshot?.additional_kpis.avg_finish_position == null
+                ? '—'
+                : formatCount(Math.round(snapshot.additional_kpis.avg_finish_position))}
+            </LowSample>
           </p>
         </div>
         <div className="rounded border border-[var(--color-border)] bg-[var(--color-surface-2)] p-3">
           <p className="text-xs text-[var(--color-text-secondary)]">
-            {t('results.additionalKpis.finalTableRate')}
+            <GlossaryTip term="finalTableRate">{t('results.additionalKpis.finalTableRate')}</GlossaryTip>
           </p>
           <p className="mt-1 text-lg font-semibold [font-variant-numeric:tabular-nums]">
-            {formatPercentRate(snapshot?.additional_kpis.final_table_rate)}
+            <LowSample tournaments={periodTournaments}>
+              {formatPercentRate(snapshot?.additional_kpis.final_table_rate)}
+            </LowSample>
           </p>
         </div>
         <div className="rounded border border-[var(--color-border)] bg-[var(--color-surface-2)] p-3">
@@ -326,13 +340,26 @@ export function Results() {
                       aria-sort={ariaSort(pivotSort, col.key)}
                       className={`py-1 ${i < PIVOT_COLUMNS.length - 1 ? 'pr-3' : ''} ${first ? '' : 'text-right'}`}
                     >
-                      <SortButton
-                        label={label}
-                        sortKey={col.key}
-                        sort={pivotSort}
-                        onSort={togglePivotSort}
-                        alignRight={!first}
-                      />
+                      {col.term ? (
+                        <span className="inline-flex items-center justify-end gap-1">
+                          <GlossaryTip term={col.term}>{label}</GlossaryTip>
+                          <SortButton
+                            label={label}
+                            sortKey={col.key}
+                            sort={pivotSort}
+                            onSort={togglePivotSort}
+                            iconOnly={t('sort.by', { label })}
+                          />
+                        </span>
+                      ) : (
+                        <SortButton
+                          label={label}
+                          sortKey={col.key}
+                          sort={pivotSort}
+                          onSort={togglePivotSort}
+                          alignRight={!first}
+                        />
+                      )}
                     </th>
                   )
                 })}
@@ -346,8 +373,16 @@ export function Results() {
                   <td className="py-1 pr-3 text-right">{formatCentsAmount(row.kpis.cost_cents)}</td>
                   <td className="py-1 pr-3 text-right">{formatCentsAmount(row.kpis.fees_cents)}</td>
                   <td className="py-1 pr-3 text-right">{formatCentsDelta(row.kpis.profit_cents)}</td>
-                  <td className="py-1 pr-3 text-right">{formatPercentDelta(row.kpis.roi)}</td>
-                  <td className="py-1 pr-3 text-right">{formatPercentRate(row.kpis.itm_rate)}</td>
+                  <td className="py-1 pr-3 text-right">
+                    <LowSample tournaments={row.kpis.tournaments_count}>
+                      {formatPercentDelta(row.kpis.roi)}
+                    </LowSample>
+                  </td>
+                  <td className="py-1 pr-3 text-right">
+                    <LowSample tournaments={row.kpis.tournaments_count}>
+                      {formatPercentRate(row.kpis.itm_rate)}
+                    </LowSample>
+                  </td>
                   <td className="py-1 text-right">{formatCentsAmount(row.kpis.abi_cents)}</td>
                 </tr>
               ))}

@@ -3,9 +3,12 @@ import { Link } from '@tanstack/react-router'
 import { useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { PeriodKpis } from '@/bindings'
+import { LowSample } from '@/components/LowSample'
 import { ProfitCurveChart } from '@/components/ProfitCurveChart'
+import { GlossaryTip } from '@/components/Tooltip'
 import { getHomeSnapshot, onHandsNew } from '@/lib/api'
 import { resolveDateRange, useFilterStore } from '@/lib/filters'
+import type { GlossaryTerm } from '@/lib/glossary'
 import {
   formatBbDelta,
   formatCentsAmount,
@@ -34,23 +37,44 @@ function emptyPeriod(): PeriodKpis {
 
 interface KpiCardProps {
   label: string
+  /** Entree du Glossaire expliquee au survol du titre (M9-7). */
+  term: GlossaryTerm
   valueText: string
   previousValueText?: string
   signedValue?: number
+  /** Nombre de tournois de la periode, pour griser un ROI, un ITM ou un
+   * €/h sous le seuil d'echantillon (M9-7) ; absent = jamais grise. */
+  sampleTournaments?: number
 }
 
-function KpiCard({ label, valueText, previousValueText, signedValue }: KpiCardProps) {
+function KpiCard({
+  label,
+  term,
+  valueText,
+  previousValueText,
+  signedValue,
+  sampleTournaments,
+}: KpiCardProps) {
   const { t } = useTranslation()
+  const value = (
+    <span
+      className={`text-lg [font-variant-numeric:tabular-nums] ${
+        signedValue == null ? '' : signedValueClassName(signedValue)
+      }`}
+    >
+      {valueText}
+    </span>
+  )
   return (
     <div className="flex flex-col gap-1 rounded border border-[var(--color-border)] bg-[var(--color-surface-2)] p-3">
-      <span className="text-xs text-[var(--color-text-secondary)]">{label}</span>
-      <span
-        className={`text-lg [font-variant-numeric:tabular-nums] ${
-          signedValue == null ? '' : signedValueClassName(signedValue)
-        }`}
-      >
-        {valueText}
+      <span className="text-xs text-[var(--color-text-secondary)]">
+        <GlossaryTip term={term}>{label}</GlossaryTip>
       </span>
+      {sampleTournaments == null ? (
+        value
+      ) : (
+        <LowSample tournaments={sampleTournaments}>{value}</LowSample>
+      )}
       {previousValueText != null && (
         <span className="text-xs text-[var(--color-text-secondary)] [font-variant-numeric:tabular-nums]">
           {t('home.previousPeriod', { value: previousValueText })}
@@ -95,44 +119,55 @@ export function Home() {
   const kpis: KpiCardProps[] = [
     {
       label: t('home.kpis.profit'),
+      term: 'profit',
       valueText: formatCentsDelta(current.profit_cents),
       previousValueText: previous && formatCentsDelta(previous.profit_cents),
       signedValue: current.profit_cents,
     },
     {
       label: t('home.kpis.roi'),
+      term: 'roi',
+      sampleTournaments: current.tournaments_count,
       valueText: formatPercentDelta(current.roi),
       previousValueText: previous && formatPercentDelta(previous.roi),
       signedValue: current.roi ?? undefined,
     },
     {
       label: t('home.kpis.itm'),
+      term: 'itm',
+      sampleTournaments: current.tournaments_count,
       valueText: formatPercentRate(current.itm_rate),
       previousValueText: previous && formatPercentRate(previous.itm_rate),
     },
     {
       label: t('home.kpis.abi'),
+      term: 'abi',
       valueText: formatCentsAmount(current.abi_cents),
       previousValueText: previous && formatCentsAmount(previous.abi_cents),
     },
     {
       label: t('home.kpis.tournamentsCount'),
+      term: 'tournaments',
       valueText: formatCount(current.tournaments_count),
       previousValueText: previous && formatCount(previous.tournaments_count),
     },
     {
       label: t('home.kpis.fees'),
+      term: 'fees',
       valueText: formatCentsAmount(current.fees_cents),
       previousValueText: previous && formatCentsAmount(previous.fees_cents),
     },
     {
       label: t('home.kpis.allinEvDiff'),
+      term: 'allinEvDiff',
       valueText: formatBbDelta(current.allin_ev_diff_bb),
       previousValueText: previous && formatBbDelta(previous.allin_ev_diff_bb),
       signedValue: current.allin_ev_diff_bb,
     },
     {
       label: t('home.kpis.dollarsPerHour'),
+      term: 'dollarsPerHour',
+      sampleTournaments: current.tournaments_count,
       valueText: formatCentsPerHourDelta(current.dollars_per_hour_cents),
       previousValueText: previous && formatCentsPerHourDelta(previous.dollars_per_hour_cents),
       signedValue: current.dollars_per_hour_cents ?? undefined,
