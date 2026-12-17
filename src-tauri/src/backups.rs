@@ -10,6 +10,7 @@ use serde::Serialize;
 use tauri::{AppHandle, Emitter, State};
 use ts_rs::TS;
 
+use crate::command_error::CommandError;
 use crate::import::ImportState;
 
 /// Intervalle de verification de l'echeance (l'app peut rester ouverte
@@ -71,20 +72,23 @@ pub fn start_scheduler(app: AppHandle, store: Arc<Store>) {
 
 /// Sauvegardes presentes, la plus recente d'abord.
 #[tauri::command(async)]
-pub fn list_backups(state: State<'_, ImportState>) -> Result<Vec<BackupPayload>, String> {
+pub fn list_backups(state: State<'_, ImportState>) -> Result<Vec<BackupPayload>, CommandError> {
     state
         .store
         .list_backups()
         .map(|b| b.into_iter().map(BackupPayload::from).collect())
-        .map_err(|e| e.to_string())
+        .map_err(CommandError::from)
 }
 
 /// « Sauvegarder maintenant ».
 #[tauri::command(async)]
-pub fn backup_now(app: AppHandle, state: State<'_, ImportState>) -> Result<BackupPayload, String> {
+pub fn backup_now(
+    app: AppHandle,
+    state: State<'_, ImportState>,
+) -> Result<BackupPayload, CommandError> {
     let info = state.store.backup_now(BackupKind::Manual).map_err(|e| {
         tracing::error!("echec de la sauvegarde manuelle : {e}");
-        e.to_string()
+        CommandError::from(e)
     })?;
     tracing::info!(file = %info.file_name, "sauvegarde manuelle terminee");
     let payload = BackupPayload::from(info);
@@ -100,11 +104,11 @@ pub fn restore_backup(
     app: AppHandle,
     state: State<'_, ImportState>,
     file_name: String,
-) -> Result<(), String> {
+) -> Result<(), CommandError> {
     state
         .store
         .request_restore(&file_name)
-        .map_err(|e| e.to_string())?;
+        .map_err(CommandError::from)?;
     tracing::info!(file = %file_name, "restauration programmee, redemarrage");
     app.restart()
 }

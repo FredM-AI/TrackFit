@@ -18,7 +18,11 @@ export type BuyinRoiRowPayload = { buyin_min_cents: number, buyin_max_cents: num
 
 export type ChipCurvePoint = { played_at: number, cumulative_net_bb: number, cumulative_ev_adjusted_net_bb: number, };
 
+export type CommandError = { code: ErrorCode, params: { [key: string]: string }, };
+
 export type DayOfWeekPivotRowPayload = { weekday: number, kpis: PivotKpisPayload, };
+
+export type ErrorCode = "internal" | "database_error" | "data_dir_unavailable" | "import_already_running" | "invalid_setting" | "unsupported_language" | "backup_file_error" | "backup_corrupted" | "backup_not_found" | "import_error_not_found" | "import_error_not_reparsable" | "analytics_unavailable" | "file_unreadable";
 
 export type FinishPercentileBucketPayload = { floor_percent: number, tournaments_count: number, };
 
@@ -89,7 +93,7 @@ export type ProfitCurvePoint = { tournament_id: number, started_at: number, cumu
  */
 cumulative_profit_excluding_bounty_cents: number, };
 
-export type ReparseOutcomePayload = { "kind": "Resolved" } | { "kind": "StillFailing", message: string, };
+export type ReparseOutcomePayload = { "kind": "Resolved" } | { "kind": "StillFailing", code: string, message: string, };
 
 export type ReplayAllInPayload = { street: string, is_estimated: boolean, players: Array<ReplayAllInPlayerPayload>, };
 

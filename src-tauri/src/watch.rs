@@ -13,6 +13,7 @@ use tauri::{AppHandle, Emitter, Manager, State};
 use ts_rs::TS;
 
 use crate::analytics_duckdb::AnalyticsSyncState;
+use crate::command_error::CommandError;
 use crate::import::ImportState;
 
 const WATCHED_ROOTS_SETTING_KEY: &str = "watched_roots";
@@ -204,13 +205,13 @@ pub fn set_watched_roots(
     state: State<'_, ImportState>,
     watcher_state: State<'_, WatcherState>,
     roots: Vec<String>,
-) -> Result<(), String> {
+) -> Result<(), CommandError> {
     let roots = normalize_roots(roots);
-    let json = serde_json::to_string(&roots).map_err(|e| e.to_string())?;
+    let json = serde_json::to_string(&roots).map_err(CommandError::from)?;
     state
         .store
         .set_setting(WATCHED_ROOTS_SETTING_KEY, &json)
-        .map_err(|e| e.to_string())?;
+        .map_err(CommandError::from)?;
 
     let paths: Vec<PathBuf> = roots.into_iter().map(PathBuf::from).collect();
     if paths.is_empty() {

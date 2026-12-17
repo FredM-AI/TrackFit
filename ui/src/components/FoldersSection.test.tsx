@@ -7,7 +7,6 @@ import * as api from '@/lib/api'
 import { FoldersSection } from './FoldersSection'
 
 vi.mock('@/lib/api', () => ({
-  IMPORT_ALREADY_RUNNING: 'import_already_running',
   cancelImport: vi.fn(),
   detectWinamaxAccounts: vi.fn(),
   folderExists: vi.fn(),

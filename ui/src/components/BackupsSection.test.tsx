@@ -7,7 +7,6 @@ import * as api from '@/lib/api'
 import { BackupsSection } from './BackupsSection'
 
 vi.mock('@/lib/api', () => ({
-  INVALID_SETTING: 'invalid_setting',
   backupNow: vi.fn(),
   getAppSettings: vi.fn(),
   listBackups: vi.fn(),

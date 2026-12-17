@@ -15,6 +15,7 @@ import {
   renameHeroProfile,
   setActiveHeroProfileId,
 } from '@/lib/api'
+import { errorMessage } from '@/lib/errors'
 
 const PROFILES_QUERY_KEY = ['hero-profiles']
 const ACTIVE_PROFILE_QUERY_KEY = ['hero-profile-active']
@@ -54,7 +55,7 @@ export function Settings() {
     void queryClient.invalidateQueries({ queryKey: ACTIVE_PROFILE_QUERY_KEY })
   }
   function reportError(err: unknown) {
-    setError(err instanceof Error ? err.message : String(err))
+    setError(errorMessage(err, t))
   }
 
   async function handleSelectActive(profileId: number) {
@@ -296,9 +297,7 @@ export function Settings() {
         )}
         {reconstructMutation.isError && (
           <p className="text-xs text-[var(--color-negative)]">
-            {reconstructMutation.error instanceof Error
-              ? reconstructMutation.error.message
-              : String(reconstructMutation.error)}
+            {errorMessage(reconstructMutation.error, t)}
           </p>
         )}
       </div>

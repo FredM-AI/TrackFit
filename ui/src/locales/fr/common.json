@@ -70,8 +70,7 @@
       "cancel": "Annuler l'import",
       "cancelling": "Annulation (fin du fichier en cours)…",
       "done": "Import terminé : {inserted} nouvelles mains, {duplicate} déjà connues, {failed} en erreur, {summaries} résultats de tournois rattachés.",
-      "cancelled": "Import annulé : {inserted} nouvelles mains importées avant l'arrêt.",
-      "alreadyRunning": "Un import est déjà en cours."
+      "cancelled": "Import annulé : {inserted} nouvelles mains importées avant l'arrêt."
     },
     "general": {
       "importTitle": "Import",
@@ -85,8 +84,7 @@
       "ticketValuationFace": "Valeur faciale",
       "ticketValuationZero": "Zéro",
       "finalTableSeats": "Joueurs en table finale",
-      "displayTitle": "Affichage",
-      "invalidValue": "Valeur refusée : elle sort des bornes autorisées."
+      "displayTitle": "Affichage"
     },
     "backups": {
       "title": "Sauvegardes",
@@ -456,7 +454,13 @@
     "copied": "Copié dans le presse-papiers.",
     "copyFailed": "Copie impossible.",
     "reparseResolved": "Main importée : l'erreur est résolue.",
-    "reparseStillFailing": "Toujours en échec : {message}",
+    "reparseStillFailing": "Toujours en échec : {label}",
+    "codes": {
+      "UNKNOWN_LINE": "Ligne non reconnue",
+      "CHIP_MISMATCH": "Jetons incohérents dans la main",
+      "IO_ERROR": "Fichier illisible",
+      "other": "Erreur de lecture"
+    },
     "status": {
       "open": "ouverte",
       "resolved": "résolue",
@@ -464,5 +468,20 @@
     },
     "appLogTitle": "Journal de l'application",
     "appLogIntro": "Un fichier par jour, conservé 30 jours, dans le dossier suivant :"
+  },
+  "errors": {
+    "internal": "Une erreur inattendue s'est produite. Le détail est dans le journal de l'application (écran Logs).",
+    "database_error": "La base de données n'a pas pu être lue ou modifiée. Réessaie ; si le problème persiste, consulte le journal de l'application.",
+    "data_dir_unavailable": "Le dossier de données {path} est inaccessible.",
+    "import_already_running": "Un import est déjà en cours.",
+    "invalid_setting": "Valeur refusée : elle sort des bornes autorisées.",
+    "unsupported_language": "Cette langue n'est pas disponible.",
+    "backup_file_error": "Le fichier de sauvegarde {path} n'a pas pu être lu ou écrit.",
+    "backup_corrupted": "La sauvegarde {name} est corrompue : elle ne peut pas être restaurée.",
+    "backup_not_found": "Sauvegarde introuvable : {name}.",
+    "import_error_not_found": "Cette erreur d'import n'existe plus (déjà traitée ?).",
+    "import_error_not_reparsable": "Cette erreur ne peut pas être reparsée : le texte de la main n'a pas été conservé.",
+    "analytics_unavailable": "L'index analytique n'est pas disponible dans cette version, ou n'a pas pu s'ouvrir au démarrage.",
+    "file_unreadable": "Un fichier ou un dossier n'a pas pu être lu."
   }
 }

@@ -16,6 +16,7 @@ use serde::Serialize;
 use tauri::State;
 use ts_rs::TS;
 
+use crate::command_error::CommandError;
 use crate::hero_profiles::resolve_active_hero_profile_id;
 use crate::import::ImportState;
 
@@ -105,19 +106,19 @@ pub fn get_tournaments_list(
     since_ms: Option<i64>,
     until_ms: Option<i64>,
     state: State<'_, ImportState>,
-) -> Result<Vec<TournamentListRowPayload>, String> {
+) -> Result<Vec<TournamentListRowPayload>, CommandError> {
     let Some(profile_id) =
-        resolve_active_hero_profile_id(&state.store).map_err(|e| e.to_string())?
+        resolve_active_hero_profile_id(&state.store).map_err(CommandError::from)?
     else {
         return Ok(Vec::new());
     };
 
-    let reader = state.store.reader().map_err(|e| e.to_string())?;
+    let reader = state.store.reader().map_err(CommandError::from)?;
     let valuation = crate::app_settings::results_options(&state.store).valuation;
     let results = fetch_hero_tournament_results(&reader, profile_id, since_ms, until_ms, None)
-        .map_err(|e| e.to_string())?;
+        .map_err(CommandError::from)?;
     let aggregates =
-        fetch_hero_tournament_aggregates(&reader, profile_id).map_err(|e| e.to_string())?;
+        fetch_hero_tournament_aggregates(&reader, profile_id).map_err(CommandError::from)?;
 
     Ok(results
         .iter()
@@ -217,25 +218,25 @@ pub struct TournamentDetailPayload {
 pub fn get_tournament_detail(
     tournament_id: i64,
     state: State<'_, ImportState>,
-) -> Result<Option<TournamentDetailPayload>, String> {
+) -> Result<Option<TournamentDetailPayload>, CommandError> {
     let Some(profile_id) =
-        resolve_active_hero_profile_id(&state.store).map_err(|e| e.to_string())?
+        resolve_active_hero_profile_id(&state.store).map_err(CommandError::from)?
     else {
         return Ok(None);
     };
 
-    let reader = state.store.reader().map_err(|e| e.to_string())?;
+    let reader = state.store.reader().map_err(CommandError::from)?;
     let results =
         fetch_hero_tournament_results(&reader, profile_id, None, None, Some(tournament_id))
-            .map_err(|e| e.to_string())?;
+            .map_err(CommandError::from)?;
     let Some(row) = results.into_iter().next() else {
         return Ok(None);
     };
 
     let hands = fetch_tournament_hero_hands(&reader, profile_id, tournament_id)
-        .map_err(|e| e.to_string())?;
+        .map_err(CommandError::from)?;
     let opponents =
-        fetch_tournament_opponents(&reader, tournament_id).map_err(|e| e.to_string())?;
+        fetch_tournament_opponents(&reader, tournament_id).map_err(CommandError::from)?;
 
     let stack_curve: Vec<TournamentStackPointPayload> = hands
         .iter()

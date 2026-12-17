@@ -887,7 +887,7 @@ Trouvé le 17/12 en cadrant M9-2 : 1 151 erreurs d'import ouvertes viennent de 1
 - Tests : `format.test.ts` (4 tests, FR et EN) ; `TournamentDetail.test.tsx` vérifie un buy-in `5,00 €` sans « + » et un profit `+1,25 €` ; `LanguageSwitcher.test.tsx` passé sur `formatCentsDelta`.
 - Vérification visuelle sur la base réelle (`just dev`) : Accueil, Résultats (KPIs, pivot, G1 à G3), Tournois, Mains, Rapports, Replayer conformes. Captures conservées localement (non versionnées : elles contiennent des pseudos réels, R-PRIVACY).
 
-### M9-5 · Messages d'erreur traduits · S · `TODO` (§17.5)
+### M9-5 · Messages d'erreur traduits · S · `DONE` — le 17/12, test `just dev` par Frédéric à faire (§17.5)
 Toutes les commandes Tauri renvoient `Result<_, String>` (~117 conversions, 19 fichiers) : le texte français des `thiserror` est affiché tel quel, même en anglais. Seuls `import_already_running` et `invalid_setting` sont traduits.
 
 **CA :**
@@ -897,6 +897,14 @@ Toutes les commandes Tauri renvoient `Result<_, String>` (~117 conversions, 19 f
 - Le texte technique complet va dans le journal (WARN/ERROR, sans contenu de main, R-PRIVACY).
 - Écran Logs : libellé traduit selon le code et l'élément attendu du `ParseError` ; message brut accessible via « Copier ». Les messages déjà stockés ne sont pas migrés.
 - Tests : conversion d'une erreur de store en code ; `errorMessage` FR/EN et repli ; un écran affiche une erreur en anglais.
+
+**Réalisé (17/12) :**
+- `src-tauri/src/command_error.rs` : `CommandError { code, params }` et `ErrorCode` (13 codes : `internal`, `database_error`, `data_dir_unavailable`, `import_already_running`, `invalid_setting`, `unsupported_language`, `backup_file_error`, `backup_corrupted`, `backup_not_found`, `import_error_not_found`, `import_error_not_reparsable`, `analytics_unavailable`, `file_unreadable`), exportés en TS. Conversions depuis `StoreError`, `IngestError`, `AnalyticsError`, `serde_json::Error` et `io::Error` : le texte technique part dans le journal (WARN), seuls le code et des paramètres sûrs (chemin, nom de sauvegarde) vont à l'UI.
+- Les 32 commandes renvoient `Result<_, CommandError>` ; les constantes texte `IMPORT_ALREADY_RUNNING`, `INVALID_SETTING`, `UNSUPPORTED_LANGUAGE` et les messages DuckDB en dur sont remplacés par des codes.
+- UI : `ui/src/lib/errors.ts` (`errorMessage`, `isCommandError`, `hasErrorCode`, table `ERROR_CODES` exhaustive : un code ajouté côté Rust ne compile pas tant qu'il n'y est pas) ; clés `errors.<code>` FR/EN ; tous les affichages d'erreur passent par `errorMessage` (Dossiers, Sauvegardes, Maintenance, réglages, Paramètres, assistant). Toute erreur inconnue devient le message générique.
+- Logs : libellé traduit par code d'import (`UNKNOWN_LINE`, `CHIP_MISMATCH`, `IO_ERROR`, sinon « Erreur de lecture ») à la place du message technique ; le reparse renvoie aussi le code (`ReparseOutcome::StillFailing { code, message }`). **Écart avec le CA :** l'« élément attendu » du `ParseError` (texte libre du parser, une soixantaine de variantes) n'est pas traduit ; il reste disponible via « Copier ».
+- Tests : 3 tests Rust (codes et paramètres, erreurs d'ingest, sérialisation) ; `errors.test.ts` (FR/EN, repli, textes de tous les codes) ; préférences en anglais (« Value refused ») ; Logs (libellé traduit).
+- Au passage : espace insécable littéral dans `TournamentDetail.test.tsx` (M9-1) remplacé par un échappement, signalé par `pnpm lint`.
 
 ### M9-2 · Omaha ignoré à l'import, écran Logs utilisable · M · `TODO` (A-5, §13.10)
 Base de Frédéric au 17/12 : 12 120 erreurs ouvertes, dont 10 906 Omaha (33 fichiers) et 63 Expresso (4 fichiers). L'écran Logs charge toute la liste (~25 s, sans indicateur, non virtualisée).

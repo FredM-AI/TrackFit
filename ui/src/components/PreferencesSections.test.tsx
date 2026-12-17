@@ -1,12 +1,11 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import '@/lib/i18n'
+import i18next from '@/lib/i18n'
 import * as api from '@/lib/api'
 import { PreferencesSections } from './PreferencesSections'
 
 vi.mock('@/lib/api', () => ({
-  INVALID_SETTING: 'invalid_setting',
   getAppSettings: vi.fn(),
   setUiLanguage: vi.fn().mockResolvedValue(undefined),
   updateAppSetting: vi.fn(),
@@ -69,7 +68,7 @@ describe('PreferencesSections', () => {
   })
 
   it('shows a translated message when a value is refused', async () => {
-    mocked.updateAppSetting.mockRejectedValue('invalid_setting')
+    mocked.updateAppSetting.mockRejectedValue({ code: 'invalid_setting', params: { key: 'min_sample_size' } })
     renderSections()
 
     const gap = await screen.findByRole('spinbutton', { name: /Fin de session/ })
@@ -77,5 +76,23 @@ describe('PreferencesSections', () => {
     fireEvent.blur(gap)
 
     expect(await screen.findByText(/Valeur refusée/)).toBeInTheDocument()
+  })
+
+  /** M9-5 : l'erreur arrive sous forme de code et s'affiche dans la langue
+   * de l'app, plus jamais dans le francais du backend. */
+  it('shows the refused value message in English when the app is in English', async () => {
+    await i18next.changeLanguage('en')
+    try {
+      mocked.updateAppSetting.mockRejectedValue({ code: 'invalid_setting', params: {} })
+      renderSections()
+
+      const gap = await screen.findByRole('spinbutton', { name: /End a session/ })
+      fireEvent.change(gap, { target: { value: '1' } })
+      fireEvent.blur(gap)
+
+      expect(await screen.findByText(/Value refused/)).toBeInTheDocument()
+    } finally {
+      await i18next.changeLanguage('fr')
+    }
   })
 })

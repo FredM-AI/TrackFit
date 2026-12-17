@@ -17,6 +17,7 @@ use serde::Serialize;
 use tauri::State;
 use ts_rs::TS;
 
+use crate::command_error::CommandError;
 use crate::import::ImportState;
 
 fn street_label(street: Street) -> &'static str {
@@ -276,10 +277,10 @@ impl From<HandReplay> for HandReplayPayload {
 pub fn get_hand_replay(
     hand_id: i64,
     state: State<'_, ImportState>,
-) -> Result<Option<HandReplayPayload>, String> {
+) -> Result<Option<HandReplayPayload>, CommandError> {
     state
         .store
         .get_hand_replay(hand_id)
         .map(|r| r.map(HandReplayPayload::from))
-        .map_err(|e| e.to_string())
+        .map_err(CommandError::from)
 }

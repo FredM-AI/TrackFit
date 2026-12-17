@@ -78,9 +78,6 @@ export function isImportRunning() {
   return invoke<boolean>('is_import_running')
 }
 
-/** M8-1 : code d'erreur de `import_paths` quand un import tourne deja. */
-export const IMPORT_ALREADY_RUNNING = 'import_already_running'
-
 /** M2-5/M8-6 : erreurs d'import (`status` : `OPEN`, ou toutes si absent). */
 export function listImportErrors(status?: string) {
   return invoke<ImportErrorPayload[]>('list_import_errors', { status: status ?? null })
@@ -105,9 +102,6 @@ export function getAppSettings() {
 export function updateAppSetting(key: string, value: string) {
   return invoke<AppSettingsPayload>('update_app_setting', { key, value })
 }
-
-/** M8-1 : code d'erreur d'une valeur de reglage refusee. */
-export const INVALID_SETTING = 'invalid_setting'
 
 /** M8-1 : chemin des donnees et taille de la base. */
 export function getMaintenanceInfo() {

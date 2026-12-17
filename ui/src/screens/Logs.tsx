@@ -10,6 +10,9 @@ import {
 } from '@/lib/api'
 import { formatDate } from '@/lib/format'
 
+/** Codes enregistres par `gr-ingest` (parser et lecture de fichier). */
+const IMPORT_ERROR_CODES = ['UNKNOWN_LINE', 'CHIP_MISMATCH', 'IO_ERROR']
+
 const IMPORT_ERRORS_QUERY_KEY = 'import-errors'
 
 function fileName(path: string): string {
@@ -45,7 +48,7 @@ export function Logs() {
         [error.id]:
           outcome.kind === 'Resolved'
             ? t('logs.reparseResolved')
-            : t('logs.reparseStillFailing', { message: outcome.message }),
+            : t('logs.reparseStillFailing', { label: importErrorLabel(outcome.code) }),
       }))
       refresh()
     },
@@ -65,6 +68,12 @@ export function Logs() {
     } catch {
       setFeedback((prev) => ({ ...prev, [error.id]: t('logs.copyFailed') }))
     }
+  }
+
+  /** M9-5 : libelle traduit du code d'erreur d'import ; le detail technique
+   * (en francais, issu du parser) reste disponible via « Copier ». */
+  function importErrorLabel(code: string) {
+    return IMPORT_ERROR_CODES.includes(code) ? t(`logs.codes.${code}`) : t('logs.codes.other')
   }
 
   function statusLabel(status: string) {
@@ -121,7 +130,7 @@ export function Logs() {
                   line: error.line_no ?? '—',
                 })}
               </p>
-              <p>{error.message}</p>
+              <p>{importErrorLabel(error.code)}</p>
               <div className="flex gap-3">
                 {error.status === 'OPEN' && (
                   <>

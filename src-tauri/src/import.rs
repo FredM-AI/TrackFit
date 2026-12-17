@@ -13,6 +13,7 @@ use tauri::{AppHandle, Emitter, State};
 use ts_rs::TS;
 
 use crate::analytics_duckdb::AnalyticsSyncState;
+use crate::command_error::{CommandError, ErrorCode};
 
 /// Etat partage par les commandes d'import (gere par Tauri, `app.manage`).
 pub struct ImportState {
@@ -22,10 +23,6 @@ pub struct ImportState {
     /// `cancel_import` vise sans ambiguite l'import affiche a l'ecran.
     pub running: AtomicBool,
 }
-
-/// Code d'erreur renvoye par `import_paths` si un import tourne deja ;
-/// traduit cote UI (R-I18N).
-pub const IMPORT_ALREADY_RUNNING: &str = "import_already_running";
 
 /// Marque un import en cours tant qu'il est vivant (M8-1) ; libere le
 /// verrou meme si l'import echoue.
@@ -103,9 +100,9 @@ pub fn import_paths(
     state: State<'_, ImportState>,
     sync_state: State<'_, AnalyticsSyncState>,
     paths: Vec<PathBuf>,
-) -> Result<ImportSummaryPayload, String> {
+) -> Result<ImportSummaryPayload, CommandError> {
     let Some(_running) = RunningGuard::try_begin(&state.running) else {
-        return Err(IMPORT_ALREADY_RUNNING.to_string());
+        return Err(CommandError::new(ErrorCode::ImportAlreadyRunning));
     };
     state.cancel.reset();
     let summary = run_import(&state.store, &paths, &state.cancel, |progress| {
@@ -113,7 +110,7 @@ pub fn import_paths(
     })
     .map_err(|e| {
         tracing::error!("echec de l'import : {e}");
-        e.to_string()
+        CommandError::from(e)
     })?;
     // M8-7 : nombres seulement, jamais le contenu des mains (R-PRIVACY).
     if summary.hands_failed > 0 || summary.summaries_failed > 0 {

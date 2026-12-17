@@ -25,6 +25,7 @@ use serde::Serialize;
 use tauri::State;
 use ts_rs::TS;
 
+use crate::command_error::CommandError;
 use crate::hero_profiles::resolve_active_hero_profile_id;
 use crate::home::{profit_curve, ProfitCurvePoint};
 use crate::import::ImportState;
@@ -259,9 +260,9 @@ pub fn get_results_snapshot(
     state: State<'_, ImportState>,
     since_ms: Option<i64>,
     until_ms: Option<i64>,
-) -> Result<ResultsSnapshotPayload, String> {
+) -> Result<ResultsSnapshotPayload, CommandError> {
     let Some(profile_id) =
-        resolve_active_hero_profile_id(&state.store).map_err(|e| e.to_string())?
+        resolve_active_hero_profile_id(&state.store).map_err(CommandError::from)?
     else {
         return Ok(ResultsSnapshotPayload {
             profit_curve: Vec::new(),
@@ -289,16 +290,16 @@ pub fn get_results_snapshot(
         });
     };
 
-    let reader = state.store.reader().map_err(|e| e.to_string())?;
+    let reader = state.store.reader().map_err(CommandError::from)?;
     // M8-1 : valorisation des tickets et taille de table finale reglables.
     let results_opts = crate::app_settings::results_options(&state.store);
 
     let all_results = fetch_hero_tournament_results(&reader, profile_id, since_ms, until_ms, None)
-        .map_err(|e| e.to_string())?;
+        .map_err(CommandError::from)?;
     let profit_curve = downsample_profit_curve(profit_curve(&all_results, results_opts.valuation));
 
     let history = fetch_hero_chip_history(&reader, profile_id, since_ms, until_ms)
-        .map_err(|e| e.to_string())?;
+        .map_err(CommandError::from)?;
     let mut cumulative_real = 0.0;
     let mut cumulative_ev = 0.0;
     let chip_rows: Vec<(i64, f64, f64)> = history
@@ -312,7 +313,7 @@ pub fn get_results_snapshot(
     let chip_curve = downsample_chip_curve(&chip_rows);
 
     let volume = fetch_hero_tournament_volume_by_day(&reader, profile_id, since_ms, until_ms)
-        .map_err(|e| e.to_string())?
+        .map_err(CommandError::from)?
         .into_iter()
         .map(|v| VolumePointPayload {
             day_epoch_ms: v.day_epoch_ms,

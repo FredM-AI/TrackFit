@@ -8,6 +8,7 @@ use tauri::menu::{CheckMenuItem, Menu, MenuItem, PredefinedMenuItem};
 use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
 use tauri::{AppHandle, Emitter, Manager, State, WindowEvent, Wry};
 
+use crate::command_error::CommandError;
 use crate::import::ImportState;
 use crate::ui_language::{self, UiLanguage};
 use crate::watch::{self, WatcherRunState, WatcherState};
@@ -47,11 +48,11 @@ fn is_tray_notice_shown(store: &Store) -> bool {
 /// # Errors
 /// Renvoie une erreur si l'ecriture SQLite echoue.
 #[tauri::command(async)]
-pub fn mark_tray_notice_shown(state: State<'_, ImportState>) -> Result<(), String> {
+pub fn mark_tray_notice_shown(state: State<'_, ImportState>) -> Result<(), CommandError> {
     state
         .store
         .set_setting(TRAY_NOTICE_SHOWN_SETTING_KEY, "true")
-        .map_err(|e| e.to_string())
+        .map_err(CommandError::from)
 }
 
 /// Libelles du menu natif de la zone de notification (M8-3 : hors i18next,

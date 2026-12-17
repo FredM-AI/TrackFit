@@ -76,7 +76,7 @@ describe('tournament detail route', () => {
       </QueryClientProvider>,
     )
 
-    const nbsp = /[  ]/g
+    const nbsp = /[\u00a0\u202f]/g
     expect(await screen.findByText('Test KO', undefined, { timeout: 5000 })).toBeInTheDocument()
     const texts = screen.getAllByText(/€/).map((el) => el.textContent?.replace(nbsp, ' '))
     expect(texts).toContain('5,00 €')

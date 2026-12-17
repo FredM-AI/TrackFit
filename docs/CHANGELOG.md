@@ -6,6 +6,7 @@
 - docs: jalon M9 (v1.1) dans le backlog, 18 stories revues avec Frédéric ; M8-4 reprise en M9-13.
 - fix(ingest): les erreurs d'import enregistrées par un parser plus ancien sont reparsées automatiquement au démarrage (M9-0) ; récupère 623 mains du compte JamHeroCalI et résout 1 214 erreurs périmées.
 - fix(ui): le « + » n'apparaît plus que sur les écarts (profit, ROI, €/h, écart EV, résultat d'une main) ; buy-in, frais, ABI, gains, stats en %, profondeur et équité s'affichent sans signe ; axes sans centimes (M9-1).
+- fix(ui): les erreurs renvoyées par le backend sont des codes traduits en FR/EN (`CommandError`) ; détail technique dans le journal ; libellés traduits dans l'écran Logs (M9-5).
 
 ## [1.0.0] — décembre 2026
 

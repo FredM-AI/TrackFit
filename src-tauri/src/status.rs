@@ -5,6 +5,7 @@ use serde::Serialize;
 use tauri::State;
 use ts_rs::TS;
 
+use crate::command_error::CommandError;
 use crate::hero_profiles::resolve_active_hero_profile_id;
 use crate::import::ImportState;
 use crate::watch::{WatcherRunState, WatcherState};
@@ -32,9 +33,9 @@ pub fn get_status_snapshot(
     state: State<'_, ImportState>,
     watcher_state: State<'_, WatcherState>,
     since_ms: i64,
-) -> Result<StatusSnapshotPayload, String> {
+) -> Result<StatusSnapshotPayload, CommandError> {
     let Some(profile_id) =
-        resolve_active_hero_profile_id(&state.store).map_err(|e| e.to_string())?
+        resolve_active_hero_profile_id(&state.store).map_err(CommandError::from)?
     else {
         // Aucun profil Hero encore (avant la fin de l'assistant M3-1).
         return Ok(StatusSnapshotPayload {
@@ -46,11 +47,11 @@ pub fn get_status_snapshot(
     let hands_today = state
         .store
         .count_hero_hands_since(profile_id, since_ms)
-        .map_err(|e| e.to_string())?;
+        .map_err(CommandError::from)?;
     let last_hand_at = state
         .store
         .latest_hero_hand_played_at(profile_id)
-        .map_err(|e| e.to_string())?;
+        .map_err(CommandError::from)?;
     Ok(StatusSnapshotPayload {
         hands_today,
         last_hand_at,

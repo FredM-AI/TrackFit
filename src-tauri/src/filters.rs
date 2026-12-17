@@ -17,6 +17,7 @@
 
 use tauri::State;
 
+use crate::command_error::CommandError;
 use crate::import::ImportState;
 
 fn filter_state_key(screen: &str) -> String {
@@ -32,11 +33,11 @@ const FILTER_PRESETS_KEY: &str = "filter_presets";
 pub fn get_filter_state(
     screen: String,
     state: State<'_, ImportState>,
-) -> Result<Option<String>, String> {
+) -> Result<Option<String>, CommandError> {
     state
         .store
         .get_setting(&filter_state_key(&screen))
-        .map_err(|e| e.to_string())
+        .map_err(CommandError::from)
 }
 
 /// Enregistre l'etat de filtre de `screen` (JSON brut, deja serialise cote
@@ -46,28 +47,28 @@ pub fn set_filter_state(
     screen: String,
     json: String,
     state: State<'_, ImportState>,
-) -> Result<(), String> {
+) -> Result<(), CommandError> {
     state
         .store
         .set_setting(&filter_state_key(&screen), &json)
-        .map_err(|e| e.to_string())
+        .map_err(CommandError::from)
 }
 
 /// Presets de dates nommes (JSON brut, un tableau cote UI), partages entre
 /// tous les ecrans (PRD §11 : "les combinaisons de filtres peuvent etre
 /// sauvegardees en presets nommes").
 #[tauri::command(async)]
-pub fn get_filter_presets(state: State<'_, ImportState>) -> Result<Option<String>, String> {
+pub fn get_filter_presets(state: State<'_, ImportState>) -> Result<Option<String>, CommandError> {
     state
         .store
         .get_setting(FILTER_PRESETS_KEY)
-        .map_err(|e| e.to_string())
+        .map_err(CommandError::from)
 }
 
 #[tauri::command(async)]
-pub fn set_filter_presets(json: String, state: State<'_, ImportState>) -> Result<(), String> {
+pub fn set_filter_presets(json: String, state: State<'_, ImportState>) -> Result<(), CommandError> {
     state
         .store
         .set_setting(FILTER_PRESETS_KEY, &json)
-        .map_err(|e| e.to_string())
+        .map_err(CommandError::from)
 }

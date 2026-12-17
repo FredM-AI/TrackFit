@@ -5,6 +5,7 @@ import { backupNow, listBackups, onBackupDone, restoreBackup } from '@/lib/api'
 import { NumberSetting } from '@/components/SettingFields'
 import { appLocale, formatDate } from '@/lib/format'
 import { useAppSettings } from '@/lib/settings'
+import { errorMessage } from '@/lib/errors'
 
 const BACKUPS_QUERY_KEY = ['backups']
 
@@ -37,12 +38,12 @@ export function BackupsSection() {
   const backupMutation = useMutation({
     mutationFn: () => backupNow(),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: BACKUPS_QUERY_KEY }),
-    onError: (err) => setError(err instanceof Error ? err.message : String(err)),
+    onError: (err) => setError(errorMessage(err, t)),
   })
 
   const restoreMutation = useMutation({
     mutationFn: (fileName: string) => restoreBackup(fileName),
-    onError: (err) => setError(err instanceof Error ? err.message : String(err)),
+    onError: (err) => setError(errorMessage(err, t)),
   })
 
   function kindLabel(kind: string) {

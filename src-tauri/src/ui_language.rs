@@ -6,12 +6,10 @@
 use gr_store::Store;
 use tauri::{AppHandle, State};
 
+use crate::command_error::{CommandError, ErrorCode};
 use crate::import::ImportState;
 
 const UI_LANGUAGE_SETTING_KEY: &str = "ui_language";
-
-/// Code d'erreur renvoye pour une langue non prise en charge (traduit cote UI).
-pub const UNSUPPORTED_LANGUAGE: &str = "unsupported_language";
 
 /// Langues de l'interface (D14).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -65,12 +63,13 @@ pub fn set_ui_language(
     app: AppHandle,
     state: State<'_, ImportState>,
     language: String,
-) -> Result<(), String> {
-    let language = UiLanguage::parse(&language).ok_or(UNSUPPORTED_LANGUAGE)?;
+) -> Result<(), CommandError> {
+    let language = UiLanguage::parse(&language)
+        .ok_or_else(|| CommandError::new(ErrorCode::UnsupportedLanguage))?;
     state
         .store
         .set_setting(UI_LANGUAGE_SETTING_KEY, language.code())
-        .map_err(|e| e.to_string())?;
+        .map_err(CommandError::from)?;
     crate::tray::refresh_menu(&app);
     Ok(())
 }

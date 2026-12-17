@@ -11,6 +11,7 @@ use serde::Serialize;
 use tauri::{AppHandle, State};
 use ts_rs::TS;
 
+use crate::command_error::{CommandError, ErrorCode};
 use crate::import::ImportState;
 use crate::watch::{self, WatcherState};
 
@@ -27,10 +28,6 @@ const BACKUP_HOUR_KEY: &str = "backup_hour";
 const DEFAULT_SESSION_GAP_MINUTES: i64 = 30;
 const DEFAULT_MIN_SAMPLE_SIZE: i64 = 30;
 const DEFAULT_FINAL_TABLE_SEATS: i64 = 9;
-
-/// Code d'erreur renvoye pour une cle inconnue ou une valeur invalide
-/// (traduit cote UI).
-pub const INVALID_SETTING: &str = "invalid_setting";
 
 /// Reglages affiches dans Parametres.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, TS)]
@@ -166,12 +163,13 @@ pub fn update_app_setting(
     watcher_state: State<'_, WatcherState>,
     key: String,
     value: String,
-) -> Result<AppSettingsPayload, String> {
-    let stored = validate(&key, &value).ok_or(INVALID_SETTING)?;
+) -> Result<AppSettingsPayload, CommandError> {
+    let stored = validate(&key, &value)
+        .ok_or_else(|| CommandError::new(ErrorCode::InvalidSetting).with("key", key.as_str()))?;
     let store: &Arc<Store> = &state.store;
     store
         .set_setting(&key, &stored)
-        .map_err(|e| e.to_string())?;
+        .map_err(CommandError::from)?;
     match key.as_str() {
         REALTIME_IMPORT_KEY => {
             watch::apply_realtime_import(&app, store, &watcher_state, stored == "true");
@@ -179,7 +177,9 @@ pub fn update_app_setting(
         }
         CLOSE_TO_TRAY_KEY => crate::tray::refresh_menu(&app),
         SESSION_GAP_KEY => {
-            store.recompute_hero_sessions().map_err(|e| e.to_string())?;
+            store
+                .recompute_hero_sessions()
+                .map_err(CommandError::from)?;
         }
         _ => {}
     }

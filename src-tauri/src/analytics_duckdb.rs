@@ -16,6 +16,8 @@
 
 use tauri::State;
 
+use crate::command_error::{CommandError, ErrorCode};
+
 #[cfg(feature = "analytics-duckdb")]
 mod enabled {
     use std::path::PathBuf;
@@ -25,9 +27,11 @@ mod enabled {
 
     use gr_store::Store;
 
+    use crate::command_error::CommandError;
+
     pub enum SyncRequest {
         Notify,
-        Rebuild(mpsc::Sender<Result<usize, String>>),
+        Rebuild(mpsc::Sender<Result<usize, CommandError>>),
     }
 
     /// Debounce de 5 s (PRD §7.3 point 8) : une notification declenche une
@@ -46,14 +50,16 @@ mod enabled {
             let _ = self.sender.send(SyncRequest::Notify);
         }
 
-        pub fn rebuild(&self) -> Result<usize, String> {
+        pub fn rebuild(&self) -> Result<usize, CommandError> {
             let (reply_tx, reply_rx) = mpsc::channel();
             self.sender
                 .send(SyncRequest::Rebuild(reply_tx))
-                .map_err(|_| "le thread de synchronisation DuckDB s'est arrete".to_string())?;
-            reply_rx
-                .recv()
-                .map_err(|_| "le thread de synchronisation DuckDB n'a pas repondu".to_string())?
+                .map_err(|_| {
+                    CommandError::internal("le thread de synchronisation DuckDB s'est arrete")
+                })?;
+            reply_rx.recv().map_err(|_| {
+                CommandError::internal("le thread de synchronisation DuckDB n'a pas repondu")
+            })?
         }
     }
 
@@ -111,12 +117,12 @@ mod enabled {
         store: &Store,
         duck: &gr_analytics::DuckDbConnection,
         rebuild: bool,
-    ) -> Result<usize, String> {
-        let reader = store.reader().map_err(|e| e.to_string())?;
+    ) -> Result<usize, CommandError> {
+        let reader = store.reader().map_err(CommandError::from)?;
         if rebuild {
-            gr_analytics::rebuild(duck, &reader).map_err(|e| e.to_string())
+            gr_analytics::rebuild(duck, &reader).map_err(CommandError::from)
         } else {
-            gr_analytics::sync_incremental(duck, &reader).map_err(|e| e.to_string())
+            gr_analytics::sync_incremental(duck, &reader).map_err(CommandError::from)
         }
     }
 }
@@ -157,20 +163,19 @@ impl AnalyticsSyncState {
 /// PRD §7.3/ADR-002). Erreur explicite si `analytics-duckdb` n'est pas
 /// compilee dans ce build, ou si l'ouverture au demarrage a echoue.
 #[tauri::command(async)]
-pub fn reconstruct_analytics_index(state: State<'_, AnalyticsSyncState>) -> Result<usize, String> {
+pub fn reconstruct_analytics_index(
+    state: State<'_, AnalyticsSyncState>,
+) -> Result<usize, CommandError> {
     #[cfg(feature = "analytics-duckdb")]
     {
         match &state.inner {
             Some(inner) => inner.rebuild(),
-            None => Err("l'index analytique DuckDB n'a pas pu s'ouvrir au demarrage".to_string()),
+            None => Err(CommandError::new(ErrorCode::AnalyticsUnavailable)),
         }
     }
     #[cfg(not(feature = "analytics-duckdb"))]
     {
         let _ = state;
-        Err(
-            "cette version n'a pas ete compilee avec le backend DuckDB (analytics-duckdb)"
-                .to_string(),
-        )
+        Err(CommandError::new(ErrorCode::AnalyticsUnavailable))
     }
 }
